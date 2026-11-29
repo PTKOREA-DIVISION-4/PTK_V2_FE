@@ -41,6 +41,15 @@ const LOGICAL_HEIGHT = 720;
 
 const HOLLOW_MARKERS = new Set(["", "-", "확인 못 함", "미확인", "n/a", "none", "null"]);
 
+/** 제품 스펙 칸('A / B / C')을 최대 3개 포인트로 나눈다 (BE split_spec_points 와 같은 규칙). */
+function splitSpecPoints(text: string): string[] {
+  return text
+    .split(/\s+\/\s+|\n|;|\s\|\s/)
+    .map((p) => p.trim().replace(/^[·\-•\s]+|[·\-•\s]+$/g, ""))
+    .filter((p) => p && !HOLLOW_MARKERS.has(p.toLowerCase()))
+    .slice(0, 3);
+}
+
 function EditableText({
   value,
   slotKey,
@@ -1693,14 +1702,6 @@ export function SlideCanvas({
                 ({ row }) => !HOLLOW_MARKERS.has(String(row[1] ?? "").trim().toLowerCase())
               );
               const items = (validEntries.length > 0 ? validEntries : allEntries).slice(0, 4);
-              const gridCols =
-                items.length === 3
-                  ? "grid-cols-3"
-                  : items.length >= 4
-                    ? "grid-cols-4"
-                    : items.length === 2
-                      ? "grid-cols-2"
-                      : "grid-cols-1";
               const commitProdCell = (origRowIdx: number, colIdx: number, nextVal: string) => {
                 if (!slide.table) return;
                 const nextRows = slide.table.rows.map((r, ri) =>
@@ -1708,109 +1709,120 @@ export function SlideCanvas({
                 );
                 onPatchSlide?.({ table: { headers: slide.table.headers, rows: nextRows } });
               };
+              // 제품 수와 상관없이 제품당 가로 한 줄(제품명 | 스펙 목록 | 타깃·출시), 내용 높이에 맞춤 (#29)
+              const compactRows = items.length >= 4;
               return (
-                <div className={`grid h-full ${gridCols} items-stretch gap-5`}>
+                <div className="flex h-full flex-col gap-3">
                   {items.map(({ row, origRowIdx }, rIdx) => {
                     const isPrimary = rIdx === 0;
                     const prodName = String(row[0] ?? "-").trim();
-                    const uspText = String(row[1] ?? "-").trim();
-                    const targetText = String(row[2] ?? "-").trim();
-                    const showTarget = !HOLLOW_MARKERS.has(targetText.toLowerCase());
-                    const cardEv = findEvidenceForText(`${prodName} ${uspText}`, slide, bundle);
+                    const specs = splitSpecPoints(String(row[1] ?? ""));
+                    const sideItems = [
+                      { label: "타깃 · 포지션", col: 2, text: String(row[2] ?? "").trim() },
+                      { label: "출시 시기 · 가격대", col: 3, text: String(row[3] ?? "").trim() },
+                    ].filter((it) => !HOLLOW_MARKERS.has(it.text.toLowerCase()));
+                    const cardEv = findEvidenceForText(`${prodName} ${String(row[1] ?? "")}`, slide, bundle);
                     return (
                       <div
                         key={origRowIdx}
-                        className={`flex h-full min-h-0 flex-col justify-between rounded-xl border bg-white p-5 ${
-                          isPrimary ? "border-[#E9501F] shadow-2xs" : "border-[#E5E5E5]"
-                        }`}
+                        className={`grid min-h-0 shrink-0 grid-cols-[250px_1fr_240px] items-center gap-5 rounded-xl border bg-white px-5 ${
+                          compactRows ? "py-2.5" : "py-4"
+                        } ${isPrimary ? "border-[#E9501F] shadow-2xs" : "border-[#E5E5E5]"}`}
                       >
-                        <div className="shrink-0">
-                          <div
-                            className={`mb-3 h-1.5 w-14 rounded-full ${
-                              isPrimary ? "bg-[#E9501F]" : "bg-[#111111]"
-                            }`}
-                          />
-                          <div className="flex items-baseline justify-between gap-2">
-                            <span
-                              className={`font-mono text-[14px] font-extrabold tabular-nums ${
-                                isPrimary ? "text-[#E9501F]" : "text-[#8C8C8C]"
-                              }`}
-                            >
-                              {String(rIdx + 1).padStart(2, "0")}
-                            </span>
-                            {isPrimary && (
-                              <span className="rounded bg-[#FFF4EE] px-2 py-0.5 text-[11px] font-bold text-[#E9501F]">
-                                주력 라인업
+                        <div className="flex min-w-0 items-stretch gap-3">
+                          <span className={`w-1 shrink-0 rounded-full ${isPrimary ? "bg-[#E9501F]" : "bg-[#111111]"}`} />
+                          <div className="min-w-0">
+                            <div className="flex items-center gap-2">
+                              <span
+                                className={`font-mono text-[13px] font-extrabold tabular-nums ${
+                                  isPrimary ? "text-[#E9501F]" : "text-[#8C8C8C]"
+                                }`}
+                              >
+                                {String(rIdx + 1).padStart(2, "0")}
                               </span>
-                            )}
+                              {isPrimary && (
+                                <span className="rounded bg-[#FFF4EE] px-2 py-0.5 text-[11px] font-bold text-[#E9501F]">
+                                  주력 라인업
+                                </span>
+                              )}
+                            </div>
+                            <EditableText
+                              as="h3"
+                              value={prodName}
+                              slotKey={`prod.${origRowIdx}.0`}
+                              label={`제품 ${rIdx + 1} 이름`}
+                              defaultFontSize={19}
+                              isEditMode={isEditMode}
+                              selectedSlotKey={selectedSlotKey}
+                              styleOverride={styleMap[`prod.${origRowIdx}.0`]}
+                              onSelectSlot={onSelectSlot}
+                              onEditingChange={setIsActivelyEditing}
+                              singleLine
+                              onCommit={(val) => commitProdCell(origRowIdx, 0, val)}
+                              className="mt-1 block break-keep text-[19px] font-extrabold leading-snug text-[#111111]"
+                            />
                           </div>
-                          <EditableText
-                            as="h3"
-                            value={prodName}
-                            slotKey={`prod.${origRowIdx}.0`}
-                            label={`제품 ${rIdx + 1} 이름`}
-                            defaultFontSize={19}
-                            isEditMode={isEditMode}
-                            selectedSlotKey={selectedSlotKey}
-                            styleOverride={styleMap[`prod.${origRowIdx}.0`]}
-                            onSelectSlot={onSelectSlot}
-                            onEditingChange={setIsActivelyEditing}
-                            singleLine
-                            onCommit={(val) => commitProdCell(origRowIdx, 0, val)}
-                            className="mt-1.5 break-keep text-[19px] font-extrabold leading-snug text-[#111111]"
-                          />
                         </div>
 
                         <EvidenceHoverWrap
                           evidence={cardEv}
                           disabled={isActivelyEditing}
                           onSelectFact={onSelectFact}
-                          className="my-4 flex min-h-0 flex-1 flex-col justify-center rounded-lg border border-[#EAEAEA] bg-[#F7F7F8] p-4"
+                          className="rounded-lg bg-[#F7F7F8] px-4 py-3"
                         >
                           <span
-                            className={`text-[12px] font-extrabold ${
-                              isPrimary ? "text-[#E9501F]" : "text-[#4A4A4A]"
-                            }`}
+                            className={`text-[12px] font-extrabold ${isPrimary ? "text-[#E9501F]" : "text-[#4A4A4A]"}`}
                           >
                             핵심 스펙 · USP
                           </span>
-                          <EditableText
-                            as="p"
-                            value={uspText}
-                            slotKey={`prod.${origRowIdx}.1`}
-                            label={`제품 ${rIdx + 1} USP`}
-                            defaultFontSize={15}
-                            isEditMode={isEditMode}
-                            selectedSlotKey={selectedSlotKey}
-                            styleOverride={styleMap[`prod.${origRowIdx}.1`]}
-                            onSelectSlot={onSelectSlot}
-                            onEditingChange={setIsActivelyEditing}
-                            onCommit={(val) => commitProdCell(origRowIdx, 1, val)}
-                            className="mt-1.5 break-keep text-[15px] font-semibold leading-relaxed text-[#111111]"
-                          />
+                          <ul className={compactRows ? "mt-1 flex flex-wrap gap-x-4 gap-y-0.5" : "mt-1.5 space-y-1"}>
+                            {(specs.length > 0 ? specs : ["-"]).map((spec, sIdx) => (
+                              <li key={sIdx} className="flex items-start gap-2 text-[15px] font-semibold leading-snug text-[#111111]">
+                                <span className={`mt-[7px] h-1.5 w-1.5 shrink-0 rounded-full ${isPrimary ? "bg-[#E9501F]" : "bg-[#111111]"}`} />
+                                <EditableText
+                                  value={spec}
+                                  slotKey={`prod.${origRowIdx}.1.${sIdx}`}
+                                  label={`제품 ${rIdx + 1} 스펙 ${sIdx + 1}`}
+                                  defaultFontSize={15}
+                                  isEditMode={isEditMode}
+                                  selectedSlotKey={selectedSlotKey}
+                                  styleOverride={styleMap[`prod.${origRowIdx}.1.${sIdx}`]}
+                                  onSelectSlot={onSelectSlot}
+                                  onEditingChange={setIsActivelyEditing}
+                                  singleLine
+                                  onCommit={(val) => {
+                                    const next = specs.length > 0 ? [...specs] : [""];
+                                    next[sIdx] = val.trim();
+                                    commitProdCell(origRowIdx, 1, next.filter(Boolean).join(" / "));
+                                  }}
+                                  className="break-keep"
+                                />
+                              </li>
+                            ))}
+                          </ul>
                         </EvidenceHoverWrap>
 
-                        {showTarget && (
-                          <div className="shrink-0 border-t border-[#EAEAEA] pt-3">
-                            <span className="text-[11.5px] font-bold text-[#737373]">
-                              타깃 · 포지션
-                            </span>
-                            <EditableText
-                              as="p"
-                              value={targetText}
-                              slotKey={`prod.${origRowIdx}.2`}
-                              label={`제품 ${rIdx + 1} 타깃`}
-                              defaultFontSize={14}
-                              isEditMode={isEditMode}
-                              selectedSlotKey={selectedSlotKey}
-                              styleOverride={styleMap[`prod.${origRowIdx}.2`]}
-                              onSelectSlot={onSelectSlot}
-                              onEditingChange={setIsActivelyEditing}
-                              onCommit={(val) => commitProdCell(origRowIdx, 2, val)}
-                              className="mt-0.5 break-keep text-[14px] font-medium leading-snug text-[#333333]"
-                            />
-                          </div>
-                        )}
+                        <div className="min-w-0 space-y-2">
+                          {sideItems.map((it) => (
+                            <div key={it.col}>
+                              <span className="text-[11.5px] font-bold text-[#737373]">{it.label}</span>
+                              <EditableText
+                                as="p"
+                                value={it.text}
+                                slotKey={`prod.${origRowIdx}.${it.col}`}
+                                label={`제품 ${rIdx + 1} ${it.label}`}
+                                defaultFontSize={14}
+                                isEditMode={isEditMode}
+                                selectedSlotKey={selectedSlotKey}
+                                styleOverride={styleMap[`prod.${origRowIdx}.${it.col}`]}
+                                onSelectSlot={onSelectSlot}
+                                onEditingChange={setIsActivelyEditing}
+                                onCommit={(val) => commitProdCell(origRowIdx, it.col, val)}
+                                className="mt-0.5 break-keep text-[14px] font-medium leading-snug text-[#333333]"
+                              />
+                            </div>
+                          ))}
+                        </div>
                       </div>
                     );
                   })}
