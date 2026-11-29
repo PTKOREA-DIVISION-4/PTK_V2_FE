@@ -48,6 +48,70 @@ function isHttpUrl(text: string): boolean {
   return t.startsWith("http://") || t.startsWith("https://");
 }
 
+function isNumericTableCol(header: string, rows: string[][], colIdx: number): boolean {
+  const h = header.trim();
+  if (
+    ["가격", "정가", "할인", "점유율", "증감", "비중", "조회", "건수", "수치", "비율"].some((k) =>
+      h.includes(k)
+    )
+  ) {
+    return true;
+  }
+  const vals = rows.map((r) => String(r[colIdx] ?? "").trim()).filter((v) => v && v !== "-");
+  if (vals.length === 0) return false;
+  const numericHits = vals.filter((v) => /^\s*[+-]?\d[\d.,]*\s*(%|만원|만|억원|억|건|회|명)/.test(v)).length;
+  return numericHits >= Math.ceil(vals.length * 0.7);
+}
+
+function renderFormattedTableCell(text: string): React.ReactNode {
+  // Price comparison pattern e.g. "59.8만 / 35.9만 (-40%)" or "59.8만 → 35.9만 (-40%)"
+  const priceMatch = text.match(
+    /^([0-9][0-9.,]*\s*(?:만원|만|원))\s*(?:\/|→|->)\s*([0-9][0-9.,]*\s*(?:만원|만|원))(?:\s*\(([^)]+)\))?$/
+  );
+  if (priceMatch) {
+    const [, listPrice, salePrice, extra] = priceMatch;
+    return (
+      <span className="inline-flex flex-wrap items-baseline justify-end gap-1.5 tabular-nums">
+        <span className="text-[0.88em] text-[#8C8C8C] line-through">{listPrice}</span>
+        <span className="text-[#A3A3A3]">→</span>
+        <span className="font-extrabold text-[#111111]">{salePrice}</span>
+        {extra && (
+          <span className="font-extrabold text-[#E9501F]">({extra})</span>
+        )}
+      </span>
+    );
+  }
+
+  // Highlight inline percentages like "+24.5%" or "(-40%)"
+  if (/%/.test(text) && text.length <= 42) {
+    const parts = text.split(/(\(?[+-]?\d+(?:\.\d+)?%\)?)/g);
+    if (parts.length > 1) {
+      return (
+        <span className="tabular-nums">
+          {parts.map((seg, i) => {
+            if (!seg) return null;
+            const m = seg.match(/^\(?([+-])?\d+(?:\.\d+)?%\)?$/);
+            if (m) {
+              const isPos = m[1] === "+";
+              return (
+                <span
+                  key={i}
+                  className={`font-extrabold ${isPos ? "text-[#1F8A5B]" : "text-[#E9501F]"}`}
+                >
+                  {seg}
+                </span>
+              );
+            }
+            return <React.Fragment key={i}>{seg}</React.Fragment>;
+          })}
+        </span>
+      );
+    }
+  }
+
+  return text;
+}
+
 function SlideStage({ children }: { children: React.ReactNode }) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const [scale, setScale] = useState(0.75);
@@ -613,18 +677,37 @@ export function SlideCanvas({
     slide.bullets.length > 0 && hasChart && !hasSns && !isAsIsToBe && !isTableOnlyWithBullets;
 
   const renderTable = (tbl: NonNullable<SlideDraft["table"]>) => {
-    const fillRows = tbl.rows.length <= 5;
-    const largeRows = tbl.rows.length <= 4 && tbl.headers.length <= 4;
-    const mediumRows = tbl.rows.length <= 6;
+    let headers = tbl.headers;
+    let rows = tbl.rows;
+    let dedupedSourceTag: string | null = null;
+
+    if (
+      !isAppendix &&
+      headers.length >= 3 &&
+      ["출처", "출처/근거", "참고 출처"].includes(headers[headers.length - 1]?.trim() ?? "")
+    ) {
+      const colVals = rows
+        .map((r) => String(r[headers.length - 1] ?? "").trim())
+        .filter((v) => v && v !== "-");
+      const uniq = Array.from(new Set(colVals));
+      if (uniq.length <= 1) {
+        dedupedSourceTag = uniq[0] ?? null;
+        headers = headers.slice(0, -1);
+        rows = rows.map((r) => r.slice(0, -1));
+      }
+    }
+
+    const largeRows = rows.length <= 4 && headers.length <= 4;
+    const mediumRows = rows.length <= 6;
     const tblTextSize = largeRows
-      ? "text-[15.5px]"
+      ? "text-[15px]"
       : mediumRows
-        ? "text-[14.5px]"
+        ? "text-[14px]"
         : "text-[13px]";
     const thTextSize = largeRows
-      ? "text-[15px] py-3"
+      ? "text-[14px] py-3"
       : mediumRows
-        ? "text-[14px] py-2.5"
+        ? "text-[13.5px] py-2.5"
         : "text-[13px] py-2";
     const tdPad = largeRows
       ? "py-3.5 leading-relaxed"
@@ -632,67 +715,85 @@ export function SlideCanvas({
         ? "py-3 leading-snug"
         : "py-2 leading-snug";
 
-    return (
-      <div className="h-full overflow-auto border-t-2 border-b border-[#111111] border-b-[#EAEAEA] bg-white">
-        <table className={`w-full text-left ${fillRows ? "h-full " : ""}${tblTextSize}`}>
-          <thead className="sticky top-0 z-10 border-b border-[#D4D4D4] bg-[#F5F5F5] text-[#111111]">
-            <tr>
-              {tbl.headers.map((header, idx) => (
-                <th
-                  key={idx}
-                  className={`whitespace-nowrap px-4 font-bold ${thTextSize}`}
-                >
-                  {header}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-[#EAEAEA]">
-            {tbl.rows.map((row, rIdx) => (
-              <tr key={rIdx} className={rIdx % 2 === 1 ? "bg-[#FAFAFA]" : "bg-white"}>
-                {row.map((cell, cIdx) => {
-                  const trimmed = String(cell ?? "").trim();
-                  const headerName = tbl.headers[cIdx] ?? "";
-                  const isPagePillCol = isIndex && headerName.includes("페이지");
+    const numericCols = headers.map((h, idx) => isNumericTableCol(h, rows, idx));
 
-                  return (
-                    <td
-                      key={cIdx}
-                      className={`break-keep align-middle px-4 ${tdPad} ${
-                        cIdx === 0
-                          ? `${trimmed.length <= 16 ? "whitespace-nowrap " : ""}font-semibold text-[#111111]`
-                          : "text-[#4A4A4A]"
-                      }`}
-                    >
-                      {isHttpUrl(trimmed) ? (
-                        isAppendix ? (
-                          <a
-                            href={trimmed}
-                            target="_blank"
-                            rel="noreferrer"
-                            className="inline-flex items-center whitespace-nowrap font-semibold text-[#E9501F] underline decoration-[#E9501F]/40 underline-offset-2 hover:text-[#111111]"
-                          >
-                            {formatUrlHost(trimmed)} ↗
-                          </a>
-                        ) : (
-                          <span className="whitespace-nowrap text-[#4A4A4A]">
-                            {formatUrlHost(trimmed)}
-                          </span>
-                        )
-                      ) : isPagePillCol ? (
-                        <span className="whitespace-nowrap font-mono text-[13px] font-bold text-[#E9501F]">
-                          {trimmed}
-                        </span>
-                      ) : (
-                        trimmed
-                      )}
-                    </td>
-                  );
-                })}
+    return (
+      <div className="flex h-full flex-col justify-start overflow-hidden">
+        {dedupedSourceTag && (
+          <div className="mb-1.5 flex shrink-0 justify-end">
+            <span className="text-[12px] font-medium text-[#737373]">
+              기준: {dedupedSourceTag}
+            </span>
+          </div>
+        )}
+        <div className="max-h-full overflow-auto border-t-2 border-b border-[#111111] border-b-[#E2E2E2] bg-white">
+          <table className={`w-full text-left ${tblTextSize}`}>
+            <thead className="sticky top-0 z-10 border-b-2 border-[#111111] bg-[#F5F5F5] text-[#111111]">
+              <tr>
+                {headers.map((header, idx) => (
+                  <th
+                    key={idx}
+                    className={`whitespace-nowrap px-4 font-bold ${thTextSize} ${
+                      numericCols[idx] ? "text-right" : "text-left"
+                    }`}
+                  >
+                    {header}
+                  </th>
+                ))}
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody className="divide-y divide-[#E5E5E5]">
+              {rows.map((row, rIdx) => (
+                <tr key={rIdx} className={rIdx % 2 === 1 ? "bg-[#FAFAFA]" : "bg-white"}>
+                  {row.map((cell, cIdx) => {
+                    const trimmed = String(cell ?? "").trim();
+                    const headerName = headers[cIdx] ?? "";
+                    const isPagePillCol = isIndex && headerName.includes("페이지");
+                    const isNumCol = numericCols[cIdx] && cIdx > 0;
+
+                    return (
+                      <td
+                        key={cIdx}
+                        className={`break-keep align-middle px-4 ${tdPad} ${
+                          isNumCol ? "text-right tabular-nums " : ""
+                        }${
+                          cIdx === 0
+                            ? `${trimmed.length <= 18 ? "whitespace-nowrap " : ""}font-bold text-[#111111]`
+                            : "text-[#333333]"
+                        }`}
+                      >
+                        {isHttpUrl(trimmed) ? (
+                          isAppendix ? (
+                            <a
+                              href={trimmed}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="inline-flex items-center whitespace-nowrap font-semibold text-[#E9501F] underline decoration-[#E9501F]/40 underline-offset-2 hover:text-[#111111]"
+                            >
+                              {formatUrlHost(trimmed)} ↗
+                            </a>
+                          ) : (
+                            <span className="whitespace-nowrap text-[#4A4A4A]">
+                              {formatUrlHost(trimmed)}
+                            </span>
+                          )
+                        ) : isPagePillCol ? (
+                          <span className="whitespace-nowrap font-mono text-[13px] font-bold text-[#E9501F]">
+                            {trimmed}
+                          </span>
+                        ) : cIdx > 0 ? (
+                          renderFormattedTableCell(trimmed)
+                        ) : (
+                          trimmed
+                        )}
+                      </td>
+                    );
+                  })}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       </div>
     );
   };
