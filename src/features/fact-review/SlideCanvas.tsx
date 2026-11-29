@@ -2,18 +2,22 @@
 
 import React, { useEffect, useRef, useState } from "react";
 import {
+  type HeatmapCell,
   DataLabSosBarChart,
   DataLabTrendChart,
   DecouplingDualChart,
   HorizontalDataBarChart,
+  MarketSizeSeriesChart,
   MarketingHeatmapChart,
   PositioningMap2x2Chart,
   PressBrandCompareChart,
+  PressBrandTopicStackedChart,
   PressMonthlyChart,
   PriceDiscountChart,
   VocSentimentChart,
 } from "@/components/visuals/FactbookCharts";
 import { StatusBadge } from "@/components/ui/StatusBadge";
+import { CHANNEL_META, ChannelGlyph, normalizeChannelKey } from "@/components/ui/ChannelBadge";
 import {
   EvidenceHoverWrap,
   findEvidenceForText,
@@ -355,7 +359,12 @@ function renderChartAsset(asset: SlideVisualAsset, bundle: ProjectBundle) {
                 return <DecouplingDualChart decoupling={dec} fillHeight />;
               }
               return (
-                <DataLabTrendChart seriesList={bundle.datalab} metricType="SEARCH_TREND" fillHeight />
+                <DataLabTrendChart
+                  seriesList={bundle.datalab}
+                  metricType="SEARCH_TREND"
+                  fillHeight
+                  annotatePeaks={Array.isArray(asset.metadata?.peaks) && (asset.metadata?.peaks as unknown[]).length > 0}
+                />
               );
             })()}
 
@@ -405,6 +414,24 @@ function renderChartAsset(asset: SlideVisualAsset, bundle: ProjectBundle) {
             />
           )}
 
+          {asset.asset_type === "PRESS_BRAND_TOPIC_STACKED" && (
+            <PressBrandTopicStackedChart
+              rows={
+                (asset.metadata?.rows as Array<{ brand: string; counts: number[]; is_own?: boolean }>) ?? []
+              }
+              topics={(asset.metadata?.topics as string[]) ?? []}
+              fillHeight
+            />
+          )}
+
+          {asset.asset_type === "MARKET_SIZE_SERIES" && (
+            <MarketSizeSeriesChart
+              items={(asset.metadata?.items as Array<{ label: string; value: number; highlight?: boolean }>) ?? []}
+              unit={String(asset.metadata?.unit ?? "")}
+              fillHeight
+            />
+          )}
+
           {asset.asset_type === "PRESS_BRAND_BAR" && (
             <PressBrandCompareChart
               items={
@@ -421,13 +448,29 @@ function renderChartAsset(asset: SlideVisualAsset, bundle: ProjectBundle) {
           {asset.asset_type === "MARKETING_HEATMAP" && (
             <MarketingHeatmapChart
               brands={(asset.metadata?.brands as string[]) ?? []}
-              rows={
-                (asset.metadata?.rows as Array<{
-                  axis: string;
-                  scores: Array<{ brand: string; score: number }>;
-                }>) ?? []
-              }
+              rows={(asset.metadata?.rows as Array<{ axis: string; scores: HeatmapCell[] }>) ?? []}
               fillHeight
+              wrapCell={(axis, cell, node) => {
+                const ev = cell?.evidence?.[0];
+                if (!cell?.note && !ev) return node;
+                return (
+                  <EvidenceHoverWrap
+                    evidence={{
+                      title: `${cell.brand} · ${axis} (${cell.score}점)`,
+                      quote: cell.note || undefined,
+                      fullContent: (cell.evidence ?? [])
+                        .map((e) => e.title)
+                        .filter(Boolean)
+                        .join("\n"),
+                      sourceName: ev?.title,
+                      channel: ev?.channel,
+                      sourceUrl: ev?.source_url ?? null,
+                    }}
+                  >
+                    {node}
+                  </EvidenceHoverWrap>
+                );
+              }}
             />
           )}
 
@@ -436,6 +479,9 @@ function renderChartAsset(asset: SlideVisualAsset, bundle: ProjectBundle) {
               positive={Number(asset.metadata?.positive ?? 60)}
               negative={Number(asset.metadata?.negative ?? 22)}
               neutral={Number(asset.metadata?.neutral ?? 18)}
+              channels={
+                (asset.metadata?.channels as Array<{ label: string; value: number; share_pct?: number }>) ?? []
+              }
               fillHeight
             />
           )}
@@ -613,6 +659,11 @@ export function SlideCanvas({
     if (slide.slide_type === "OWN_SNS_TOP5") {
       return bundle.sns_top_posts
         .filter((p) => p.owner_type === "OWN" && p.brand_label !== collabLabel)
+        .slice(0, 5);
+    }
+    if (slide.slide_type === "OWN_CREATOR_COLLABS") {
+      return bundle.sns_top_posts
+        .filter((p) => p.is_creator_collab || p.brand_label === collabLabel)
         .slice(0, 5);
     }
     if (slide.slide_type === "COMPETITOR_SNS_TOP5") {
@@ -1000,11 +1051,18 @@ export function SlideCanvas({
   const isBrandCompare = slide.slide_type === "CONSUMER_BRAND_COMPARE";
   const isHashtag3Way = chartAssets.some((a) => a.asset_type === "HASHTAG_3WAY_COMPARISON");
   const isProductShowcase = slide.slide_type === "OWN_NEW_PRODUCTS" && hasTable;
+  const isChannelCards = slide.slide_type === "OWN_CHANNELS" && hasTable;
+  const isScenarioCards = slide.slide_type === "CONSUMER_TARGET" && hasTable;
   const rawScreenAsset = !isProductShowcase && slide.slide_type !== "OWN_PRESS_ANALYSIS"
     ? chartAssets.find((a) => a.asset_type === "SCREEN_ANNOTATED")
     : undefined;
   const screenAsset = rawScreenAsset && rawScreenAsset.local_path ? rawScreenAsset : undefined;
-  const caseAsset = chartAssets.find((a) => a.asset_type === "CASE_STUDY_BOARD");
+  // 실제 컷·실행 포인트·VOC 중 하나라도 있을 때만 케이스 보드를 그린다 (빈 보드·가짜 컷 금지)
+  const caseAsset = chartAssets.find((a) => {
+    if (a.asset_type !== "CASE_STUDY_BOARD") return false;
+    const m = (a.metadata ?? {}) as { frames?: unknown[]; execution_points?: unknown[]; voc_bubbles?: unknown[] };
+    return Boolean(m.frames?.length || m.execution_points?.length || m.voc_bubbles?.length);
+  });
   const isTableOnlyWithBullets = false;
   const visibleKpiCards = slide.kpi_cards.filter((k) => !isEmptyKpiValue(k.value)).slice(0, 4);
 
@@ -1894,6 +1952,73 @@ export function SlideCanvas({
                 </div>
               );
             })()
+          ) : isChannelCards && slide.table ? (
+            <div
+              className={`grid h-full content-start gap-5 ${
+                slide.table.rows.length >= 3 ? "grid-cols-3" : slide.table.rows.length === 2 ? "grid-cols-2" : "grid-cols-1"
+              }`}
+            >
+              {slide.table.rows.slice(0, 6).map((row, idx) => {
+                const key = normalizeChannelKey(String(row[0] ?? ""));
+                return (
+                  <div
+                    key={idx}
+                    className="flex min-h-[150px] flex-col justify-between rounded-[12px] border border-[#EAEAEA] bg-[#F7F7F8] p-5"
+                  >
+                    <div className="flex items-center gap-3">
+                      <ChannelGlyph channelKey={key} size={34} />
+                      <div className="min-w-0">
+                        <p className="text-[17px] font-extrabold text-[#111111]">{CHANNEL_META[key].label}</p>
+                        <p className="truncate text-[14px] text-[#4A4A4A]">{String(row[1] ?? "")}</p>
+                      </div>
+                    </div>
+                    <div>
+                      <p className="text-[13px] font-semibold text-[#737373]">팔로워·구독자</p>
+                      <p
+                        className={`text-[30px] font-extrabold leading-tight tabular-nums ${
+                          idx === 0 ? "text-[#E9501F]" : "text-[#111111]"
+                        }`}
+                      >
+                        {String(row[2] ?? "확인 못 함")}
+                      </p>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          ) : isScenarioCards && slide.table ? (
+            <div
+              className={`grid h-full gap-5 ${
+                slide.table.rows.length >= 3 ? "grid-cols-3" : slide.table.rows.length === 2 ? "grid-cols-2" : "grid-cols-1"
+              }`}
+            >
+              {slide.table.rows.slice(0, 3).map((row, idx) => {
+                const cell = (i: number) => String(row[i] ?? "").trim();
+                const parts: Array<{ label: string; text: string; cls: string }> = [
+                  { label: "제약", text: cell(1), cls: "text-[#4A4A4A]" },
+                  { label: "득 (Gain)", text: cell(2), cls: "text-[#1F8A5B]" },
+                  { label: "실 (Trade-off)", text: cell(3), cls: "text-[#DC2626]" },
+                ].filter((p) => p.text && p.text !== "-");
+                return (
+                  <div
+                    key={idx}
+                    className={`flex min-h-0 flex-col gap-3 rounded-[12px] border bg-white p-5 ${
+                      idx === 0 ? "border-[#E9501F]" : "border-[#EAEAEA]"
+                    }`}
+                  >
+                    <p className={`break-keep text-[18px] font-extrabold ${idx === 0 ? "text-[#E9501F]" : "text-[#111111]"}`}>
+                      {cell(0)}
+                    </p>
+                    {parts.map((p) => (
+                      <div key={p.label}>
+                        <p className={`text-[13px] font-bold ${p.cls}`}>{p.label}</p>
+                        <p className="mt-0.5 break-keep text-[15px] leading-snug text-[#111111]">{p.text}</p>
+                      </div>
+                    ))}
+                  </div>
+                );
+              })}
+            </div>
           ) : caseAsset ? (
             (() => {
               const meta = (caseAsset.metadata ?? {}) as {
@@ -1911,8 +2036,12 @@ export function SlideCanvas({
               const frames = (meta.frames ?? []).slice(0, 3);
               const execPts = (meta.execution_points ?? []).slice(0, 3);
               const vocBubbles = (meta.voc_bubbles ?? []).slice(0, 3);
+              const heroValue = (meta.hero_metric_value ?? "").trim();
+              const hasLeft = Boolean(heroValue) || execPts.length > 0;
+              const hasRight = vocBubbles.length > 0;
               return (
                 <div className="flex h-full flex-col justify-between gap-3">
+                  {frames.length > 0 && (
                   <div className="grid shrink-0 grid-cols-3 gap-3.5">
                     {frames.map((fr, idx) => {
                       const imgUrl = fr.local_path
@@ -1962,17 +2091,24 @@ export function SlideCanvas({
                       );
                     })}
                   </div>
+                  )}
 
                   <div className="grid min-h-0 flex-1 grid-cols-12 items-stretch gap-4">
-                    <div className="col-span-5 flex min-h-0 flex-col justify-between gap-2.5 border-b border-[#EAEAEA] pb-2">
+                    {hasLeft && (
+                    <div className={`${hasRight ? "col-span-5" : "col-span-12"} flex min-h-0 flex-col justify-between gap-2.5 border-b border-[#EAEAEA] pb-2`}>
+                      {heroValue && (
                       <div className="shrink-0 rounded-xl border border-[#E9501F]/40 bg-[#FFF4EE] px-4 py-3">
                         <p className="text-[26px] font-extrabold leading-tight tracking-tight text-[#E9501F] tabular-nums">
-                          {meta.hero_metric_value ?? "핵심 성과"}
+                          {heroValue}
                         </p>
+                        {meta.hero_metric_label && (
                         <p className="mt-0.5 truncate text-[12.5px] font-bold text-[#4A4A4A]">
-                          {meta.hero_metric_label ?? "캠페인 실행 결과"}
+                          {meta.hero_metric_label}
                         </p>
+                        )}
                       </div>
+                      )}
+                      {execPts.length > 0 && (
                       <div className="flex min-h-0 flex-1 flex-col justify-start gap-1.5 overflow-auto rounded-xl border border-[#EAEAEA] bg-white p-3.5">
                         <p className="shrink-0 text-[13px] font-extrabold text-[#111111]">
                           진행 방식
@@ -1991,9 +2127,12 @@ export function SlideCanvas({
                           ))}
                         </ul>
                       </div>
+                      )}
                     </div>
+                    )}
 
-                    <div className="col-span-7 flex min-h-0 flex-col justify-between gap-2 border-b border-[#EAEAEA] pb-2">
+                    {hasRight && (
+                    <div className={`${hasLeft ? "col-span-7" : "col-span-12"} flex min-h-0 flex-col justify-between gap-2 border-b border-[#EAEAEA] pb-2`}>
                       <div className="flex shrink-0 items-center justify-between">
                         <span className="text-[13px] font-extrabold text-[#1F8A5B]">
                           소비자 반응 (VOC)
@@ -2036,6 +2175,7 @@ export function SlideCanvas({
                         })}
                       </div>
                     </div>
+                    )}
                   </div>
                 </div>
               );
