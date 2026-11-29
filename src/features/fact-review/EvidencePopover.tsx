@@ -283,8 +283,10 @@ export function EvidenceHoverWrap({
             {evidence.quote && (
               <div className="mt-2 rounded-lg border-l-[3px] border-[#E9501F] bg-[#FAFAFA] px-2.5 py-2">
                 <div className="flex items-start gap-1.5">
-                  <Quote className="mt-0.5 h-3 w-3 shrink-0 text-[#E9501F]" />
-                  <p className="text-[11.5px] leading-relaxed text-[#222222]">{evidence.quote}</p>
+                  <span className="flex h-[18px] shrink-0 items-center">
+                    <Quote className="h-3 w-3 text-[#E9501F]" />
+                  </span>
+                  <p className="text-[11.5px] leading-[18px] text-[#222222]">{evidence.quote}</p>
                 </div>
               </div>
             )}

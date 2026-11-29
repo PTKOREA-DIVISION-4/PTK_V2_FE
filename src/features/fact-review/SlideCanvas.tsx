@@ -1175,6 +1175,12 @@ export function SlideCanvas({
     idx: number,
     sizeMode: "compact" | "panel" | "full" = "panel"
   ) => {
+    const lineHCls =
+      sizeMode === "full"
+        ? "h-[26px]"
+        : sizeMode === "panel"
+          ? "h-[22px]"
+          : "h-[20px]";
     const numCls =
       sizeMode === "full"
         ? "text-[18px]"
@@ -1183,10 +1189,10 @@ export function SlideCanvas({
           : "text-[13.5px]";
     const claimCls =
       sizeMode === "full"
-        ? "text-[18px] leading-[1.45]"
+        ? "text-[18px] leading-[26px]"
         : sizeMode === "panel"
-          ? "text-[15.5px] leading-[1.45]"
-          : "text-[14px] leading-[1.4]";
+          ? "text-[15.5px] leading-[22px]"
+          : "text-[14px] leading-[20px]";
     const quoteCls =
       sizeMode === "full"
         ? "text-[14.5px] leading-relaxed"
@@ -1203,7 +1209,7 @@ export function SlideCanvas({
       >
         <div className="flex items-start gap-3">
           <span
-            className={`mt-0.5 shrink-0 font-mono font-extrabold text-[#E9501F] tabular-nums ${numCls}`}
+            className={`flex shrink-0 items-center font-mono font-extrabold text-[#E9501F] tabular-nums ${lineHCls} ${numCls}`}
           >
             {String(idx + 1).padStart(2, "0")}
           </span>
@@ -1409,10 +1415,10 @@ export function SlideCanvas({
                       }`}
                     >
                       <div className="flex items-start gap-2.5">
-                        <span className="shrink-0 font-mono text-[14px] font-extrabold text-[#E9501F] tabular-nums">
+                        <span className="flex h-[21px] shrink-0 items-center font-mono text-[14px] font-extrabold text-[#E9501F] tabular-nums">
                           {String(i + 1).padStart(2, "0")}
                         </span>
-                        <p className="break-keep text-[15px] font-bold leading-snug text-[#111111]">
+                        <p className="break-keep text-[15px] font-bold leading-[21px] text-[#111111]">
                           {b.claim}
                         </p>
                       </div>
@@ -2344,8 +2350,10 @@ export function SlideCanvas({
                       }`}
                     >
                       <div className="flex items-start gap-2">
-                        <span className="mt-[2px] inline-flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-full border-[1.5px] border-[#E9501F] text-[10.5px] font-extrabold leading-none text-[#E9501F] tabular-nums">
-                          {i + 1}
+                        <span className="flex h-[19px] shrink-0 items-center">
+                          <span className="inline-flex h-[17px] w-[17px] items-center justify-center rounded-full border-[1.5px] border-[#E9501F] text-[10px] font-extrabold leading-none text-[#E9501F] tabular-nums">
+                            {i + 1}
+                          </span>
                         </span>
                         <div className="min-w-0 flex-1">
                           <EditableText
@@ -2366,7 +2374,7 @@ export function SlideCanvas({
                               );
                               onPatchSlide?.({ bullets: next });
                             }}
-                            className="break-keep text-[13.5px] font-semibold leading-snug text-[#111111]"
+                            className="break-keep text-[13.5px] font-semibold leading-[19px] text-[#111111]"
                           />
                         </div>
                       </div>
