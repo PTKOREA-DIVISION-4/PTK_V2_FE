@@ -6,13 +6,18 @@ import {
   BarChart,
   CartesianGrid,
   Cell,
+  LabelList,
   Legend,
   Line,
   LineChart,
+  ReferenceLine,
   ResponsiveContainer,
+  Scatter,
+  ScatterChart,
   Tooltip,
   XAxis,
   YAxis,
+  ZAxis,
 } from "recharts";
 import type { DataLabSeries } from "@/lib/types";
 
@@ -109,7 +114,9 @@ export function DataLabTrendChart({
             formatter={(value, name) => [`${Number(value ?? 0).toFixed(1)} (상대지수)`, String(name ?? "")]}
           />
           <Legend
-            wrapperStyle={{ fontSize: fillHeight ? "12.5px" : "11px", paddingTop: "8px" }}
+            verticalAlign="top"
+            align="left"
+            wrapperStyle={{ fontSize: fillHeight ? "12px" : "11px", paddingBottom: "10px", top: 0 }}
             iconType="circle"
             iconSize={fillHeight ? 9 : 8}
           />
@@ -213,7 +220,9 @@ export function DataLabSosBarChart({
               ]}
             />
             <Legend
-              wrapperStyle={{ fontSize: fillHeight ? "12.5px" : "11px", paddingTop: "6px" }}
+              verticalAlign="top"
+              align="left"
+              wrapperStyle={{ fontSize: fillHeight ? "12px" : "11px", paddingBottom: "10px", top: 0 }}
               iconType="square"
               iconSize={fillHeight ? 9 : 8}
             />
@@ -496,7 +505,9 @@ export function PriceDiscountChart({
             ]}
           />
           <Legend
-            wrapperStyle={{ fontSize: fillHeight ? "12.5px" : "12px" }}
+            verticalAlign="top"
+            align="left"
+            wrapperStyle={{ fontSize: fillHeight ? "12px" : "11px", paddingBottom: "10px", top: 0 }}
             formatter={(val) => (val === "list_price" ? "공식 정가" : "실판매/할인가")}
           />
           <Bar dataKey="list_price" fill="#D4D4D4" radius={[0, 4, 4, 0]} barSize={fillHeight ? 16 : 10} />
@@ -641,6 +652,127 @@ export function MarketingHeatmapChart({
           ))}
         </tbody>
       </table>
+    </div>
+  );
+}
+
+export function PositioningMap2x2Chart({
+  series,
+  fillHeight = false,
+}: {
+  series: DataLabSeries[];
+  fillHeight?: boolean;
+}) {
+  const searchSeries = filterSeriesByMetric(series, "SEARCH_TREND").filter(
+    (s) => s.owner_type !== "INDUSTRY"
+  );
+  const points = searchSeries.map((s, idx) => ({
+    label: s.group_label,
+    sos: Number((s.share_of_search_pct ?? 0).toFixed(1)),
+    growth: Number((s.growth_rate_pct ?? 0).toFixed(1)),
+    size: s.owner_type === "OWN" ? 320 : 210,
+    color:
+      s.owner_type === "OWN"
+        ? "#E9501F"
+        : ["#111111", "#475569", "#64748B"][idx % 3] ?? "#475569",
+    isOwn: s.owner_type === "OWN",
+  }));
+
+  if (points.length < 2) {
+    return (
+      <div
+        className={`${
+          fillHeight ? "h-full min-h-[220px]" : "h-[240px]"
+        } flex items-center justify-center rounded-lg border border-dashed border-[#D4D4D4] bg-[#FAFAFA] text-xs text-[#737373]`}
+      >
+        2x2 포지셔닝 맵 렌더링을 위한 비교 브랜드 검색 데이터가 부족합니다.
+      </div>
+    );
+  }
+
+  const meanSos = Number(
+    (points.reduce((acc, p) => acc + p.sos, 0) / points.length).toFixed(1)
+  );
+  const maxSos = Math.max(...points.map((p) => p.sos), 15);
+  const minGrowth = Math.min(...points.map((p) => p.growth), -10);
+  const maxGrowth = Math.max(...points.map((p) => p.growth), 15);
+
+  return (
+    <div className={`relative w-full ${fillHeight ? "h-full min-h-[240px]" : "h-[260px]"}`}>
+      <div className="pointer-events-none absolute right-3 top-2 z-10 text-[11px] font-semibold text-[#1F8A5B]">
+        고점유 · 고성장 (Lead)
+      </div>
+      <div className="pointer-events-none absolute left-14 top-2 z-10 text-[11px] font-semibold text-[#E9501F]">
+        저점유 · 고성장 (Rising)
+      </div>
+      <div className="pointer-events-none absolute bottom-9 right-3 z-10 text-[11px] font-medium text-[#737373]">
+        고점유 · 정체 (Defend)
+      </div>
+      <ResponsiveContainer width="100%" height="100%">
+        <ScatterChart margin={{ top: 26, right: 24, left: 4, bottom: 16 }}>
+          <CartesianGrid strokeDasharray="3 3" stroke="#E5E5E5" />
+          <XAxis
+            type="number"
+            dataKey="sos"
+            name="검색 점유율(SoS)"
+            unit="%"
+            domain={[0, Math.ceil(maxSos * 1.2)]}
+            tick={{ fontSize: 11, fill: "#4A4A4A" }}
+            tickLine={false}
+            axisLine={{ stroke: "#D4D4D4" }}
+          />
+          <YAxis
+            type="number"
+            dataKey="growth"
+            name="기간 성장률"
+            unit="%"
+            domain={[Math.floor(minGrowth - 6), Math.ceil(maxGrowth + 8)]}
+            tick={{ fontSize: 11, fill: "#4A4A4A" }}
+            tickLine={false}
+            axisLine={{ stroke: "#D4D4D4" }}
+          />
+          <ZAxis type="number" dataKey="size" range={[140, 320]} />
+          <ReferenceLine
+            x={meanSos}
+            stroke="#A3A3A3"
+            strokeDasharray="4 4"
+            label={{
+              value: `평균 ${meanSos}%`,
+              position: "insideTopRight",
+              fill: "#737373",
+              fontSize: 10,
+            }}
+          />
+          <ReferenceLine y={0} stroke="#A3A3A3" strokeDasharray="4 4" />
+          <Tooltip
+            cursor={{ strokeDasharray: "3 3" }}
+            contentStyle={{
+              backgroundColor: "#FFFFFF",
+              borderColor: "#D4D4D4",
+              borderRadius: "8px",
+              fontSize: "12px",
+            }}
+            formatter={(val, name) => [`${Number(val ?? 0).toFixed(1)}%`, String(name ?? "")]}
+            labelFormatter={(_, payload) =>
+              String(payload?.[0]?.payload?.label ?? "")
+            }
+          />
+          <Scatter data={points} name="브랜드 포지션">
+            {points.map((entry, idx) => (
+              <Cell
+                key={`pos-${idx}`}
+                fill={entry.color}
+                fillOpacity={entry.isOwn ? 0.95 : 0.8}
+              />
+            ))}
+            <LabelList
+              dataKey="label"
+              position="top"
+              style={{ fontSize: "11.5px", fontWeight: 700, fill: "#111111" }}
+            />
+          </Scatter>
+        </ScatterChart>
+      </ResponsiveContainer>
     </div>
   );
 }
