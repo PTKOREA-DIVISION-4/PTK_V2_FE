@@ -101,26 +101,26 @@ function SlideStage({ children }: { children: React.ReactNode }) {
 
 function renderChartAsset(asset: SlideVisualAsset, bundle: ProjectBundle) {
   return (
-    <div className="flex h-full flex-col justify-between bg-white py-1">
-      <div className="mb-1.5 flex shrink-0 items-center justify-between gap-2">
-        <span className="truncate text-[13px] font-bold text-[#111111]">
+    <div className="flex h-full flex-col justify-between bg-white py-0.5">
+      <div className="mb-2 flex shrink-0 items-center justify-between gap-2">
+        <span className="truncate text-[15px] font-bold text-[#111111]">
           {asset.title}
         </span>
         {asset.annotation_text && (
-          <span className="shrink-0 text-[12px] font-semibold text-[#E9501F]">
+          <span className="shrink-0 text-[13px] font-semibold text-[#E9501F]">
             {asset.annotation_text}
           </span>
         )}
       </div>
 
-      <div className="min-h-0 flex-1 flex items-center">
-        <div className="w-full">
+      <div className="min-h-0 flex-1">
+        <div className="h-full w-full">
           {asset.asset_type === "DATALAB_TREND_CHART" && (
-            <DataLabTrendChart seriesList={bundle.datalab} metricType="SEARCH_TREND" compact />
+            <DataLabTrendChart seriesList={bundle.datalab} metricType="SEARCH_TREND" fillHeight />
           )}
 
           {asset.asset_type === "DATALAB_SOS_BAR" && (
-            <DataLabSosBarChart seriesList={bundle.datalab} metricType="ALL" compact />
+            <DataLabSosBarChart seriesList={bundle.datalab} metricType="ALL" fillHeight />
           )}
 
           {asset.asset_type === "HORIZONTAL_BAR_CHART" && (
@@ -133,6 +133,7 @@ function renderChartAsset(asset: SlideVisualAsset, bundle: ProjectBundle) {
                 }>) ?? []
               }
               unit={String(asset.metadata?.unit ?? "")}
+              fillHeight
             />
           )}
 
@@ -147,6 +148,7 @@ function renderChartAsset(asset: SlideVisualAsset, bundle: ProjectBundle) {
                 }>) ?? []
               }
               unit={String(asset.metadata?.unit ?? "만원")}
+              fillHeight
             />
           )}
 
@@ -159,6 +161,7 @@ function renderChartAsset(asset: SlideVisualAsset, bundle: ProjectBundle) {
                   highlight?: boolean;
                 }>) ?? []
               }
+              fillHeight
             />
           )}
 
@@ -171,6 +174,7 @@ function renderChartAsset(asset: SlideVisualAsset, bundle: ProjectBundle) {
                   highlight?: boolean;
                 }>) ?? []
               }
+              fillHeight
             />
           )}
 
@@ -183,6 +187,7 @@ function renderChartAsset(asset: SlideVisualAsset, bundle: ProjectBundle) {
                   scores: Array<{ brand: string; score: number }>;
                 }>) ?? []
               }
+              fillHeight
             />
           )}
 
@@ -191,14 +196,14 @@ function renderChartAsset(asset: SlideVisualAsset, bundle: ProjectBundle) {
               positive={Number(asset.metadata?.positive ?? 60)}
               negative={Number(asset.metadata?.negative ?? 22)}
               neutral={Number(asset.metadata?.neutral ?? 18)}
-              compact
+              fillHeight
             />
           )}
         </div>
       </div>
 
       {asset.caption && (
-        <p className="mt-1.5 shrink-0 truncate text-[12px] text-[#737373]">
+        <p className="mt-1.5 shrink-0 truncate text-[12.5px] text-[#737373]">
           {asset.caption}
         </p>
       )}
@@ -436,14 +441,14 @@ export function SlideCanvas({
           <div className="my-auto grid grid-cols-[340px_1fr] items-start gap-12">
             {/* Left Minimal Anchor */}
             <div className="pt-2">
-              <h2 className="text-[48px] font-extrabold leading-none tracking-tight text-[#111111]">
+              <h2 className="text-[52px] font-extrabold leading-none tracking-tight text-[#111111]">
                 INDEX
               </h2>
               <div className="mt-4 h-1 w-12 bg-[#E9501F]" />
-              <p className="mt-5 text-[15px] font-bold text-[#111111]">
+              <p className="mt-5 text-[17px] font-bold text-[#111111]">
                 {bundle.project.brand_name} · {bundle.project.product_name}
               </p>
-              <p className="mt-1.5 text-[13px] font-medium text-[#737373] tabular-nums">
+              <p className="mt-1.5 text-[14px] font-medium text-[#737373] tabular-nums">
                 {slide.headcopy}
               </p>
             </div>
@@ -471,26 +476,26 @@ export function SlideCanvas({
                     type="button"
                     disabled={!targetSlide || !onSelectSlide}
                     onClick={() => targetSlide && onSelectSlide?.(targetSlide.id)}
-                    className={`flex w-full items-center justify-between gap-6 py-4 text-left transition-colors ${
+                    className={`flex w-full items-center justify-between gap-6 py-5 text-left transition-colors ${
                       targetSlide && onSelectSlide
                         ? "hover:bg-[#FAFAFA] cursor-pointer px-2 -mx-2 rounded-[6px]"
                         : ""
                     }`}
                   >
                     <div className="flex min-w-0 items-center gap-5">
-                      <span className="w-8 shrink-0 font-mono text-[17px] font-extrabold text-[#E9501F] tabular-nums">
+                      <span className="w-9 shrink-0 font-mono text-[19px] font-extrabold text-[#E9501F] tabular-nums">
                         {numCode}
                       </span>
-                      <span className="truncate text-[17px] font-bold text-[#111111]">
+                      <span className="truncate text-[19px] font-bold text-[#111111]">
                         {areaLabel}
                       </span>
                     </div>
                     <div className="flex shrink-0 items-center gap-3 tabular-nums">
-                      <span className="font-mono text-[13px] font-bold text-[#111111]">
+                      <span className="font-mono text-[15px] font-bold text-[#111111]">
                         {pageLabel}
                       </span>
                       {countLabel && (
-                        <span className="w-10 text-right text-[12px] text-[#8C8C8C]">
+                        <span className="w-11 text-right text-[13px] text-[#8C8C8C]">
                           {countLabel}
                         </span>
                       )}
@@ -608,16 +613,34 @@ export function SlideCanvas({
     slide.bullets.length > 0 && hasChart && !hasSns && !isAsIsToBe && !isTableOnlyWithBullets;
 
   const renderTable = (tbl: NonNullable<SlideDraft["table"]>) => {
-    const compactRows = tbl.rows.length <= 4;
+    const fillRows = tbl.rows.length <= 5;
+    const largeRows = tbl.rows.length <= 4 && tbl.headers.length <= 4;
+    const mediumRows = tbl.rows.length <= 6;
+    const tblTextSize = largeRows
+      ? "text-[15.5px]"
+      : mediumRows
+        ? "text-[14.5px]"
+        : "text-[13px]";
+    const thTextSize = largeRows
+      ? "text-[15px] py-3"
+      : mediumRows
+        ? "text-[14px] py-2.5"
+        : "text-[13px] py-2";
+    const tdPad = largeRows
+      ? "py-3.5 leading-relaxed"
+      : mediumRows
+        ? "py-3 leading-snug"
+        : "py-2 leading-snug";
+
     return (
-      <div className="max-h-full overflow-auto border-t-2 border-b border-[#111111] border-b-[#EAEAEA] bg-white">
-        <table className={`w-full text-left ${compactRows ? "text-[13px]" : "text-[12.5px]"}`}>
+      <div className="h-full overflow-auto border-t-2 border-b border-[#111111] border-b-[#EAEAEA] bg-white">
+        <table className={`w-full text-left ${fillRows ? "h-full " : ""}${tblTextSize}`}>
           <thead className="sticky top-0 z-10 border-b border-[#D4D4D4] bg-[#F5F5F5] text-[#111111]">
             <tr>
               {tbl.headers.map((header, idx) => (
                 <th
                   key={idx}
-                  className={`whitespace-nowrap px-3.5 ${compactRows ? "py-2.5" : "py-2"} font-bold`}
+                  className={`whitespace-nowrap px-4 font-bold ${thTextSize}`}
                 >
                   {header}
                 </th>
@@ -635,7 +658,7 @@ export function SlideCanvas({
                   return (
                     <td
                       key={cIdx}
-                      className={`break-keep px-3.5 ${compactRows ? "py-3 leading-relaxed" : "py-2 leading-snug"} ${
+                      className={`break-keep align-middle px-4 ${tdPad} ${
                         cIdx === 0
                           ? `${trimmed.length <= 16 ? "whitespace-nowrap " : ""}font-semibold text-[#111111]`
                           : "text-[#4A4A4A]"
@@ -657,7 +680,7 @@ export function SlideCanvas({
                           </span>
                         )
                       ) : isPagePillCol ? (
-                        <span className="whitespace-nowrap font-mono text-[12px] font-bold text-[#E9501F]">
+                        <span className="whitespace-nowrap font-mono text-[13px] font-bold text-[#E9501F]">
                           {trimmed}
                         </span>
                       ) : (
@@ -677,46 +700,65 @@ export function SlideCanvas({
   const renderBulletCard = (
     bullet: SlideDraft["bullets"][number],
     idx: number,
-    compactMode = false
-  ) => (
-    <div
-      key={idx}
-      className={`flex flex-col justify-start border-b border-[#EAEAEA] last:border-b-0 ${
-        compactMode ? "py-1" : "py-2.5"
-      }`}
-    >
-      <div className="flex items-start gap-2.5">
-        <span className="mt-0.5 shrink-0 font-mono text-[12px] font-extrabold text-[#E9501F] tabular-nums">
-          {String(idx + 1).padStart(2, "0")}
-        </span>
-        <div className="min-w-0 space-y-0.5">
-          <p
-            className={`break-keep font-semibold text-[#111111] ${
-              compactMode ? "text-[12px] leading-[1.42]" : "text-[13px] leading-[1.48]"
-            }`}
+    sizeMode: "compact" | "panel" | "full" = "panel"
+  ) => {
+    const numCls =
+      sizeMode === "full"
+        ? "text-[18px]"
+        : sizeMode === "panel"
+          ? "text-[15px]"
+          : "text-[13.5px]";
+    const claimCls =
+      sizeMode === "full"
+        ? "text-[18px] leading-[1.45]"
+        : sizeMode === "panel"
+          ? "text-[15.5px] leading-[1.45]"
+          : "text-[14px] leading-[1.4]";
+    const quoteCls =
+      sizeMode === "full"
+        ? "text-[14.5px] leading-relaxed"
+        : sizeMode === "panel"
+          ? "text-[13.5px] leading-snug"
+          : "text-[12.5px] leading-snug";
+    const padCls =
+      sizeMode === "full" ? "py-4" : sizeMode === "panel" ? "py-3" : "py-1";
+
+    return (
+      <div
+        key={idx}
+        className={`flex flex-col justify-center border-b border-[#EAEAEA] last:border-b-0 ${padCls}`}
+      >
+        <div className="flex items-start gap-3">
+          <span
+            className={`mt-0.5 shrink-0 font-mono font-extrabold text-[#E9501F] tabular-nums ${numCls}`}
           >
-            {bullet.claim}
-          </p>
-          {bullet.evidence_quote &&
-            !bullet.claim.includes(bullet.evidence_quote) && (
-              <p className="break-keep text-[12px] leading-snug text-[#737373]">
-                {bullet.evidence_quote}
-              </p>
-            )}
+            {String(idx + 1).padStart(2, "0")}
+          </span>
+          <div className="min-w-0 space-y-1">
+            <p className={`break-keep font-semibold text-[#111111] ${claimCls}`}>
+              {bullet.claim}
+            </p>
+            {bullet.evidence_quote &&
+              !bullet.claim.includes(bullet.evidence_quote) && (
+                <p className={`break-keep text-[#737373] ${quoteCls}`}>
+                  {bullet.evidence_quote}
+                </p>
+              )}
+          </div>
         </div>
       </div>
-    </div>
-  );
+    );
+  };
 
   // Main 16:9 (1280 x 720) Horizontal Slide Frame
   return (
     <SlideStage>
-      <div className="relative flex h-[720px] w-[1280px] flex-col justify-between overflow-hidden border border-[#E5E5E5] bg-white px-7 py-5">
+      <div className="relative flex h-[720px] w-[1280px] flex-col justify-between overflow-hidden border border-[#E5E5E5] bg-white px-7 py-4">
         <div className="absolute inset-x-0 top-0 h-[3px] bg-[#E9501F]" />
 
         {/* Top Slide Header — 3-Second Rule Visual Hierarchy (Breadcrumb small -> Action Title HERO) */}
-        <div className="shrink-0 space-y-1.5 border-b border-[#EAEAEA] pb-2.5">
-          <div className="flex items-center justify-between gap-2 text-[12px]">
+        <div className="shrink-0 space-y-1 border-b border-[#EAEAEA] pb-2.5">
+          <div className="flex items-center justify-between gap-2 text-[13px]">
             <div className="flex min-w-0 items-center gap-2">
               <span className="shrink-0 font-bold text-[#E9501F]">
                 {isIndex ? "00. INDEX" : SECTION_LABELS[slide.section_code]}
@@ -733,9 +775,11 @@ export function SlideCanvas({
 
           <h2
             className={`break-keep font-extrabold tracking-tight text-[#111111] ${
-              slide.headcopy.length <= 52
-                ? "text-[21px] leading-[1.28]"
-                : "text-[18.5px] leading-[1.32]"
+              slide.headcopy.length <= 44
+                ? "text-[26px] leading-[1.24]"
+                : slide.headcopy.length <= 68
+                  ? "text-[23px] leading-[1.26]"
+                  : "text-[20.5px] leading-[1.28]"
             }`}
           >
             {slide.headcopy}
@@ -762,12 +806,12 @@ export function SlideCanvas({
                   idx === 0 ? "border-[#E9501F]" : "border-[#111111]"
                 }`}
               >
-                <p className="truncate text-[12px] font-semibold text-[#737373]">
+                <p className="truncate text-[13px] font-bold text-[#737373]">
                   {kpi.label}
                 </p>
-                <div className="mt-0.5 flex items-baseline gap-2">
+                <div className="mt-0.5 flex items-baseline gap-2.5">
                   <span
-                    className={`whitespace-nowrap text-[20px] font-extrabold tracking-tight tabular-nums ${
+                    className={`whitespace-nowrap text-[28px] font-extrabold leading-tight tracking-tight tabular-nums ${
                       idx === 0 ? "text-[#E9501F]" : "text-[#111111]"
                     }`}
                   >
@@ -775,7 +819,7 @@ export function SlideCanvas({
                   </span>
                   {kpi.delta && (
                     <span
-                      className={`truncate text-[12px] font-semibold tabular-nums ${
+                      className={`truncate text-[13px] font-semibold tabular-nums ${
                         kpi.delta.startsWith("-") ? "text-[#DC2626]" : "text-[#1F8A5B]"
                       }`}
                     >
@@ -784,14 +828,14 @@ export function SlideCanvas({
                   )}
                 </div>
                 {kpi.basis && (
-                  <p className="truncate text-[12px] text-[#8C8C8C]">{kpi.basis}</p>
+                  <p className="truncate text-[12.5px] text-[#8C8C8C]">{kpi.basis}</p>
                 )}
               </div>
             ))}
           </div>
         )}
 
-        {/* Middle Main Body Band (Strict Horizontal Fit) */}
+        {/* Middle Main Body Band (Maximized Vertical Fill) */}
         <div className="my-2.5 min-h-0 flex-1 overflow-hidden">
           {hasSns ? (
             <div className="flex h-full flex-col justify-between gap-3">
@@ -805,11 +849,11 @@ export function SlideCanvas({
                         i === 0 ? "border-[#E9501F]" : "border-[#111111]"
                       }`}
                     >
-                      <div className="flex items-start gap-2">
-                        <span className="shrink-0 font-mono text-[12px] font-extrabold text-[#E9501F] tabular-nums">
+                      <div className="flex items-start gap-2.5">
+                        <span className="shrink-0 font-mono text-[14px] font-extrabold text-[#E9501F] tabular-nums">
                           {String(i + 1).padStart(2, "0")}
                         </span>
-                        <p className="break-keep text-[12.5px] font-bold leading-snug text-[#111111]">
+                        <p className="break-keep text-[15px] font-bold leading-snug text-[#111111]">
                           {b.claim}
                         </p>
                       </div>
@@ -818,7 +862,7 @@ export function SlideCanvas({
                 </div>
               )}
 
-              {/* Bottom Clean 5-Column Visual Proof Strip (No boxes, no icons, no inline links) */}
+              {/* Bottom Clean 5-Column Visual Proof Strip (Thumbnails expand dynamically) */}
               <div
                 className={`grid min-h-0 flex-1 gap-4 ${
                   snsAssets.length >= 4
@@ -840,7 +884,7 @@ export function SlideCanvas({
                         idx === 0 ? "border-[#E9501F]" : "border-[#D4D4D4]"
                       }`}
                     >
-                      <div className="mb-1.5 flex shrink-0 items-center justify-between gap-1 text-[12px] font-bold">
+                      <div className="mb-1.5 flex shrink-0 items-center justify-between gap-1 text-[14px] font-bold">
                         <span
                           className={`truncate ${
                             idx === 0 ? "text-[#E9501F]" : "text-[#111111]"
@@ -849,12 +893,12 @@ export function SlideCanvas({
                           {asset.title}
                         </span>
                         {Boolean(asset.metadata?.is_collab) && (
-                          <span className="shrink-0 text-[11px] font-semibold text-[#737373]">
+                          <span className="shrink-0 text-[12px] font-semibold text-[#737373]">
                             협업
                           </span>
                         )}
                       </div>
-                      <div className="h-[156px] shrink-0 overflow-hidden bg-[#F7F7F7]">
+                      <div className="min-h-[185px] flex-1 overflow-hidden bg-[#F7F7F7]">
                         {thumbUrl ? (
                           <img
                             src={thumbUrl}
@@ -865,17 +909,17 @@ export function SlideCanvas({
                             }}
                           />
                         ) : (
-                          <div className="flex h-full items-center justify-center text-[12px] text-[#8C8C8C]">
+                          <div className="flex h-full items-center justify-center text-[13px] text-[#8C8C8C]">
                             썸네일 미제공
                           </div>
                         )}
                       </div>
-                      <div className="mt-2 min-h-0 flex-1 space-y-1 overflow-hidden">
-                        <p className="text-[12px] font-bold leading-tight text-[#111111] tabular-nums">
+                      <div className="mt-2 shrink-0 space-y-1">
+                        <p className="text-[14px] font-bold leading-tight text-[#111111] tabular-nums">
                           {asset.caption}
                         </p>
                         {asset.annotation_text && (
-                          <p className="break-keep text-[12px] leading-snug text-[#4A4A4A]">
+                          <p className="line-clamp-2 break-keep text-[13px] leading-snug text-[#4A4A4A]">
                             {asset.annotation_text}
                           </p>
                         )}
@@ -887,39 +931,39 @@ export function SlideCanvas({
             </div>
           ) : isAsIsToBe && slide.as_is_to_be ? (
             <div className="grid h-full grid-cols-3 divide-x divide-[#EAEAEA]">
-              <div className="flex flex-col border-t-[3px] border-t-[#737373] pr-5 pt-3">
-                <span className="shrink-0 text-[13px] font-bold text-[#4A4A4A]">
+              <div className="flex flex-col border-t-[3px] border-t-[#737373] pr-6 pt-3">
+                <span className="shrink-0 text-[17px] font-extrabold text-[#4A4A4A]">
                   AS-IS (현재 진단)
                 </span>
-                <ul className="mt-3 space-y-3 overflow-auto">
+                <ul className="mt-4 flex flex-1 flex-col justify-evenly overflow-auto">
                   {slide.as_is_to_be.as_is_points.map((pt, idx) => (
-                    <li key={idx} className="break-keep text-[13px] leading-relaxed text-[#111111]">
+                    <li key={idx} className="break-keep text-[16px] leading-[1.55] text-[#111111]">
                       {idx + 1}. {pt}
                     </li>
                   ))}
                 </ul>
               </div>
 
-              <div className="flex flex-col border-t-[3px] border-t-[#E9501F] px-5 pt-3">
-                <span className="shrink-0 text-[13px] font-bold text-[#E9501F]">
+              <div className="flex flex-col border-t-[3px] border-t-[#E9501F] px-6 pt-3">
+                <span className="shrink-0 text-[17px] font-extrabold text-[#E9501F]">
                   KEY ISSUE (핵심 과제)
                 </span>
-                <ul className="mt-3 space-y-3 overflow-auto">
+                <ul className="mt-4 flex flex-1 flex-col justify-evenly overflow-auto">
                   {slide.as_is_to_be.key_issues.map((pt, idx) => (
-                    <li key={idx} className="break-keep text-[13px] font-medium leading-relaxed text-[#111111]">
+                    <li key={idx} className="break-keep text-[16px] font-medium leading-[1.55] text-[#111111]">
                       {idx + 1}. {pt}
                     </li>
                   ))}
                 </ul>
               </div>
 
-              <div className="flex flex-col border-t-[3px] border-t-[#111111] pl-5 pt-3">
-                <span className="shrink-0 text-[13px] font-bold text-[#111111]">
+              <div className="flex flex-col border-t-[3px] border-t-[#111111] pl-6 pt-3">
+                <span className="shrink-0 text-[17px] font-extrabold text-[#111111]">
                   TO-BE (전략 방향)
                 </span>
-                <ul className="mt-3 space-y-3 overflow-auto">
+                <ul className="mt-4 flex flex-1 flex-col justify-evenly overflow-auto">
                   {slide.as_is_to_be.to_be_directions.map((pt, idx) => (
-                    <li key={idx} className="break-keep text-[13px] font-semibold leading-relaxed text-[#111111]">
+                    <li key={idx} className="break-keep text-[16px] font-semibold leading-[1.55] text-[#111111]">
                       {idx + 1}. {pt}
                     </li>
                   ))}
@@ -934,57 +978,57 @@ export function SlideCanvas({
               <div className="col-span-6 min-h-0">{renderTable(slide.table)}</div>
             </div>
           ) : hasChart ? (
-            <div className="grid h-full grid-cols-12 gap-4">
+            <div className="grid h-full grid-cols-12 gap-5">
               <div className={slide.bullets.length > 0 ? "col-span-7 min-h-0" : "col-span-12 min-h-0"}>
                 {renderChartAsset(chartAssets[0], bundle)}
               </div>
               {slide.bullets.length > 0 && (
-                <div className="col-span-5 flex min-h-0 flex-col justify-center overflow-auto border-t-2 border-[#111111] pt-2">
-                  {slide.bullets.slice(0, 3).map((b, i) => renderBulletCard(b, i))}
+                <div className="col-span-5 flex min-h-0 flex-col justify-evenly overflow-auto border-t-2 border-[#111111] pt-2">
+                  {slide.bullets.slice(0, 3).map((b, i) => renderBulletCard(b, i, "panel"))}
                 </div>
               )}
             </div>
           ) : isTableOnlyWithBullets && slide.table ? (
             <div className="grid h-full grid-cols-12 gap-5">
-              <div className="col-span-7 min-h-0 flex flex-col justify-start">
+              <div className="col-span-7 min-h-0 flex flex-col">
                 {renderTable(slide.table)}
               </div>
               <div className="col-span-5 flex min-h-0 flex-col overflow-auto border-t-2 border-[#111111] pt-2.5">
                 <div className="mb-1 flex shrink-0 items-center justify-between">
-                  <span className="text-[12px] font-extrabold text-[#E9501F]">
+                  <span className="text-[13px] font-extrabold text-[#E9501F]">
                     핵심 인사이트
                   </span>
                 </div>
-                <div className="flex flex-col">
-                  {slide.bullets.slice(0, 4).map((b, i) => renderBulletCard(b, i))}
+                <div className="flex flex-1 flex-col justify-evenly">
+                  {slide.bullets.slice(0, 4).map((b, i) => renderBulletCard(b, i, "panel"))}
                 </div>
               </div>
             </div>
           ) : hasTable && slide.table ? (
             <div className="h-full min-h-0">{renderTable(slide.table)}</div>
           ) : (
-            <div className="flex h-full flex-col justify-start overflow-auto border-t-2 border-[#111111] pt-2">
-              {slide.bullets.map((b, i) => renderBulletCard(b, i))}
+            <div className="flex h-full flex-col justify-evenly overflow-auto border-t-2 border-[#111111] pt-2">
+              {slide.bullets.map((b, i) => renderBulletCard(b, i, "full"))}
             </div>
           )}
         </div>
 
         {/* Bottom Borderless 3-Column '핵심 인사이트' Strip */}
         {showBottomInsightStrip && (
-          <div className="mb-1.5 shrink-0 border-t border-[#EAEAEA] pt-2">
+          <div className="mb-1.5 shrink-0 border-t border-[#EAEAEA] pt-2.5">
             <div className="flex items-start gap-4">
-              <div className="w-16 shrink-0 pt-0.5 text-[12px] font-extrabold leading-tight text-[#E9501F]">
+              <div className="w-16 shrink-0 pt-0.5 text-[13px] font-extrabold leading-tight text-[#E9501F]">
                 핵심<br />인사이트
               </div>
-              <div className="grid min-w-0 flex-1 grid-cols-3 gap-4">
-                {slide.bullets.slice(0, 3).map((b, i) => renderBulletCard(b, i, true))}
+              <div className="grid min-w-0 flex-1 grid-cols-3 gap-5">
+                {slide.bullets.slice(0, 3).map((b, i) => renderBulletCard(b, i, "compact"))}
               </div>
             </div>
           </div>
         )}
 
         {/* Footnote Bar */}
-        <div className="flex shrink-0 items-center justify-between border-t border-[#E5E5E5] pt-2 text-[12px] text-[#737373]">
+        <div className="flex shrink-0 items-center justify-between border-t border-[#E5E5E5] pt-2 text-[12.5px] text-[#737373]">
           <span className="truncate">
             {slide.footnote ??
               `출처: ${bundle.project.brand_name} 팩트북 수집 자료 (${bundle.project.period_start} ~ ${bundle.project.period_end})`}
