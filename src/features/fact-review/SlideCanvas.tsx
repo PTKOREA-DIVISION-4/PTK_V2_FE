@@ -2318,13 +2318,13 @@ export function SlideCanvas({
 
         {/* UX 1-② & 1-⑤: Fixed 15% Bottom 3-Column Insight Strip ('관찰된 특징' ① ② ③ + Bridge) */}
         {showBottomInsightStrip && (
-          <div className="mb-1 shrink-0 border-t border-[#EAEAEA] pt-2">
-            <div className="flex items-start gap-4">
-              <div className="w-16 shrink-0 pt-0.5 text-[12.5px] font-extrabold leading-tight text-[#E9501F]">
-                관찰된<br />특징
+          <div className="shrink-0 border-t border-[#EAEAEA] py-2.5">
+            <div className="flex items-center gap-4">
+              <div className="shrink-0 whitespace-nowrap border-r border-[#EAEAEA] pr-4 text-[12.5px] font-extrabold leading-[19px] text-[#E9501F]">
+                관찰된 특징
               </div>
               <div
-                className={`grid min-w-0 flex-1 gap-4 ${
+                className={`grid min-w-0 flex-1 items-center gap-4 ${
                   Math.min(slide.bullets.length, 3) === 1
                     ? "grid-cols-1"
                     : Math.min(slide.bullets.length, 3) === 2
@@ -2346,7 +2346,7 @@ export function SlideCanvas({
                       className={`min-w-0 ${
                         isBridge
                           ? "rounded-md border border-[#EAEAEA] bg-[#F7F7F8] px-2.5 py-1.5"
-                          : "py-0.5"
+                          : ""
                       }`}
                     >
                       <div className="flex items-start gap-2">
