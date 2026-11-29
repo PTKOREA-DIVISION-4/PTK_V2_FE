@@ -10,6 +10,7 @@ import {
   Legend,
   Line,
   LineChart,
+  ReferenceDot,
   ReferenceLine,
   ResponsiveContainer,
   Scatter,
@@ -49,11 +50,14 @@ export function DataLabTrendChart({
   compact = false,
   fillHeight = false,
   metricType = "SEARCH_TREND",
+  annotatePeaks = false,
 }: {
   seriesList: DataLabSeries[];
   compact?: boolean;
   fillHeight?: boolean;
   metricType?: "SEARCH_TREND" | "SHOPPING_INSIGHT" | "ALL";
+  /** 자사(없으면 첫 시리즈) 피크 시점을 차트 위에 표시 — 별도 피크 표를 대신한다. */
+  annotatePeaks?: boolean;
 }) {
   const activeSeries = filterSeriesByMetric(seriesList, metricType);
   if (activeSeries.length === 0) {
@@ -81,6 +85,14 @@ export function DataLabTrendChart({
     });
     return row;
   });
+
+  const peakSeries = annotatePeaks
+    ? activeSeries.find((s) => s.owner_type === "OWN") ?? activeSeries[0]
+    : undefined;
+  const peakPoint =
+    peakSeries && peakSeries.points.length > 0
+      ? peakSeries.points.reduce((best, p) => (p.ratio > best.ratio ? p : best), peakSeries.points[0])
+      : undefined;
 
   return (
     <div className={fillHeight ? "h-full min-h-[260px] w-full" : compact ? "h-[205px] w-full" : "h-64 w-full"}>
@@ -136,6 +148,22 @@ export function DataLabTrendChart({
               activeDot={{ r: 5 }}
             />
           ))}
+          {peakSeries && peakPoint && (
+            <ReferenceDot
+              x={peakPoint.period.slice(5)}
+              y={peakPoint.ratio}
+              r={5}
+              fill={pickSeriesColor(peakSeries, 0)}
+              stroke="#FFFFFF"
+              label={{
+                value: `피크 ${peakPoint.period.slice(5)} (${Math.round(peakPoint.ratio)})`,
+                position: "top",
+                fontSize: 12,
+                fontWeight: 700,
+                fill: "#111111",
+              }}
+            />
+          )}
         </LineChart>
       </ResponsiveContainer>
     </div>
@@ -316,6 +344,7 @@ export function VocSentimentChart({
   negative = 22,
   neutral = 18,
   brands,
+  channels,
   compact = false,
   fillHeight = false,
 }: {
@@ -328,7 +357,11 @@ export function VocSentimentChart({
     neutral: number;
     negative: number;
     is_own?: boolean;
+    sample_size?: number;
+    low_sample?: boolean;
   }>;
+  /** 채널별 수집 건수 — 감성 막대 아래 가로 막대로 함께 표시 (4-2). */
+  channels?: Array<{ label: string; value: number; share_pct?: number }>;
   compact?: boolean;
   fillHeight?: boolean;
 }) {
@@ -342,21 +375,25 @@ export function VocSentimentChart({
     const posPct = Math.round((b.positive / tot) * 1000) / 10;
     const negPct = Math.round((b.negative / tot) * 1000) / 10;
     const neuPct = Math.max(0, Math.round((100 - posPct - negPct) * 10) / 10);
+    const n = b.positive + b.neutral + b.negative;
+    const withN = brands && brands.length > 0;
     return {
-      brand: b.brand,
+      brand: withN ? `${b.brand} (n=${n})${n > 0 && n < 5 ? " · 표본 부족" : ""}` : b.brand,
       posPct,
       neuPct,
       negPct,
     };
   });
+  const channelRows = (channels ?? []).filter((c) => Number(c.value) > 0).slice(0, 6);
+  const channelMax = Math.max(1, ...channelRows.map((c) => Number(c.value)));
 
   const renderPctLabel = (val: unknown) => {
     const n = Number(val ?? 0);
     return n >= 10 ? `${n.toFixed(0)}%` : "";
   };
 
-  return (
-    <div className={fillHeight ? "h-full min-h-[220px] w-full" : compact ? "h-40 w-full" : "h-52 w-full"}>
+  const hasN = Boolean(brands && brands.length > 0);
+  const sentimentChart = (
       <ResponsiveContainer width="100%" height="100%">
         <BarChart
           data={rows}
@@ -375,7 +412,7 @@ export function VocSentimentChart({
           <YAxis
             type="category"
             dataKey="brand"
-            width={fillHeight ? 96 : 82}
+            width={hasN ? (fillHeight ? 150 : 130) : fillHeight ? 96 : 82}
             tick={{ fontSize: fillHeight ? 12.5 : 11, fill: "#111111", fontWeight: 700 }}
             axisLine={false}
             tickLine={false}
@@ -407,6 +444,38 @@ export function VocSentimentChart({
           </Bar>
         </BarChart>
       </ResponsiveContainer>
+  );
+
+  if (channelRows.length === 0) {
+    return (
+      <div className={fillHeight ? "h-full min-h-[220px] w-full" : compact ? "h-40 w-full" : "h-52 w-full"}>
+        {sentimentChart}
+      </div>
+    );
+  }
+
+  return (
+    <div className={`flex flex-col gap-3 ${fillHeight ? "h-full min-h-[260px] w-full" : "h-72 w-full"}`}>
+      <div className="min-h-[120px] flex-[1.1]">{sentimentChart}</div>
+      <div className="flex-1">
+        <p className="mb-1.5 text-[13px] font-bold text-[#111111]">채널별 수집 건수</p>
+        <ul className="flex flex-col gap-1.5">
+          {channelRows.map((c) => (
+            <li key={c.label} className="flex items-center gap-2 text-[12.5px]">
+              <span className="w-[110px] shrink-0 truncate font-semibold text-[#111111]">{c.label}</span>
+              <span className="relative h-4 flex-1 rounded-[4px] bg-[#F4F4F5]">
+                <span
+                  className="absolute inset-y-0 left-0 rounded-[4px] bg-[#111111]"
+                  style={{ width: `${(Number(c.value) / channelMax) * 100}%` }}
+                />
+              </span>
+              <span className="w-[88px] shrink-0 text-right font-bold tabular-nums text-[#111111]">
+                {c.value}건{c.share_pct !== undefined ? ` (${Math.round(c.share_pct)}%)` : ""}
+              </span>
+            </li>
+          ))}
+        </ul>
+      </div>
     </div>
   );
 }
@@ -500,52 +569,61 @@ export function PriceDiscountChart({
     );
   }
 
+  // 덤벨 차트: 정가(회색)와 할인가(오렌지)를 선으로 이어 '할인 폭'이 선 길이로 읽히게 한다.
+  const values = items.flatMap((it) => [Number(it.list_price) || 0, Number(it.sale_price) || 0]);
+  const maxV = Math.max(...values, 1);
+  const minV = Math.min(...values.filter((v) => v > 0), maxV);
+  const lo = Math.max(0, minV * 0.6);
+  const hi = maxV * 1.05;
+  const pos = (v: number) => `${((v - lo) / Math.max(0.0001, hi - lo)) * 100}%`;
+
   return (
-    <div className={fillHeight ? "h-full min-h-[260px] w-full" : "h-[205px] w-full"}>
-      <ResponsiveContainer width="100%" height="100%">
-        <BarChart
-          data={items}
-          layout="vertical"
-          margin={{ top: 6, right: 24, left: 10, bottom: 4 }}
-        >
-          <CartesianGrid strokeDasharray="3 3" stroke="#E5E5E5" horizontal={false} />
-          <XAxis
-            type="number"
-            tick={{ fontSize: fillHeight ? 12.5 : 12, fill: "#4A4A4A" }}
-            unit={unit}
-            axisLine={{ stroke: "#E5E5E5" }}
-            tickLine={false}
-          />
-          <YAxis
-            type="category"
-            dataKey="label"
-            width={fillHeight ? 128 : 112}
-            tick={{ fontSize: fillHeight ? 13 : 12, fill: "#111111", fontWeight: 600 }}
-            axisLine={false}
-            tickLine={false}
-          />
-          <Tooltip
-            contentStyle={{
-              backgroundColor: "#FFFFFF",
-              borderColor: "#D4D4D4",
-              borderRadius: "8px",
-              fontSize: "12px",
-            }}
-            formatter={(val, name) => [
-              `${Number(val ?? 0).toLocaleString()} ${unit}`,
-              name === "list_price" ? "공식 정가" : "실판매/할인가",
-            ]}
-          />
-          <Legend
-            verticalAlign="top"
-            align="left"
-            wrapperStyle={{ fontSize: fillHeight ? "12px" : "11px", paddingBottom: "10px", top: 0 }}
-            formatter={(val) => (val === "list_price" ? "공식 정가" : "실판매/할인가")}
-          />
-          <Bar dataKey="list_price" fill="#D4D4D4" radius={[0, 4, 4, 0]} barSize={fillHeight ? 16 : 10} />
-          <Bar dataKey="sale_price" fill="#E9501F" radius={[0, 4, 4, 0]} barSize={fillHeight ? 16 : 10} />
-        </BarChart>
-      </ResponsiveContainer>
+    <div className={`flex flex-col ${fillHeight ? "h-full min-h-[220px]" : "h-[205px]"} w-full`}>
+      <div className="mb-2 flex items-center gap-4 text-[12px] text-[#4A4A4A]">
+        <span className="flex items-center gap-1.5">
+          <span className="h-2.5 w-2.5 rounded-full bg-[#9CA3AF]" />공식 정가
+        </span>
+        <span className="flex items-center gap-1.5">
+          <span className="h-2.5 w-2.5 rounded-full bg-[#E9501F]" />실판매/할인가
+        </span>
+        <span className="ml-auto text-[11.5px] text-[#8C8C8C]">단위: {unit}</span>
+      </div>
+      <ul className="flex flex-1 flex-col justify-around">
+        {items.map((it) => {
+          const list = Number(it.list_price) || 0;
+          const sale = Number(it.sale_price) || list;
+          const disc =
+            it.discount_pct ?? (list > 0 && sale < list ? Math.round((1 - sale / list) * 100) : undefined);
+          const left = Math.min(list, sale);
+          const right = Math.max(list, sale);
+          return (
+            <li key={it.label} className="flex items-center gap-3">
+              <span className="w-[120px] shrink-0 truncate text-[13px] font-semibold text-[#111111]">{it.label}</span>
+              <span className="relative h-5 flex-1">
+                <span
+                  className="absolute top-1/2 h-[4px] -translate-y-1/2 rounded-full bg-[#D4D4D4]"
+                  style={{ left: pos(left), width: `calc(${pos(right)} - ${pos(left)})` }}
+                />
+                <span
+                  className="absolute top-1/2 h-3.5 w-3.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#9CA3AF]"
+                  style={{ left: pos(list) }}
+                  title={`공식 정가 ${list}${unit}`}
+                />
+                <span
+                  className="absolute top-1/2 h-3.5 w-3.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#E9501F]"
+                  style={{ left: pos(sale) }}
+                  title={`실판매가 ${sale}${unit}`}
+                />
+              </span>
+              <span className="w-[112px] shrink-0 text-right text-[13px] font-bold tabular-nums text-[#111111]">
+                {sale}
+                {unit}
+                {disc ? <span className="ml-1 text-[#E9501F]">-{Math.round(disc)}%</span> : null}
+              </span>
+            </li>
+          );
+        })}
+      </ul>
     </div>
   );
 }
@@ -616,17 +694,127 @@ export function PressBrandCompareChart({
   return <HorizontalDataBarChart items={items} unit="건" fillHeight={fillHeight} />;
 }
 
+const TOPIC_COLORS = ["#111111", "#E9501F", "#6B7280", "#9CA3AF", "#D1D5DB"];
+
+/** 3-5: 브랜드별 보도량을 주제별로 쌓은 가로 막대 */
+export function PressBrandTopicStackedChart({
+  rows,
+  topics,
+  fillHeight = false,
+}: {
+  rows: Array<{ brand: string; counts: number[]; is_own?: boolean }>;
+  topics: string[];
+  fillHeight?: boolean;
+}) {
+  const topicList = topics.slice(0, 5);
+  const data = rows
+    .map((r) => {
+      const row: Record<string, string | number> = { brand: r.brand };
+      let total = 0;
+      topicList.forEach((t, i) => {
+        const v = Number(r.counts?.[i] ?? 0);
+        row[`t${i}`] = v;
+        total += v;
+      });
+      row.total = total;
+      return row;
+    })
+    .filter((r) => Number(r.total) > 0);
+  if (data.length === 0 || topicList.length === 0) {
+    return (
+      <div className="flex h-44 items-center justify-center rounded-[8px] border border-dashed border-[#D4D4D4] bg-[#FAFAFA] text-[12px] text-[#8C8C8C]">
+        브랜드별 보도 주제 데이터가 없습니다.
+      </div>
+    );
+  }
+  return (
+    <div className={fillHeight ? "h-full min-h-[240px] w-full" : "h-[220px] w-full"}>
+      <ResponsiveContainer width="100%" height="100%">
+        <BarChart data={data} layout="vertical" margin={{ top: 6, right: 40, left: 6, bottom: 4 }}>
+          <CartesianGrid strokeDasharray="3 3" stroke="#E5E5E5" horizontal={false} />
+          <XAxis type="number" allowDecimals={false} tick={{ fontSize: 12, fill: "#4A4A4A" }} axisLine={{ stroke: "#E5E5E5" }} tickLine={false} />
+          <YAxis
+            type="category"
+            dataKey="brand"
+            width={104}
+            tick={{ fontSize: 12.5, fill: "#111111", fontWeight: 700 }}
+            axisLine={false}
+            tickLine={false}
+          />
+          <Tooltip
+            contentStyle={{ backgroundColor: "#FFFFFF", borderColor: "#D4D4D4", borderRadius: "8px", fontSize: "12px" }}
+            formatter={(value, name) => [`${Number(value ?? 0)}건`, String(name ?? "")]}
+          />
+          <Legend verticalAlign="top" align="left" wrapperStyle={{ fontSize: "12px", paddingBottom: "8px", top: 0 }} iconType="square" iconSize={9} />
+          {topicList.map((t, i) => (
+            <Bar key={t} dataKey={`t${i}`} name={t} stackId="press" fill={TOPIC_COLORS[i % TOPIC_COLORS.length]} barSize={24}>
+              {i === topicList.length - 1 && (
+                <LabelList dataKey="total" position="right" formatter={(v: unknown) => `${Number(v ?? 0)}건`} style={{ fill: "#111111", fontSize: "12px", fontWeight: 700 }} />
+              )}
+            </Bar>
+          ))}
+        </BarChart>
+      </ResponsiveContainer>
+    </div>
+  );
+}
+
+/** 2-1: 같은 단위의 연도별 시장 규모 시계열 (최근 연도 강조) */
+export function MarketSizeSeriesChart({
+  items,
+  unit = "",
+  fillHeight = false,
+}: {
+  items: Array<{ label: string; value: number; highlight?: boolean }>;
+  unit?: string;
+  fillHeight?: boolean;
+}) {
+  if (!items || items.length < 2) return null;
+  return (
+    <div className={fillHeight ? "h-full min-h-[220px] w-full" : "h-[205px] w-full"}>
+      <ResponsiveContainer width="100%" height="100%">
+        <BarChart data={items} margin={{ top: 18, right: 16, left: -6, bottom: 4 }}>
+          <CartesianGrid strokeDasharray="3 3" stroke="#E5E5E5" vertical={false} />
+          <XAxis dataKey="label" tick={{ fontSize: 12.5, fill: "#4A4A4A" }} axisLine={{ stroke: "#E5E5E5" }} tickLine={false} />
+          <YAxis tick={{ fontSize: 12, fill: "#4A4A4A" }} axisLine={false} tickLine={false} />
+          <Tooltip
+            contentStyle={{ backgroundColor: "#FFFFFF", borderColor: "#D4D4D4", borderRadius: "8px", fontSize: "12px" }}
+            formatter={(value) => [`${Number(value ?? 0).toLocaleString()}${unit ? ` ${unit}` : ""}`, "시장 규모"]}
+          />
+          <Bar dataKey="value" radius={[4, 4, 0, 0]} barSize={36}>
+            {items.map((entry, idx) => (
+              <Cell key={`${entry.label}-${idx}`} fill={entry.highlight || idx === items.length - 1 ? "#E9501F" : "#111111"} />
+            ))}
+            <LabelList dataKey="value" position="top" formatter={(v: unknown) => Number(v ?? 0).toLocaleString()} style={{ fill: "#111111", fontSize: "12px", fontWeight: 700 }} />
+          </Bar>
+        </BarChart>
+      </ResponsiveContainer>
+    </div>
+  );
+}
+
+export interface HeatmapCell {
+  brand: string;
+  score: number;
+  note?: string;
+  evidence_count?: number;
+  evidence?: Array<{ title?: string; channel?: string; source_url?: string | null }>;
+}
+
 export function MarketingHeatmapChart({
   brands,
   rows,
   fillHeight = false,
+  wrapCell,
 }: {
   brands: string[];
   rows: Array<{
     axis: string;
-    scores: Array<{ brand: string; score: number }>;
+    scores: HeatmapCell[];
   }>;
   fillHeight?: boolean;
+  /** 칸에 근거 팝오버 등을 씌울 때 사용 (웹 장표 전용). */
+  wrapCell?: (axis: string, cell: HeatmapCell | undefined, node: React.ReactNode) => React.ReactNode;
 }) {
   if (!rows || rows.length === 0 || !brands || brands.length === 0) {
     return (
@@ -667,16 +855,19 @@ export function MarketingHeatmapChart({
                 const matched = row.scores.find((s) => s.brand === b) ?? row.scores[idx];
                 const sc = Number(matched?.score ?? 1);
                 const st = scoreStyle(sc);
+                const box = (
+                  <div
+                    className={`mx-auto flex min-w-[66px] items-center justify-center rounded-[5px] border border-[#E5E5E5] px-2 font-bold tabular-nums ${
+                      fillHeight ? "h-9 text-[13px]" : "h-6 text-[12px]"
+                    }`}
+                    style={{ backgroundColor: st.bg, color: st.text }}
+                  >
+                    {st.label}
+                  </div>
+                );
                 return (
                   <td key={`${row.axis}-${b}`} className="p-1 text-center">
-                    <div
-                      className={`mx-auto flex min-w-[66px] items-center justify-center rounded-[5px] border border-[#E5E5E5] px-2 font-bold tabular-nums ${
-                        fillHeight ? "h-9 text-[13px]" : "h-6 text-[12px]"
-                      }`}
-                      style={{ backgroundColor: st.bg, color: st.text }}
-                    >
-                      {st.label}
-                    </div>
+                    {wrapCell ? wrapCell(row.axis, matched, box) : box}
                   </td>
                 );
               })}
