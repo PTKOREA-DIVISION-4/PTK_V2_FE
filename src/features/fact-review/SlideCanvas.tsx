@@ -6,6 +6,7 @@ import {
   DataLabTrendChart,
   HorizontalDataBarChart,
   MarketingHeatmapChart,
+  PositioningMap2x2Chart,
   PressBrandCompareChart,
   PressMonthlyChart,
   PriceDiscountChart,
@@ -63,7 +64,13 @@ function isNumericTableCol(header: string, rows: string[][], colIdx: number): bo
   return numericHits >= Math.ceil(vals.length * 0.7);
 }
 
-function renderFormattedTableCell(text: string): React.ReactNode {
+function isEmptyKpiValue(val: string | null | undefined): boolean {
+  const trimmed = String(val ?? "").trim();
+  if (!trimmed) return true;
+  return /^(0건|0\.0%|0%|0개|-|—|N\/A|확인 못 함|수집 없음)$/i.test(trimmed);
+}
+
+function renderFormattedTableCell(text: string, colHeader?: string): React.ReactNode {
   // Price comparison pattern e.g. "59.8만 / 35.9만 (-40%)" or "59.8만 → 35.9만 (-40%)"
   const priceMatch = text.match(
     /^([0-9][0-9.,]*\s*(?:만원|만|원))\s*(?:\/|→|->)\s*([0-9][0-9.,]*\s*(?:만원|만|원))(?:\s*\(([^)]+)\))?$/
@@ -82,8 +89,11 @@ function renderFormattedTableCell(text: string): React.ReactNode {
     );
   }
 
-  // Highlight inline percentages like "+24.5%" or "(-40%)"
+  // Highlight inline percentages with strict semantic colors:
+  // + -> #1F8A5B (green), discount (-) -> #E9501F (orange), non-discount (-) -> #DC2626 (red)
   if (/%/.test(text) && text.length <= 42) {
+    const isDiscountContext =
+      Boolean(colHeader && colHeader.includes("할인")) || /할인/.test(text);
     const parts = text.split(/(\(?[+-]?\d+(?:\.\d+)?%\)?)/g);
     if (parts.length > 1) {
       return (
@@ -92,12 +102,19 @@ function renderFormattedTableCell(text: string): React.ReactNode {
             if (!seg) return null;
             const m = seg.match(/^\(?([+-])?\d+(?:\.\d+)?%\)?$/);
             if (m) {
-              const isPos = m[1] === "+";
+              const sign = m[1];
+              const colorClass =
+                sign === "+"
+                  ? "text-[#1F8A5B]"
+                  : sign === "-"
+                    ? isDiscountContext
+                      ? "text-[#E9501F]"
+                      : "text-[#DC2626]"
+                    : isDiscountContext
+                      ? "text-[#E9501F]"
+                      : "text-[#111111]";
               return (
-                <span
-                  key={i}
-                  className={`font-extrabold ${isPos ? "text-[#1F8A5B]" : "text-[#E9501F]"}`}
-                >
+                <span key={i} className={`font-extrabold ${colorClass}`}>
                   {seg}
                 </span>
               );
@@ -262,6 +279,10 @@ function renderChartAsset(asset: SlideVisualAsset, bundle: ProjectBundle) {
               neutral={Number(asset.metadata?.neutral ?? 18)}
               fillHeight
             />
+          )}
+
+          {asset.asset_type === "POSITIONING_MAP_2X2" && (
+            <PositioningMap2x2Chart series={bundle.datalab} fillHeight />
           )}
         </div>
       </div>
@@ -672,6 +693,10 @@ export function SlideCanvas({
   const isAppendix = slide.slide_type === "APPENDIX_SOURCES";
   const isTableOnlyWithBullets =
     hasTable && !hasChart && !hasSns && !isAsIsToBe && slide.bullets.length > 0;
+  const isVocQuotes = slide.slide_type === "CONSUMER_VOC_VOICES";
+  const isCompDetail = slide.slide_type === "COMPETITOR_DETAIL";
+  const visibleKpiCards = slide.kpi_cards.filter((k) => !isEmptyKpiValue(k.value)).slice(0, 4);
+
   // 차트 장표만 하단 인사이트 스트립 사용 (SNS TOP 5는 상단 인사이트 + 하단 근거 스트립 구조)
   const showBottomInsightStrip =
     slide.bullets.length > 0 && hasChart && !hasSns && !isAsIsToBe && !isTableOnlyWithBullets;
@@ -680,6 +705,23 @@ export function SlideCanvas({
     let headers = tbl.headers;
     let rows = tbl.rows;
     let dedupedSourceTag: string | null = null;
+
+    if (!isAppendix && headers.length >= 3 && rows.length > 0) {
+      const keepIndices = [0];
+      for (let colIdx = 1; colIdx < headers.length; colIdx += 1) {
+        const missingCount = rows.filter((r) => {
+          const v = String(r[colIdx] ?? "").trim();
+          return !v || v === "-" || v === "확인 못 함" || v === "N/A";
+        }).length;
+        if (missingCount / rows.length < 0.8) {
+          keepIndices.push(colIdx);
+        }
+      }
+      if (keepIndices.length >= 2 && keepIndices.length < headers.length) {
+        headers = keepIndices.map((idx) => headers[idx]);
+        rows = rows.map((r) => keepIndices.map((idx) => r[idx] ?? ""));
+      }
+    }
 
     if (
       !isAppendix &&
@@ -782,7 +824,7 @@ export function SlideCanvas({
                             {trimmed}
                           </span>
                         ) : cIdx > 0 ? (
-                          renderFormattedTableCell(trimmed)
+                          renderFormattedTableCell(trimmed, headerName)
                         ) : (
                           trimmed
                         )}
@@ -887,20 +929,20 @@ export function SlideCanvas({
           </h2>
         </div>
 
-        {/* Optional Minimalist KPI Strip */}
-        {slide.kpi_cards.length > 0 && !hasSns && (
+        {/* Optional Minimalist KPI Strip on Light Surface */}
+        {visibleKpiCards.length > 0 && !hasSns && (
           <div
-            className={`mt-2.5 grid shrink-0 gap-5 ${
-              slide.kpi_cards.length === 1
+            className={`mt-2.5 grid shrink-0 gap-5 rounded-lg border border-[#EAEAEA] bg-[#F7F7F8] px-4 py-2.5 ${
+              visibleKpiCards.length === 1
                 ? "grid-cols-1"
-                : slide.kpi_cards.length === 2
+                : visibleKpiCards.length === 2
                   ? "grid-cols-2"
-                  : slide.kpi_cards.length === 3
+                  : visibleKpiCards.length === 3
                     ? "grid-cols-3"
                     : "grid-cols-4"
             }`}
           >
-            {slide.kpi_cards.slice(0, 4).map((kpi, idx) => (
+            {visibleKpiCards.map((kpi, idx) => (
               <div
                 key={`${kpi.label}-${idx}`}
                 className={`border-t-2 pt-2 ${
@@ -1071,30 +1113,185 @@ export function SlideCanvas({
                 </ul>
               </div>
             </div>
+          ) : isVocQuotes && hasTable && slide.table && slide.table.rows.length > 0 ? (
+            (() => {
+              const headers = slide.table.headers;
+              const sentIdx = headers.findIndex((h) => /감성|긍\/부정|구분|유형/.test(h));
+              const srcIdx = headers.findIndex((h) => /채널|출처|키워드/.test(h));
+              const quoteIdx = headers.findIndex((h) => /발화|내용|요약|코멘트/.test(h));
+              const posQuotes: Array<{ src: string; text: string }> = [];
+              const negQuotes: Array<{ src: string; text: string }> = [];
+              for (const row of slide.table.rows) {
+                const sent = sentIdx >= 0 ? String(row[sentIdx] ?? "") : "";
+                const src =
+                  (srcIdx >= 0 ? String(row[srcIdx] ?? "") : String(row[0] ?? "")).trim() ||
+                  "소비자 반응";
+                const text =
+                  quoteIdx >= 0
+                    ? String(row[quoteIdx] ?? "").trim()
+                    : row
+                        .map((c) => String(c ?? "").trim())
+                        .filter(Boolean)
+                        .join(" · ");
+                if (!text || text === "-") continue;
+                const isNeg = /부정|불만|우려|이슈|-/.test(sent);
+                (isNeg ? negQuotes : posQuotes).push({ src, text });
+              }
+              if (posQuotes.length === 0 && negQuotes.length === 0) {
+                return <div className="h-full min-h-0">{renderTable(slide.table)}</div>;
+              }
+              return (
+                <div className="grid h-full grid-cols-2 items-stretch gap-5">
+                  {[
+                    {
+                      title: `긍정 소비자 반응 (${posQuotes.length}건)`,
+                      items: posQuotes.slice(0, 4),
+                      accent: "text-[#1F8A5B] border-[#1F8A5B] bg-[#F2FBF6]",
+                      bar: "bg-[#1F8A5B]",
+                    },
+                    {
+                      title: `부정·개선 요구 반응 (${negQuotes.length}건)`,
+                      items: negQuotes.slice(0, 4),
+                      accent: "text-[#DC2626] border-[#DC2626] bg-[#FDF3F3]",
+                      bar: "bg-[#DC2626]",
+                    },
+                  ].map((col, cIdx) => (
+                    <div
+                      key={cIdx}
+                      className="flex h-full min-h-0 flex-col justify-between border-b border-[#EAEAEA] pb-2"
+                    >
+                      <div className="flex min-h-0 flex-1 flex-col gap-2.5 overflow-hidden">
+                        <div className={`shrink-0 rounded-md border px-3.5 py-2 text-[14px] font-extrabold ${col.accent}`}>
+                          {col.title}
+                        </div>
+                        {col.items.length === 0 ? (
+                          <div className="flex flex-1 items-center justify-center rounded-lg border border-dashed border-[#D4D4D4] bg-[#F7F7F8] text-[13.5px] text-[#737373]">
+                            수집 표본 내 해당 발화 없음
+                          </div>
+                        ) : (
+                          <div className="flex min-h-0 flex-1 flex-col justify-start gap-2.5 overflow-auto">
+                            {col.items.map((item, qIdx) => (
+                              <div
+                                key={qIdx}
+                                className="flex gap-3 rounded-lg border border-[#E5E5E5] bg-white px-3.5 py-2.5 shadow-2xs"
+                              >
+                                <span className={`w-1 shrink-0 rounded-full ${col.bar}`} />
+                                <div className="min-w-0 flex-1">
+                                  <p className="truncate text-[12px] font-bold text-[#737373]">
+                                    {item.src}
+                                  </p>
+                                  <p className="mt-0.5 break-keep text-[14px] leading-snug text-[#111111]">
+                                    &ldquo;{item.text}&rdquo;
+                                  </p>
+                                </div>
+                              </div>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              );
+            })()
+          ) : isCompDetail && hasTable && slide.table && slide.table.rows.length > 0 ? (
+            <div className="grid h-full grid-cols-12 items-stretch gap-5">
+              <div className="col-span-7 flex min-h-0 flex-col justify-between border-b border-[#EAEAEA] pb-2">
+                <div className="grid auto-rows-fr grid-cols-2 gap-3 overflow-auto pr-1">
+                  {slide.table.rows.slice(0, 6).map((row, rIdx) => {
+                    const isPrimary = rIdx === 0;
+                    const title = String(row[0] ?? "-").trim();
+                    const details = slide.table!.headers
+                      .slice(1)
+                      .map((hdr, hIdx) => {
+                        const val = String(row[hIdx + 1] ?? "").trim();
+                        return val && val !== "-" ? { hdr, val } : null;
+                      })
+                      .filter((x): x is { hdr: string; val: string } => Boolean(x));
+                    return (
+                      <div
+                        key={rIdx}
+                        className={`flex flex-col justify-between rounded-lg border p-3.5 ${
+                          isPrimary
+                            ? "border-[#E9501F] bg-[#F7F7F8]"
+                            : "border-[#E5E5E5] bg-white"
+                        }`}
+                      >
+                        <div className="flex items-center justify-between gap-2 border-b border-[#EAEAEA] pb-1.5">
+                          <span
+                            className={`truncate text-[14.5px] font-extrabold ${
+                              isPrimary ? "text-[#E9501F]" : "text-[#111111]"
+                            }`}
+                          >
+                            {title}
+                          </span>
+                          {isPrimary && (
+                            <span className="shrink-0 rounded bg-[#E9501F] px-1.5 py-0.5 text-[10.5px] font-bold text-white">
+                              자사
+                            </span>
+                          )}
+                        </div>
+                        <ul className="mt-2 space-y-1">
+                          {details.slice(0, 3).map((d, dIdx) => (
+                            <li
+                              key={dIdx}
+                              className="flex items-baseline justify-between gap-2 text-[12.5px] leading-snug"
+                            >
+                              <span className="shrink-0 font-semibold text-[#737373]">
+                                {d.hdr}
+                              </span>
+                              <span className="truncate text-right font-medium text-[#111111]">
+                                {renderFormattedTableCell(d.val, d.hdr)}
+                              </span>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+              <div className="col-span-5 flex min-h-0 flex-col justify-between overflow-auto border-t-2 border-b border-t-[#111111] border-b-[#EAEAEA] pb-2 pt-2.5">
+                <div className="mb-1 flex shrink-0 items-center justify-between">
+                  <span className="text-[13px] font-extrabold text-[#E9501F]">
+                    핵심 인사이트
+                  </span>
+                </div>
+                <div className="flex flex-1 flex-col justify-evenly">
+                  {slide.bullets.slice(0, 4).map((b, i) => renderBulletCard(b, i, "panel"))}
+                </div>
+              </div>
+            </div>
           ) : hasChart && hasTable && slide.table ? (
-            <div className="grid h-full grid-cols-12 gap-4">
-              <div className="col-span-6 min-h-0">
+            <div className="grid h-full grid-cols-12 items-stretch gap-4">
+              <div className="col-span-6 flex min-h-0 flex-col border-b border-[#EAEAEA] pb-2">
                 {renderChartAsset(chartAssets[0], bundle)}
               </div>
-              <div className="col-span-6 min-h-0">{renderTable(slide.table)}</div>
+              <div className="col-span-6 flex min-h-0 flex-col border-b border-[#EAEAEA] pb-2">
+                {renderTable(slide.table)}
+              </div>
             </div>
           ) : hasChart ? (
-            <div className="grid h-full grid-cols-12 gap-5">
-              <div className={slide.bullets.length > 0 ? "col-span-7 min-h-0" : "col-span-12 min-h-0"}>
+            <div className="grid h-full grid-cols-12 items-stretch gap-5">
+              <div
+                className={`${
+                  slide.bullets.length > 0 ? "col-span-7" : "col-span-12"
+                } flex min-h-0 flex-col border-b border-[#EAEAEA] pb-2`}
+              >
                 {renderChartAsset(chartAssets[0], bundle)}
               </div>
               {slide.bullets.length > 0 && (
-                <div className="col-span-5 flex min-h-0 flex-col justify-evenly overflow-auto border-t-2 border-[#111111] pt-2">
+                <div className="col-span-5 flex min-h-0 flex-col justify-evenly overflow-auto border-t-2 border-b border-t-[#111111] border-b-[#EAEAEA] pb-2 pt-2">
                   {slide.bullets.slice(0, 3).map((b, i) => renderBulletCard(b, i, "panel"))}
                 </div>
               )}
             </div>
           ) : isTableOnlyWithBullets && slide.table ? (
-            <div className="grid h-full grid-cols-12 gap-5">
-              <div className="col-span-7 min-h-0 flex flex-col">
+            <div className="grid h-full grid-cols-12 items-stretch gap-5">
+              <div className="col-span-7 flex min-h-0 flex-col border-b border-[#EAEAEA] pb-2">
                 {renderTable(slide.table)}
               </div>
-              <div className="col-span-5 flex min-h-0 flex-col overflow-auto border-t-2 border-[#111111] pt-2.5">
+              <div className="col-span-5 flex min-h-0 flex-col overflow-auto border-t-2 border-b border-t-[#111111] border-b-[#EAEAEA] pb-2 pt-2.5">
                 <div className="mb-1 flex shrink-0 items-center justify-between">
                   <span className="text-[13px] font-extrabold text-[#E9501F]">
                     핵심 인사이트
@@ -1114,14 +1311,22 @@ export function SlideCanvas({
           )}
         </div>
 
-        {/* Bottom Borderless 3-Column '핵심 인사이트' Strip */}
+        {/* Bottom Adaptive '핵심 인사이트' Strip */}
         {showBottomInsightStrip && (
           <div className="mb-1.5 shrink-0 border-t border-[#EAEAEA] pt-2.5">
             <div className="flex items-start gap-4">
               <div className="w-16 shrink-0 pt-0.5 text-[13px] font-extrabold leading-tight text-[#E9501F]">
                 핵심<br />인사이트
               </div>
-              <div className="grid min-w-0 flex-1 grid-cols-3 gap-5">
+              <div
+                className={`grid min-w-0 flex-1 gap-5 ${
+                  Math.min(slide.bullets.length, 3) === 1
+                    ? "grid-cols-1"
+                    : Math.min(slide.bullets.length, 3) === 2
+                      ? "grid-cols-2"
+                      : "grid-cols-3"
+                }`}
+              >
                 {slide.bullets.slice(0, 3).map((b, i) => renderBulletCard(b, i, "compact"))}
               </div>
             </div>
