@@ -50,6 +50,18 @@ function splitSpecPoints(text: string): string[] {
     .slice(0, 3);
 }
 
+type ShowcaseReview = { text?: string; tone?: string; kind?: string; source_name?: string; source_url?: string | null };
+type ShowcaseItem = { name?: string; row?: number; local_path?: string | null; image_source_url?: string | null; reviews?: ShowcaseReview[] };
+
+/** PRODUCT_SHOWCASE 항목을 제품명(공백 무시)으로 찾고, 없으면 같은 행 번호로 찾는다 (BE showcase_item_for_row 와 같은 규칙). */
+function showcaseItemForRow(items: ShowcaseItem[], name: string, rowIdx: number): ShowcaseItem | undefined {
+  const key = name.replace(/\s+/g, "").toLowerCase();
+  return (
+    (key ? items.find((it) => String(it.name ?? "").replace(/\s+/g, "").toLowerCase() === key) : undefined) ??
+    items.find((it) => it.row === rowIdx)
+  );
+}
+
 function EditableText({
   value,
   slotKey,
@@ -1709,26 +1721,70 @@ export function SlideCanvas({
                 );
                 onPatchSlide?.({ table: { headers: slide.table.headers, rows: nextRows } });
               };
-              // 제품 수와 상관없이 제품당 가로 한 줄(제품명 | 스펙 목록 | 타깃·출시), 내용 높이에 맞춤 (#29)
+              // 제품 수와 상관없이 제품당 가로 한 줄([이미지] 제품명 | 스펙 목록 | 타깃·출시 | [후기]), 내용 높이에 맞춤 (#29)
               const compactRows = items.length >= 4;
+              const showcaseItems = ((chartAssets.find((a) => a.asset_type === "PRODUCT_SHOWCASE")?.metadata ?? {}) as {
+                items?: ShowcaseItem[];
+              }).items ?? [];
+              const extras = items.map(({ row, origRowIdx }) =>
+                showcaseItemForRow(showcaseItems, String(row[0] ?? "").trim(), origRowIdx)
+              );
+              const anyImage = extras.some((e) => e?.local_path);
+              const anyReview = extras.some((e) => (e?.reviews ?? []).some((r) => r.text));
+              const imgPx = compactRows ? 72 : 120;
+              const gridTemplateColumns = [
+                anyImage ? `${imgPx}px` : null,
+                anyImage ? "200px" : "250px",
+                "minmax(0,1fr)",
+                anyReview ? "190px" : "240px",
+                anyReview ? "270px" : null,
+              ]
+                .filter(Boolean)
+                .join(" ");
               return (
                 <div className="flex h-full flex-col gap-3">
                   {items.map(({ row, origRowIdx }, rIdx) => {
                     const isPrimary = rIdx === 0;
                     const prodName = String(row[0] ?? "-").trim();
                     const specs = splitSpecPoints(String(row[1] ?? ""));
+                    // 'A / -' 처럼 일부만 빈 값인 칸은 빈 조각을 뗀다 (BE _cell 과 같은 규칙)
+                    const dropHollowParts = (v: unknown) =>
+                      String(v ?? "")
+                        .split(/\s+\/\s+/)
+                        .map((p) => p.trim())
+                        .filter((p) => !HOLLOW_MARKERS.has(p.toLowerCase()))
+                        .join(" / ");
                     const sideItems = [
-                      { label: "타깃 · 포지션", col: 2, text: String(row[2] ?? "").trim() },
-                      { label: "출시 시기 · 가격대", col: 3, text: String(row[3] ?? "").trim() },
-                    ].filter((it) => !HOLLOW_MARKERS.has(it.text.toLowerCase()));
+                      { label: "타깃 · 포지션", col: 2, text: dropHollowParts(row[2]) },
+                      { label: "출시 시기 · 가격대", col: 3, text: dropHollowParts(row[3]) },
+                    ].filter((it) => it.text);
                     const cardEv = findEvidenceForText(`${prodName} ${String(row[1] ?? "")}`, slide, bundle);
+                    const extra = extras[rIdx];
+                    const reviews = (extra?.reviews ?? []).filter((r) => r.text).slice(0, 2);
+                    const reviewIsSummary = reviews.length > 0 && reviews.every((r) => r.kind === "SUMMARY");
                     return (
                       <div
                         key={origRowIdx}
-                        className={`grid min-h-0 shrink-0 grid-cols-[250px_1fr_240px] items-center gap-5 rounded-xl border bg-white px-5 ${
+                        style={{ gridTemplateColumns }}
+                        className={`grid min-h-0 shrink-0 items-center gap-5 rounded-xl border bg-white px-5 ${
                           compactRows ? "py-2.5" : "py-4"
                         } ${isPrimary ? "border-[#E9501F] shadow-2xs" : "border-[#E5E5E5]"}`}
                       >
+                        {anyImage && (
+                          <div
+                            className="flex items-center justify-center overflow-hidden rounded-lg bg-[#F7F7F8]"
+                            style={{ width: imgPx, height: imgPx }}
+                          >
+                            {extra?.local_path ? (
+                              // eslint-disable-next-line @next/next/no-img-element
+                              <img
+                                src={resolveMediaUrl(bundle.project.id, extra.local_path) ?? undefined}
+                                alt={`${prodName} 제품 이미지`}
+                                className="h-full w-full object-contain"
+                              />
+                            ) : null}
+                          </div>
+                        )}
                         <div className="flex min-w-0 items-stretch gap-3">
                           <span className={`w-1 shrink-0 rounded-full ${isPrimary ? "bg-[#E9501F]" : "bg-[#111111]"}`} />
                           <div className="min-w-0">
@@ -1823,6 +1879,53 @@ export function SlideCanvas({
                             </div>
                           ))}
                         </div>
+
+                        {anyReview && (
+                          <div className="min-w-0">
+                            {reviews.length > 0 ? (
+                              <div className="rounded-lg border border-[#E5E5E5] px-3.5 py-2.5">
+                                <span className="text-[11.5px] font-bold text-[#737373]">
+                                  {reviewIsSummary ? "소비자 후기 요약" : "소비자 후기"}
+                                </span>
+                                <ul className="mt-1 space-y-1">
+                                  {reviews.map((rv, vIdx) => {
+                                    const tone = rv.tone ?? "";
+                                    const body = (
+                                      <>
+                                        <span
+                                          className={`mr-1 font-extrabold ${
+                                            tone === "POSITIVE"
+                                              ? "text-[#1F8A5B]"
+                                              : tone === "NEGATIVE"
+                                                ? "text-[#DC2626]"
+                                                : "text-[#8C8C8C]"
+                                          }`}
+                                        >
+                                          {tone === "POSITIVE" ? "+" : tone === "NEGATIVE" ? "−" : "·"}
+                                        </span>
+                                        <span className="text-[#111111]">{rv.text}</span>
+                                        {rv.source_name ? (
+                                          <span className="ml-1.5 text-[11px] text-[#8C8C8C]">{rv.source_name}</span>
+                                        ) : null}
+                                      </>
+                                    );
+                                    return (
+                                      <li key={vIdx} className="break-keep text-[13px] font-medium leading-snug">
+                                        {rv.source_url ? (
+                                          <a href={rv.source_url} target="_blank" rel="noreferrer" className="hover:underline">
+                                            {body}
+                                          </a>
+                                        ) : (
+                                          body
+                                        )}
+                                      </li>
+                                    );
+                                  })}
+                                </ul>
+                              </div>
+                            ) : null}
+                          </div>
+                        )}
                       </div>
                     );
                   })}
