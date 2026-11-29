@@ -42,10 +42,12 @@ function filterSeriesByMetric(
 export function DataLabTrendChart({
   seriesList,
   compact = false,
+  fillHeight = false,
   metricType = "SEARCH_TREND",
 }: {
   seriesList: DataLabSeries[];
   compact?: boolean;
+  fillHeight?: boolean;
   metricType?: "SEARCH_TREND" | "SHOPPING_INSIGHT" | "ALL";
 }) {
   const activeSeries = filterSeriesByMetric(seriesList, metricType);
@@ -76,22 +78,22 @@ export function DataLabTrendChart({
   });
 
   return (
-    <div className={compact ? "h-[205px] w-full" : "h-64 w-full"}>
+    <div className={fillHeight ? "h-full min-h-[260px] w-full" : compact ? "h-[205px] w-full" : "h-64 w-full"}>
       <ResponsiveContainer width="100%" height="100%">
         <LineChart
           data={chartData}
-          margin={{ top: 8, right: 12, left: -16, bottom: 2 }}
+          margin={{ top: 10, right: 16, left: -10, bottom: 4 }}
         >
           <CartesianGrid strokeDasharray="3 3" stroke="#E5E5E5" vertical={false} />
           <XAxis
             dataKey="period"
-            tick={{ fontSize: 10, fill: "#8C8C8C" }}
+            tick={{ fontSize: fillHeight ? 12 : 10, fill: "#4A4A4A" }}
             axisLine={{ stroke: "#E5E5E5" }}
             tickLine={false}
           />
           <YAxis
             domain={[0, 100]}
-            tick={{ fontSize: 10, fill: "#8C8C8C" }}
+            tick={{ fontSize: fillHeight ? 12 : 10, fill: "#4A4A4A" }}
             axisLine={false}
             tickLine={false}
           />
@@ -107,9 +109,9 @@ export function DataLabTrendChart({
             formatter={(value, name) => [`${Number(value ?? 0).toFixed(1)} (상대지수)`, String(name ?? "")]}
           />
           <Legend
-            wrapperStyle={{ fontSize: "11px", paddingTop: "6px" }}
+            wrapperStyle={{ fontSize: fillHeight ? "12.5px" : "11px", paddingTop: "8px" }}
             iconType="circle"
-            iconSize={8}
+            iconSize={fillHeight ? 9 : 8}
           />
           {activeSeries.map((series, idx) => (
             <Line
@@ -122,9 +124,9 @@ export function DataLabTrendChart({
                   : series.group_label
               }
               stroke={pickSeriesColor(series, idx)}
-              strokeWidth={series.owner_type === "OWN" ? 2.4 : 1.75}
-              dot={compact ? false : { r: 2.5 }}
-              activeDot={{ r: 4.5 }}
+              strokeWidth={series.owner_type === "OWN" ? (fillHeight ? 3 : 2.4) : fillHeight ? 2.2 : 1.75}
+              dot={compact && !fillHeight ? false : { r: 2.5 }}
+              activeDot={{ r: 5 }}
             />
           ))}
         </LineChart>
@@ -136,10 +138,12 @@ export function DataLabTrendChart({
 export function DataLabSosBarChart({
   seriesList,
   compact = false,
+  fillHeight = false,
   metricType = "SEARCH_TREND",
 }: {
   seriesList: DataLabSeries[];
   compact?: boolean;
+  fillHeight?: boolean;
   metricType?: "SEARCH_TREND" | "SHOPPING_INSIGHT" | "ALL";
 }) {
   if (metricType === "ALL") {
@@ -172,18 +176,18 @@ export function DataLabSosBarChart({
       shoppingSos: shoppingMap.get(label)?.share_of_search_pct ?? 0,
     }));
     return (
-      <div className={compact ? "h-[205px] w-full" : "h-64 w-full"}>
+      <div className={fillHeight ? "h-full min-h-[260px] w-full" : compact ? "h-[205px] w-full" : "h-64 w-full"}>
         <ResponsiveContainer width="100%" height="100%">
           <BarChart
             data={groupedData}
             layout="vertical"
-            margin={{ top: 6, right: 24, left: 10, bottom: 4 }}
+            margin={{ top: 8, right: 26, left: 10, bottom: 4 }}
           >
             <CartesianGrid strokeDasharray="3 3" stroke="#E5E5E5" horizontal={false} />
             <XAxis
               type="number"
               domain={[0, 100]}
-              tick={{ fontSize: 10, fill: "#8C8C8C" }}
+              tick={{ fontSize: fillHeight ? 12 : 10, fill: "#4A4A4A" }}
               unit="%"
               axisLine={{ stroke: "#E5E5E5" }}
               tickLine={false}
@@ -191,8 +195,8 @@ export function DataLabSosBarChart({
             <YAxis
               type="category"
               dataKey="name"
-              width={118}
-              tick={{ fontSize: 11, fill: "#111111", fontWeight: 500 }}
+              width={fillHeight ? 128 : 118}
+              tick={{ fontSize: fillHeight ? 12.5 : 11, fill: "#111111", fontWeight: 600 }}
               axisLine={false}
               tickLine={false}
             />
@@ -209,23 +213,23 @@ export function DataLabSosBarChart({
               ]}
             />
             <Legend
-              wrapperStyle={{ fontSize: "11px", paddingTop: "4px" }}
+              wrapperStyle={{ fontSize: fillHeight ? "12.5px" : "11px", paddingTop: "6px" }}
               iconType="square"
-              iconSize={8}
+              iconSize={fillHeight ? 9 : 8}
             />
             <Bar
               dataKey="searchSos"
               name="통합검색 SoS (%)"
               fill="#111111"
               radius={[0, 4, 4, 0]}
-              barSize={compact ? 9 : 11}
+              barSize={fillHeight ? 16 : compact ? 9 : 11}
             />
             <Bar
               dataKey="shoppingSos"
               name="쇼핑 클릭 점유율 (%)"
               fill="#E9501F"
               radius={[0, 4, 4, 0]}
-              barSize={compact ? 9 : 11}
+              barSize={fillHeight ? 16 : compact ? 9 : 11}
             />
           </BarChart>
         </ResponsiveContainer>
@@ -251,18 +255,18 @@ export function DataLabSosBarChart({
   }));
 
   return (
-    <div className={compact ? "h-[205px] w-full" : "h-64 w-full"}>
+    <div className={fillHeight ? "h-full min-h-[260px] w-full" : compact ? "h-[205px] w-full" : "h-64 w-full"}>
       <ResponsiveContainer width="100%" height="100%">
         <BarChart
           data={barData}
           layout="vertical"
-          margin={{ top: 6, right: 24, left: 10, bottom: 4 }}
+          margin={{ top: 8, right: 26, left: 10, bottom: 4 }}
         >
           <CartesianGrid strokeDasharray="3 3" stroke="#E5E5E5" horizontal={false} />
           <XAxis
             type="number"
             domain={[0, 100]}
-            tick={{ fontSize: 10, fill: "#8C8C8C" }}
+            tick={{ fontSize: fillHeight ? 12 : 10, fill: "#4A4A4A" }}
             unit="%"
             axisLine={{ stroke: "#E5E5E5" }}
             tickLine={false}
@@ -270,8 +274,8 @@ export function DataLabSosBarChart({
           <YAxis
             type="category"
             dataKey="name"
-            width={118}
-            tick={{ fontSize: 11, fill: "#111111", fontWeight: 500 }}
+            width={fillHeight ? 128 : 118}
+            tick={{ fontSize: fillHeight ? 12.5 : 11, fill: "#111111", fontWeight: 600 }}
             axisLine={false}
             tickLine={false}
           />
@@ -287,7 +291,7 @@ export function DataLabSosBarChart({
               metricType === "SHOPPING_INSIGHT" ? "쇼핑 클릭 점유율" : "검색 점유율(SoS)",
             ]}
           />
-          <Bar dataKey="sos" radius={[0, 6, 6, 0]} barSize={compact ? 18 : 22}>
+          <Bar dataKey="sos" radius={[0, 6, 6, 0]} barSize={fillHeight ? 28 : compact ? 18 : 22}>
             {barData.map((entry) => (
               <Cell key={entry.id} fill={entry.color} />
             ))}
@@ -303,11 +307,13 @@ export function VocSentimentChart({
   negative = 22,
   neutral = 18,
   compact = false,
+  fillHeight = false,
 }: {
   positive?: number;
   negative?: number;
   neutral?: number;
   compact?: boolean;
+  fillHeight?: boolean;
 }) {
   const total = Math.max(1, positive + negative + neutral);
   const posPct = Math.round((positive / total) * 1000) / 10;
@@ -320,27 +326,27 @@ export function VocSentimentChart({
   ];
 
   return (
-    <div className={compact ? "h-40 w-full" : "h-52 w-full"}>
+    <div className={fillHeight ? "h-full min-h-[240px] w-full" : compact ? "h-40 w-full" : "h-52 w-full"}>
       <ResponsiveContainer width="100%" height="100%">
         <BarChart
           data={data}
           layout="vertical"
-          margin={{ top: 6, right: 24, left: 6, bottom: 4 }}
+          margin={{ top: 8, right: 26, left: 6, bottom: 4 }}
         >
           <CartesianGrid strokeDasharray="3 3" stroke="#E5E5E5" horizontal={false} />
           <XAxis
             type="number"
             domain={[0, 100]}
             unit="%"
-            tick={{ fontSize: 10, fill: "#8C8C8C" }}
+            tick={{ fontSize: fillHeight ? 12 : 10, fill: "#4A4A4A" }}
             axisLine={{ stroke: "#E5E5E5" }}
             tickLine={false}
           />
           <YAxis
             type="category"
             dataKey="label"
-            width={88}
-            tick={{ fontSize: 11, fill: "#111111", fontWeight: 500 }}
+            width={fillHeight ? 102 : 88}
+            tick={{ fontSize: fillHeight ? 13 : 11, fill: "#111111", fontWeight: 600 }}
             axisLine={false}
             tickLine={false}
           />
@@ -353,7 +359,7 @@ export function VocSentimentChart({
             }}
             formatter={(value) => [`${Number(value ?? 0)}%`, "비중"]}
           />
-          <Bar dataKey="pct" radius={[0, 6, 6, 0]} barSize={20}>
+          <Bar dataKey="pct" radius={[0, 6, 6, 0]} barSize={fillHeight ? 30 : 20}>
             {data.map((entry) => (
               <Cell key={entry.label} fill={entry.color} />
             ))}
@@ -367,9 +373,11 @@ export function VocSentimentChart({
 export function HorizontalDataBarChart({
   items,
   unit = "",
+  fillHeight = false,
 }: {
   items: Array<{ label: string; value: number; highlight?: boolean }>;
   unit?: string;
+  fillHeight?: boolean;
 }) {
   if (!items || items.length === 0) {
     return (
@@ -380,17 +388,17 @@ export function HorizontalDataBarChart({
   }
 
   return (
-    <div className="h-[205px] w-full">
+    <div className={fillHeight ? "h-full min-h-[260px] w-full" : "h-[205px] w-full"}>
       <ResponsiveContainer width="100%" height="100%">
         <BarChart
           data={items}
           layout="vertical"
-          margin={{ top: 4, right: 28, left: 10, bottom: 4 }}
+          margin={{ top: 8, right: 28, left: 10, bottom: 4 }}
         >
           <CartesianGrid strokeDasharray="3 3" stroke="#E5E5E5" horizontal={false} />
           <XAxis
             type="number"
-            tick={{ fontSize: 10, fill: "#8C8C8C" }}
+            tick={{ fontSize: fillHeight ? 12 : 10, fill: "#4A4A4A" }}
             unit={unit && unit.length <= 4 ? unit : ""}
             axisLine={{ stroke: "#E5E5E5" }}
             tickLine={false}
@@ -398,8 +406,8 @@ export function HorizontalDataBarChart({
           <YAxis
             type="category"
             dataKey="label"
-            width={110}
-            tick={{ fontSize: 11, fill: "#111111", fontWeight: 500 }}
+            width={fillHeight ? 124 : 110}
+            tick={{ fontSize: fillHeight ? 12.5 : 11, fill: "#111111", fontWeight: 600 }}
             axisLine={false}
             tickLine={false}
           />
@@ -415,7 +423,7 @@ export function HorizontalDataBarChart({
               "수치",
             ]}
           />
-          <Bar dataKey="value" radius={[0, 6, 6, 0]} barSize={18}>
+          <Bar dataKey="value" radius={[0, 6, 6, 0]} barSize={fillHeight ? 28 : 18}>
             {items.map((entry, idx) => (
               <Cell
                 key={`${entry.label}-${idx}`}
@@ -432,6 +440,7 @@ export function HorizontalDataBarChart({
 export function PriceDiscountChart({
   items,
   unit = "만원",
+  fillHeight = false,
 }: {
   items: Array<{
     label: string;
@@ -440,6 +449,7 @@ export function PriceDiscountChart({
     discount_pct?: number;
   }>;
   unit?: string;
+  fillHeight?: boolean;
 }) {
   if (!items || items.length === 0) {
     return (
@@ -450,17 +460,17 @@ export function PriceDiscountChart({
   }
 
   return (
-    <div className="h-[205px] w-full">
+    <div className={fillHeight ? "h-full min-h-[260px] w-full" : "h-[205px] w-full"}>
       <ResponsiveContainer width="100%" height="100%">
         <BarChart
           data={items}
           layout="vertical"
-          margin={{ top: 4, right: 24, left: 10, bottom: 2 }}
+          margin={{ top: 6, right: 24, left: 10, bottom: 4 }}
         >
           <CartesianGrid strokeDasharray="3 3" stroke="#E5E5E5" horizontal={false} />
           <XAxis
             type="number"
-            tick={{ fontSize: 12, fill: "#4A4A4A" }}
+            tick={{ fontSize: fillHeight ? 12.5 : 12, fill: "#4A4A4A" }}
             unit={unit}
             axisLine={{ stroke: "#E5E5E5" }}
             tickLine={false}
@@ -468,8 +478,8 @@ export function PriceDiscountChart({
           <YAxis
             type="category"
             dataKey="label"
-            width={112}
-            tick={{ fontSize: 12, fill: "#111111", fontWeight: 600 }}
+            width={fillHeight ? 128 : 112}
+            tick={{ fontSize: fillHeight ? 13 : 12, fill: "#111111", fontWeight: 600 }}
             axisLine={false}
             tickLine={false}
           />
@@ -486,11 +496,11 @@ export function PriceDiscountChart({
             ]}
           />
           <Legend
-            wrapperStyle={{ fontSize: "12px" }}
+            wrapperStyle={{ fontSize: fillHeight ? "12.5px" : "12px" }}
             formatter={(val) => (val === "list_price" ? "공식 정가" : "실판매/할인가")}
           />
-          <Bar dataKey="list_price" fill="#D4D4D4" radius={[0, 4, 4, 0]} barSize={10} />
-          <Bar dataKey="sale_price" fill="#E9501F" radius={[0, 4, 4, 0]} barSize={10} />
+          <Bar dataKey="list_price" fill="#D4D4D4" radius={[0, 4, 4, 0]} barSize={fillHeight ? 16 : 10} />
+          <Bar dataKey="sale_price" fill="#E9501F" radius={[0, 4, 4, 0]} barSize={fillHeight ? 16 : 10} />
         </BarChart>
       </ResponsiveContainer>
     </div>
@@ -499,8 +509,10 @@ export function PriceDiscountChart({
 
 export function PressMonthlyChart({
   items,
+  fillHeight = false,
 }: {
   items: Array<{ label: string; value: number; highlight?: boolean }>;
+  fillHeight?: boolean;
 }) {
   if (!items || items.length === 0) {
     return (
@@ -512,19 +524,19 @@ export function PressMonthlyChart({
   const peakVal = Math.max(...items.map((i) => Number(i.value || 0)), 0);
 
   return (
-    <div className="h-[205px] w-full">
+    <div className={fillHeight ? "h-full min-h-[260px] w-full" : "h-[205px] w-full"}>
       <ResponsiveContainer width="100%" height="100%">
-        <BarChart data={items} margin={{ top: 6, right: 16, left: -12, bottom: 2 }}>
+        <BarChart data={items} margin={{ top: 8, right: 16, left: -10, bottom: 4 }}>
           <CartesianGrid strokeDasharray="3 3" stroke="#E5E5E5" vertical={false} />
           <XAxis
             dataKey="label"
-            tick={{ fontSize: 12, fill: "#4A4A4A" }}
+            tick={{ fontSize: fillHeight ? 12.5 : 12, fill: "#4A4A4A" }}
             axisLine={{ stroke: "#E5E5E5" }}
             tickLine={false}
           />
           <YAxis
             allowDecimals={false}
-            tick={{ fontSize: 12, fill: "#4A4A4A" }}
+            tick={{ fontSize: fillHeight ? 12.5 : 12, fill: "#4A4A4A" }}
             axisLine={false}
             tickLine={false}
           />
@@ -537,7 +549,7 @@ export function PressMonthlyChart({
             }}
             formatter={(value) => [`${Number(value ?? 0)}건`, "언론 보도량"]}
           />
-          <Bar dataKey="value" radius={[4, 4, 0, 0]} barSize={26}>
+          <Bar dataKey="value" radius={[4, 4, 0, 0]} barSize={fillHeight ? 32 : 26}>
             {items.map((entry, idx) => (
               <Cell
                 key={`${entry.label}-${idx}`}
@@ -553,21 +565,25 @@ export function PressMonthlyChart({
 
 export function PressBrandCompareChart({
   items,
+  fillHeight = false,
 }: {
   items: Array<{ label: string; value: number; highlight?: boolean }>;
+  fillHeight?: boolean;
 }) {
-  return <HorizontalDataBarChart items={items} unit="건" />;
+  return <HorizontalDataBarChart items={items} unit="건" fillHeight={fillHeight} />;
 }
 
 export function MarketingHeatmapChart({
   brands,
   rows,
+  fillHeight = false,
 }: {
   brands: string[];
   rows: Array<{
     axis: string;
     scores: Array<{ brand: string; score: number }>;
   }>;
+  fillHeight?: boolean;
 }) {
   if (!rows || rows.length === 0 || !brands || brands.length === 0) {
     return (
@@ -586,13 +602,13 @@ export function MarketingHeatmapChart({
   };
 
   return (
-    <div className="overflow-x-auto">
-      <table className="w-full border-collapse text-[12px]">
+    <div className={fillHeight ? "h-full overflow-x-auto" : "overflow-x-auto"}>
+      <table className={`w-full border-collapse ${fillHeight ? "h-full text-[13.5px]" : "text-[12px]"}`}>
         <thead>
           <tr className="border-b border-[#E5E5E5]">
-            <th className="py-1 pr-2.5 text-left font-bold text-[#111111]">마케팅 6분류</th>
+            <th className="py-1.5 pr-2.5 text-left font-bold text-[#111111]">마케팅 6분류</th>
             {brands.map((b) => (
-              <th key={b} className="px-1.5 py-1 text-center font-bold text-[#111111]">
+              <th key={b} className="px-1.5 py-1.5 text-center font-bold text-[#111111]">
                 {b}
               </th>
             ))}
@@ -601,7 +617,7 @@ export function MarketingHeatmapChart({
         <tbody className="divide-y divide-[#E5E5E5]">
           {rows.map((row) => (
             <tr key={row.axis}>
-              <td className="py-1 pr-2.5 font-semibold text-[#111111] whitespace-nowrap">
+              <td className={`${fillHeight ? "py-2" : "py-1"} pr-2.5 font-semibold text-[#111111] whitespace-nowrap`}>
                 {row.axis}
               </td>
               {brands.map((b, idx) => {
@@ -611,7 +627,9 @@ export function MarketingHeatmapChart({
                 return (
                   <td key={`${row.axis}-${b}`} className="p-1 text-center">
                     <div
-                      className="mx-auto flex h-6 min-w-[66px] items-center justify-center rounded-[5px] border border-[#E5E5E5] px-1.5 text-[12px] font-bold tabular-nums"
+                      className={`mx-auto flex min-w-[66px] items-center justify-center rounded-[5px] border border-[#E5E5E5] px-2 font-bold tabular-nums ${
+                        fillHeight ? "h-9 text-[13px]" : "h-6 text-[12px]"
+                      }`}
                       style={{ backgroundColor: st.bg, color: st.text }}
                     >
                       {st.label}
