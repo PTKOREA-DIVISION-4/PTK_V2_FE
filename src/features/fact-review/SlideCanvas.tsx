@@ -822,6 +822,8 @@ export function SlideCanvas({
   const isCompDetail = slide.slide_type === "COMPETITOR_DETAIL";
   const isBrandCompare = slide.slide_type === "CONSUMER_BRAND_COMPARE";
   const isHashtag3Way = chartAssets.some((a) => a.asset_type === "HASHTAG_3WAY_COMPARISON");
+  const screenAsset = chartAssets.find((a) => a.asset_type === "SCREEN_ANNOTATED");
+  const caseAsset = chartAssets.find((a) => a.asset_type === "CASE_STUDY_BOARD");
   const isTableOnlyWithBullets = false;
   const visibleKpiCards = slide.kpi_cards.filter((k) => !isEmptyKpiValue(k.value)).slice(0, 4);
 
@@ -1250,6 +1252,277 @@ export function SlideCanvas({
                 </ul>
               </div>
             </div>
+          ) : screenAsset ? (
+            (() => {
+              const meta = (screenAsset.metadata ?? {}) as {
+                channel_type?: string;
+                domain?: string;
+                source_url?: string | null;
+                screen_title?: string;
+                published_at?: string;
+                screen_snippet?: string;
+                metrics_badges?: string[];
+                annotations?: Array<{ num?: number; label?: string; detail?: string }>;
+              };
+              const chType = String(meta.channel_type ?? "WEB").toUpperCase();
+              const domain = String(meta.domain ?? "수집 원문");
+              const imgUrl = screenAsset.local_path
+                ? resolveMediaUrl(bundle.project.id, screenAsset.local_path)
+                : null;
+              const annotations = (meta.annotations ?? []).slice(0, 3);
+              const badges = (meta.metrics_badges ?? []).slice(0, 3);
+              return (
+                <div className="grid h-full grid-cols-12 items-stretch gap-5">
+                  <div className="col-span-7 flex min-h-0 flex-col justify-between border-b border-[#EAEAEA] pb-2">
+                    <div className="relative flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl border border-[#D4D4D4] bg-white shadow-2xs">
+                      <div className="flex shrink-0 items-center justify-between gap-2 border-b border-[#EAEAEA] bg-[#F7F7F8] px-3.5 py-2 text-[12px]">
+                        <div className="flex min-w-0 items-center gap-2">
+                          <span className="shrink-0 rounded bg-[#111111] px-2 py-0.5 text-[10.5px] font-bold text-white">
+                            {chType}
+                          </span>
+                          {meta.source_url && isHttpUrl(meta.source_url) ? (
+                            <a
+                              href={meta.source_url}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="truncate font-semibold text-[#E9501F] underline decoration-[#E9501F]/40 underline-offset-2 hover:text-[#111111]"
+                            >
+                              {domain} ↗
+                            </a>
+                          ) : (
+                            <span className="truncate font-semibold text-[#4A4A4A]">{domain}</span>
+                          )}
+                        </div>
+                        <span className="shrink-0 font-mono text-[11px] text-[#737373] tabular-nums">
+                          {meta.published_at ?? "-"}
+                        </span>
+                      </div>
+
+                      <div className="relative flex min-h-0 flex-1 gap-4 p-4">
+                        {imgUrl && (
+                          <div className="relative w-44 shrink-0 overflow-hidden rounded-lg border border-[#EAEAEA] bg-[#F7F7F7]">
+                            <img
+                              src={imgUrl}
+                              alt={meta.screen_title ?? screenAsset.title}
+                              className="h-full w-full object-cover"
+                              onError={(e) => {
+                                (e.currentTarget as HTMLImageElement).style.display = "none";
+                              }}
+                            />
+                          </div>
+                        )}
+                        <div className="relative flex min-w-0 flex-1 flex-col justify-between gap-2">
+                          <div className="space-y-2 pr-7">
+                            <h3 className="break-keep text-[15.5px] font-extrabold leading-snug text-[#111111]">
+                              {meta.screen_title ?? screenAsset.title}
+                            </h3>
+                            <p className="line-clamp-4 break-keep text-[13px] leading-relaxed text-[#4A4A4A]">
+                              {meta.screen_snippet ?? screenAsset.caption}
+                            </p>
+                          </div>
+
+                          {badges.length > 0 && (
+                            <div className="flex flex-wrap items-center gap-2 pr-7">
+                              {badges.map((b, bIdx) => (
+                                <span
+                                  key={bIdx}
+                                  className={`rounded-md border px-2.5 py-1 text-[12px] font-bold tabular-nums ${
+                                    bIdx === 0
+                                      ? "border-[#E9501F]/40 bg-[#FFF4EE] text-[#E9501F]"
+                                      : "border-[#EAEAEA] bg-[#F7F7F8] text-[#111111]"
+                                  }`}
+                                >
+                                  {b}
+                                </span>
+                              ))}
+                            </div>
+                          )}
+                        </div>
+
+                        {/* Numbered Screen Callout Pins ① ② ③ */}
+                        <span className="absolute right-3 top-3 flex h-6 w-6 items-center justify-center rounded-full border border-white bg-[#E9501F] text-[12px] font-extrabold text-white shadow-xs">
+                          1
+                        </span>
+                        <span className="absolute right-3 top-1/2 flex h-6 w-6 -translate-y-1/2 items-center justify-center rounded-full border border-white bg-[#E9501F] text-[12px] font-extrabold text-white shadow-xs">
+                          2
+                        </span>
+                        <span className="absolute bottom-3 right-3 flex h-6 w-6 items-center justify-center rounded-full border border-white bg-[#E9501F] text-[12px] font-extrabold text-white shadow-xs">
+                          3
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="col-span-5 flex min-h-0 flex-col justify-between gap-2.5 border-b border-[#EAEAEA] pb-2">
+                    {annotations.map((ann, aIdx) => (
+                      <div
+                        key={aIdx}
+                        className={`flex flex-1 items-start gap-3 rounded-xl border p-3.5 ${
+                          aIdx === 0
+                            ? "border-[#E9501F] bg-[#F7F7F8]"
+                            : "border-[#E5E5E5] bg-white"
+                        }`}
+                      >
+                        <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#E9501F] text-[12px] font-extrabold text-white">
+                          {ann.num ?? aIdx + 1}
+                        </span>
+                        <div className="min-w-0 flex-1">
+                          <p className="truncate text-[14px] font-extrabold text-[#111111]">
+                            {ann.label ?? `포인트 ${aIdx + 1}`}
+                          </p>
+                          <p className="mt-1 break-keep text-[13px] leading-snug text-[#4A4A4A]">
+                            {ann.detail ?? ""}
+                          </p>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              );
+            })()
+          ) : caseAsset ? (
+            (() => {
+              const meta = (caseAsset.metadata ?? {}) as {
+                frames?: Array<{
+                  tag?: string;
+                  title?: string;
+                  caption?: string;
+                  local_path?: string | null;
+                }>;
+                hero_metric_value?: string;
+                hero_metric_label?: string;
+                execution_points?: string[];
+                voc_bubbles?: Array<{ source?: string; quote?: string; tone?: string }>;
+              };
+              const frames = (meta.frames ?? []).slice(0, 3);
+              const execPts = (meta.execution_points ?? []).slice(0, 3);
+              const vocBubbles = (meta.voc_bubbles ?? []).slice(0, 3);
+              return (
+                <div className="flex h-full flex-col justify-between gap-3">
+                  <div className="grid shrink-0 grid-cols-3 gap-3.5">
+                    {frames.map((fr, idx) => {
+                      const imgUrl = fr.local_path
+                        ? resolveMediaUrl(bundle.project.id, fr.local_path)
+                        : null;
+                      return (
+                        <div
+                          key={idx}
+                          className={`flex gap-3 rounded-xl border p-3 ${
+                            idx === 0
+                              ? "border-[#E9501F] bg-[#FFF4EE]"
+                              : "border-[#EAEAEA] bg-[#F7F7F8]"
+                          }`}
+                        >
+                          {imgUrl && (
+                            <div className="h-20 w-24 shrink-0 overflow-hidden rounded-lg border border-[#EAEAEA] bg-white">
+                              <img
+                                src={imgUrl}
+                                alt={fr.title ?? `CUT ${idx + 1}`}
+                                className="h-full w-full object-cover"
+                                onError={(e) => {
+                                  (e.currentTarget as HTMLImageElement).style.display = "none";
+                                }}
+                              />
+                            </div>
+                          )}
+                          <div className="min-w-0 flex-1 space-y-1">
+                            <span
+                              className={`inline-block rounded px-1.5 py-0.5 text-[11px] font-bold ${
+                                idx === 0
+                                  ? "bg-[#E9501F] text-white"
+                                  : "bg-[#111111] text-white"
+                              }`}
+                            >
+                              {fr.tag ?? `CUT 0${idx + 1}`}
+                            </span>
+                            <p className="line-clamp-2 break-keep text-[13.5px] font-extrabold leading-snug text-[#111111]">
+                              {fr.title ?? "-"}
+                            </p>
+                            {fr.caption && (
+                              <p className="truncate text-[12px] font-medium text-[#737373]">
+                                {fr.caption}
+                              </p>
+                            )}
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+
+                  <div className="grid min-h-0 flex-1 grid-cols-12 items-stretch gap-4">
+                    <div className="col-span-5 flex min-h-0 flex-col justify-between gap-2.5 border-b border-[#EAEAEA] pb-2">
+                      <div className="shrink-0 rounded-xl border border-[#E9501F]/40 bg-[#FFF4EE] px-4 py-3">
+                        <p className="text-[26px] font-extrabold leading-tight tracking-tight text-[#E9501F] tabular-nums">
+                          {meta.hero_metric_value ?? "핵심 성과"}
+                        </p>
+                        <p className="mt-0.5 truncate text-[12.5px] font-bold text-[#4A4A4A]">
+                          {meta.hero_metric_label ?? "캠페인 실행 결과"}
+                        </p>
+                      </div>
+                      <div className="flex min-h-0 flex-1 flex-col justify-start gap-1.5 overflow-auto rounded-xl border border-[#EAEAEA] bg-white p-3.5">
+                        <p className="shrink-0 text-[13px] font-extrabold text-[#111111]">
+                          진행 방식
+                        </p>
+                        <ul className="space-y-1.5">
+                          {execPts.map((pt, pIdx) => (
+                            <li
+                              key={pIdx}
+                              className="break-keep text-[13px] leading-snug text-[#333333]"
+                            >
+                              <span className="mr-1.5 font-mono font-bold text-[#E9501F]">
+                                {pIdx + 1}.
+                              </span>
+                              {pt}
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    </div>
+
+                    <div className="col-span-7 flex min-h-0 flex-col justify-between gap-2 border-b border-[#EAEAEA] pb-2">
+                      <div className="flex shrink-0 items-center justify-between">
+                        <span className="text-[13px] font-extrabold text-[#1F8A5B]">
+                          소비자 반응 (VOC)
+                        </span>
+                      </div>
+                      <div className="flex min-h-0 flex-1 flex-col justify-start gap-2 overflow-auto">
+                        {vocBubbles.map((bub, bIdx) => {
+                          const tone = bub.tone ?? "neutral";
+                          const barCls =
+                            tone === "positive"
+                              ? "bg-[#1F8A5B]"
+                              : tone === "negative"
+                                ? "bg-[#DC2626]"
+                                : "bg-[#E9501F]";
+                          const txtCls =
+                            tone === "positive"
+                              ? "text-[#1F8A5B]"
+                              : tone === "negative"
+                                ? "text-[#DC2626]"
+                                : "text-[#E9501F]";
+                          return (
+                            <div
+                              key={bIdx}
+                              className="flex gap-3 rounded-xl border border-[#E5E5E5] bg-white px-3.5 py-2.5 shadow-2xs"
+                            >
+                              <span className={`w-1 shrink-0 rounded-full ${barCls}`} />
+                              <div className="min-w-0 flex-1">
+                                <p className={`truncate text-[11.5px] font-bold ${txtCls}`}>
+                                  {bub.source ?? "소비자 반응"}
+                                </p>
+                                <p className="mt-0.5 break-keep text-[13.5px] leading-snug text-[#111111]">
+                                  &ldquo;{bub.quote ?? ""}&rdquo;
+                                </p>
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              );
+            })()
           ) : isHashtag3Way ? (
             <div className="h-full min-h-0">
               {renderChartAsset(
