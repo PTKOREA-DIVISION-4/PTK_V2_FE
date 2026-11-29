@@ -1953,39 +1953,105 @@ export function SlideCanvas({
               );
             })()
           ) : isChannelCards && slide.table ? (
-            <div
-              className={`grid h-full content-start gap-5 ${
-                slide.table.rows.length >= 3 ? "grid-cols-3" : slide.table.rows.length === 2 ? "grid-cols-2" : "grid-cols-1"
-              }`}
-            >
-              {slide.table.rows.slice(0, 6).map((row, idx) => {
-                const key = normalizeChannelKey(String(row[0] ?? ""));
-                return (
-                  <div
-                    key={idx}
-                    className="flex min-h-[150px] flex-col justify-between rounded-[12px] border border-[#EAEAEA] bg-[#F7F7F8] p-5"
-                  >
-                    <div className="flex items-center gap-3">
-                      <ChannelGlyph channelKey={key} size={34} />
-                      <div className="min-w-0">
-                        <p className="text-[17px] font-extrabold text-[#111111]">{CHANNEL_META[key].label}</p>
-                        <p className="truncate text-[14px] text-[#4A4A4A]">{String(row[1] ?? "")}</p>
-                      </div>
-                    </div>
-                    <div>
-                      <p className="text-[13px] font-semibold text-[#737373]">팔로워·구독자</p>
-                      <p
-                        className={`text-[30px] font-extrabold leading-tight tabular-nums ${
-                          idx === 0 ? "text-[#E9501F]" : "text-[#111111]"
+            (() => {
+              const rows = slide.table.rows.slice(0, 6);
+              const metricsOf = (row: unknown[]) => {
+                const cell = (i: number) => {
+                  const v = String(row[i] ?? "").trim();
+                  return v === "" || v === "-" || v === "확인 못 함" ? "" : v;
+                };
+                const ratioCell = cell(4);
+                const hit = ratioCell.match(/([\d,.]+)\s*배/);
+                const ratio = hit ? Number(hit[1].replace(/,/g, "")) : NaN;
+                return { avgText: cell(3), ratio: Number.isFinite(ratio) ? ratio : null, ratioText: ratioCell, basis: cell(5) };
+              };
+              const hasViews = rows.some((r) => metricsOf(r).avgText);
+              return (
+                <div
+                  className={`grid h-full content-start gap-5 ${
+                    rows.length >= 3 ? "grid-cols-3" : rows.length === 2 ? "grid-cols-2" : "grid-cols-1"
+                  }`}
+                >
+                  {rows.map((row, idx) => {
+                    const key = normalizeChannelKey(String(row[0] ?? ""));
+                    const m = metricsOf(row);
+                    const r = m.ratio;
+                    const followerPct = r && r > 1 ? Math.max(0.6, 100 / r) : 100;
+                    const viewPct = r ? Math.min(r, 1) * 100 : 100;
+                    return (
+                      <div
+                        key={idx}
+                        className={`flex flex-col justify-between gap-4 rounded-[12px] border border-[#EAEAEA] bg-[#F7F7F8] p-5 ${
+                          hasViews ? "min-h-[250px]" : "min-h-[150px]"
                         }`}
                       >
-                        {String(row[2] ?? "확인 못 함")}
-                      </p>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
+                        <div className="flex items-center gap-3">
+                          <ChannelGlyph channelKey={key} size={34} />
+                          <div className="min-w-0 flex-1">
+                            <p className="text-[17px] font-extrabold text-[#111111]">{CHANNEL_META[key].label}</p>
+                            <p className="truncate text-[14px] text-[#4A4A4A]">{String(row[1] ?? "")}</p>
+                          </div>
+                          {r && r >= 2 ? (
+                            <span className="shrink-0 rounded-full bg-[#E9501F] px-3 py-1 text-[13px] font-bold text-white tabular-nums">
+                              팔로워의 {m.ratioText}
+                            </span>
+                          ) : null}
+                        </div>
+                        {hasViews ? (
+                          <>
+                            <div className="grid grid-cols-2 gap-4">
+                              <div>
+                                <p className="text-[13px] font-semibold text-[#737373]">팔로워·구독자</p>
+                                <p className="text-[28px] font-extrabold leading-tight tabular-nums text-[#111111]">
+                                  {String(row[2] ?? "확인 못 함")}
+                                </p>
+                              </div>
+                              <div>
+                                <p className="text-[13px] font-semibold text-[#737373]">인기 게시물 평균 조회</p>
+                                <p
+                                  className={`text-[28px] font-extrabold leading-tight tabular-nums ${
+                                    m.avgText ? "text-[#E9501F]" : "text-[#A3A3A3]"
+                                  }`}
+                                >
+                                  {m.avgText || "확인 못 함"}
+                                </p>
+                              </div>
+                            </div>
+                            {m.avgText ? (
+                              <div className="space-y-1.5">
+                                {[
+                                  { label: "팔로워", pct: followerPct, cls: "bg-[#A3A3A3]" },
+                                  { label: "평균 조회", pct: viewPct, cls: "bg-[#E9501F]" },
+                                ].map((b) => (
+                                  <div key={b.label} className="flex items-center gap-3">
+                                    <span className="w-[64px] shrink-0 text-[12px] text-[#4A4A4A]">{b.label}</span>
+                                    <div className="h-[10px] flex-1 bg-[#F0F0F0]">
+                                      <div className={`h-full ${b.cls}`} style={{ width: `${b.pct}%` }} />
+                                    </div>
+                                  </div>
+                                ))}
+                              </div>
+                            ) : null}
+                            {m.basis ? <p className="text-[12px] text-[#8C8C8C]">{m.basis}</p> : null}
+                          </>
+                        ) : (
+                          <div>
+                            <p className="text-[13px] font-semibold text-[#737373]">팔로워·구독자</p>
+                            <p
+                              className={`text-[30px] font-extrabold leading-tight tabular-nums ${
+                                idx === 0 ? "text-[#E9501F]" : "text-[#111111]"
+                              }`}
+                            >
+                              {String(row[2] ?? "확인 못 함")}
+                            </p>
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              );
+            })()
           ) : isScenarioCards && slide.table ? (
             <div
               className={`grid h-full gap-5 ${
