@@ -4,6 +4,7 @@ import React, { useEffect, useRef, useState } from "react";
 import {
   DataLabSosBarChart,
   DataLabTrendChart,
+  DecouplingDualChart,
   HorizontalDataBarChart,
   MarketingHeatmapChart,
   PositioningMap2x2Chart,
@@ -196,9 +197,34 @@ function renderChartAsset(asset: SlideVisualAsset, bundle: ProjectBundle) {
 
       <div className="min-h-0 flex-1">
         <div className="h-full w-full">
-          {asset.asset_type === "DATALAB_TREND_CHART" && (
-            <DataLabTrendChart seriesList={bundle.datalab} metricType="SEARCH_TREND" fillHeight />
-          )}
+          {asset.asset_type === "DATALAB_TREND_CHART" &&
+            (() => {
+              const dec = asset.metadata?.decoupling as
+                | {
+                    is_decoupled?: boolean;
+                    macro_label: string;
+                    macro_growth_pct: number;
+                    own_label: string;
+                    own_growth_pct: number;
+                    gap_pct: number;
+                    macro_points: Array<{ period: string; ratio: number }>;
+                    own_points: Array<{ period: string; ratio: number }>;
+                    headline_hint?: string;
+                  }
+                | undefined;
+              if (
+                dec?.is_decoupled &&
+                Array.isArray(dec.macro_points) &&
+                dec.macro_points.length >= 2 &&
+                Array.isArray(dec.own_points) &&
+                dec.own_points.length >= 2
+              ) {
+                return <DecouplingDualChart decoupling={dec} fillHeight />;
+              }
+              return (
+                <DataLabTrendChart seriesList={bundle.datalab} metricType="SEARCH_TREND" fillHeight />
+              );
+            })()}
 
           {asset.asset_type === "DATALAB_SOS_BAR" && (
             <DataLabSosBarChart seriesList={bundle.datalab} metricType="ALL" fillHeight />
@@ -284,6 +310,96 @@ function renderChartAsset(asset: SlideVisualAsset, bundle: ProjectBundle) {
           {asset.asset_type === "POSITIONING_MAP_2X2" && (
             <PositioningMap2x2Chart series={bundle.datalab} fillHeight />
           )}
+
+          {asset.asset_type === "SENTIMENT_STACKED_BAR" && (
+            <VocSentimentChart
+              brands={
+                (asset.metadata?.brands as Array<{
+                  brand: string;
+                  positive: number;
+                  neutral: number;
+                  negative: number;
+                  is_own?: boolean;
+                }>) ?? []
+              }
+              fillHeight
+            />
+          )}
+
+          {asset.asset_type === "HASHTAG_3WAY_COMPARISON" &&
+            (() => {
+              const h3 = (asset.metadata?.hashtag_3way ?? {}) as {
+                own_tags?: Array<{ tag: string; count: number; share_pct: number }>;
+                competitor_tags?: Array<{ tag: string; count: number; share_pct: number }>;
+                behavior_trend_tags?: Array<{ tag: string; count: number; share_pct: number }>;
+                owned_format_alignment_pct?: number;
+                format_gap_diagnosis?: string;
+              };
+              const cols = [
+                {
+                  title: "① 자사 브랜드 태그",
+                  tags: h3.own_tags ?? [],
+                  accent: "text-[#E9501F] border-[#E9501F] bg-[#FFF4EE]",
+                },
+                {
+                  title: "② 경쟁사 태그",
+                  tags: h3.competitor_tags ?? [],
+                  accent: "text-[#111111] border-[#111111] bg-[#F7F7F8]",
+                },
+                {
+                  title: "③ 소비자 행동·포맷 트렌드 태그",
+                  tags: h3.behavior_trend_tags ?? [],
+                  accent: "text-[#1F8A5B] border-[#1F8A5B] bg-[#F2FBF6]",
+                },
+              ];
+              return (
+                <div className="flex h-full flex-col justify-between gap-2.5">
+                  <div className="grid min-h-0 flex-1 grid-cols-3 gap-3.5">
+                    {cols.map((col, idx) => (
+                      <div
+                        key={idx}
+                        className="flex min-h-0 flex-col rounded-lg border border-[#EAEAEA] bg-white"
+                      >
+                        <div className={`shrink-0 rounded-t-lg border-b px-3 py-2 text-[13px] font-extrabold ${col.accent}`}>
+                          {col.title}
+                        </div>
+                        <div className="flex-1 space-y-1.5 overflow-auto p-3">
+                          {col.tags.length === 0 ? (
+                            <p className="text-[12.5px] text-[#8C8C8C]">수집 표본 내 태그 부족</p>
+                          ) : (
+                            col.tags.slice(0, 6).map((t, tIdx) => (
+                              <div
+                                key={t.tag}
+                                className="flex items-center justify-between gap-2 rounded bg-[#FAFAFA] px-2.5 py-1.5 text-[12.5px]"
+                              >
+                                <span
+                                  className={`truncate font-bold ${
+                                    tIdx === 0 ? "text-[#111111]" : "text-[#4A4A4A]"
+                                  }`}
+                                >
+                                  {t.tag}
+                                </span>
+                                <span className="shrink-0 font-mono text-[11.5px] text-[#737373] tabular-nums">
+                                  {t.count}건 ({t.share_pct.toFixed(1)}%)
+                                </span>
+                              </div>
+                            ))
+                          )}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                  <div className="flex shrink-0 items-center justify-between gap-3 rounded-lg border border-[#EAEAEA] bg-[#F7F7F8] px-3.5 py-2 text-[12.5px]">
+                    <span className="shrink-0 font-extrabold text-[#E9501F] tabular-nums">
+                      자사 채널 포맷 일치율 {(h3.owned_format_alignment_pct ?? 0).toFixed(1)}%
+                    </span>
+                    <span className="truncate font-medium text-[#111111]">
+                      {h3.format_gap_diagnosis ?? "소비자 행동 트렌드 대비 자사 포맷 점검 필요"}
+                    </span>
+                  </div>
+                </div>
+              );
+            })()}
         </div>
       </div>
 
@@ -314,7 +430,17 @@ export function SlideCanvas({
 
   const collabLabel = `${bundle.project.brand_name} 협업`;
   const snsAssets = slide.visual_assets.filter((a) => a.asset_type === "SNS_TOP5_CARD");
-  const chartAssets = slide.visual_assets.filter((a) => a.asset_type !== "SNS_TOP5_CARD");
+  const readingGuide = React.useMemo(() => {
+    for (const ast of slide.visual_assets) {
+      const rg = ast.metadata?.reading_guide;
+      if (typeof rg === "string" && rg.trim()) return rg.trim();
+      if (ast.asset_type === "READING_GUIDE" && ast.caption?.trim()) return ast.caption.trim();
+    }
+    return null;
+  }, [slide.visual_assets]);
+  const chartAssets = slide.visual_assets.filter(
+    (a) => a.asset_type !== "SNS_TOP5_CARD" && a.asset_type !== "READING_GUIDE"
+  );
 
   const snsPostsForSlide = React.useMemo(() => {
     if (slide.slide_type === "OWN_INSTAGRAM_TOP5") {
@@ -691,15 +817,17 @@ export function SlideCanvas({
   const hasSns = snsAssets.length > 0;
   const isAsIsToBe = Boolean(slide.as_is_to_be);
   const isAppendix = slide.slide_type === "APPENDIX_SOURCES";
-  const isTableOnlyWithBullets =
-    hasTable && !hasChart && !hasSns && !isAsIsToBe && slide.bullets.length > 0;
+  const isDataGap = slide.slide_type === "DATA_GAP";
   const isVocQuotes = slide.slide_type === "CONSUMER_VOC_VOICES";
   const isCompDetail = slide.slide_type === "COMPETITOR_DETAIL";
+  const isBrandCompare = slide.slide_type === "CONSUMER_BRAND_COMPARE";
+  const isHashtag3Way = chartAssets.some((a) => a.asset_type === "HASHTAG_3WAY_COMPARISON");
+  const isTableOnlyWithBullets = false;
   const visibleKpiCards = slide.kpi_cards.filter((k) => !isEmptyKpiValue(k.value)).slice(0, 4);
 
-  // 차트 장표만 하단 인사이트 스트립 사용 (SNS TOP 5는 상단 인사이트 + 하단 근거 스트립 구조)
+  // UX 1-②: 75% 본문 시각 자료 vs 하단 15% 관찰된 특징 3단 띠 고정 (COVER/INDEX/SECTION_DIVIDER/ASIS/SNS/부록 제외)
   const showBottomInsightStrip =
-    slide.bullets.length > 0 && hasChart && !hasSns && !isAsIsToBe && !isTableOnlyWithBullets;
+    slide.bullets.length > 0 && !hasSns && !isAsIsToBe && !isAppendix && !isDataGap;
 
   const renderTable = (tbl: NonNullable<SlideDraft["table"]>) => {
     let headers = tbl.headers;
@@ -978,6 +1106,15 @@ export function SlideCanvas({
           </div>
         )}
 
+        {/* UX 1-④: '읽는 법(How to Read)' Guide Strip */}
+        {readingGuide && !hasSns && !isAsIsToBe && (
+          <div className="mt-2 flex shrink-0 items-center gap-2 border-l-[3px] border-l-[#111111] bg-[#F7F7F8] px-3 py-1.5 text-[12.5px]">
+            <span className="shrink-0 font-extrabold text-[#E9501F]">읽는 법</span>
+            <span className="text-[#D4D4D4]">|</span>
+            <span className="truncate font-medium text-[#4A4A4A]">{readingGuide}</span>
+          </div>
+        )}
+
         {/* Middle Main Body Band (Maximized Vertical Fill) */}
         <div className="my-2.5 min-h-0 flex-1 overflow-hidden">
           {hasSns ? (
@@ -1113,30 +1250,63 @@ export function SlideCanvas({
                 </ul>
               </div>
             </div>
+          ) : isHashtag3Way ? (
+            <div className="h-full min-h-0">
+              {renderChartAsset(
+                chartAssets.find((a) => a.asset_type === "HASHTAG_3WAY_COMPARISON") ?? chartAssets[0],
+                bundle
+              )}
+            </div>
           ) : isVocQuotes && hasTable && slide.table && slide.table.rows.length > 0 ? (
             (() => {
               const headers = slide.table.headers;
-              const sentIdx = headers.findIndex((h) => /감성|긍\/부정|구분|유형/.test(h));
-              const srcIdx = headers.findIndex((h) => /채널|출처|키워드/.test(h));
-              const quoteIdx = headers.findIndex((h) => /발화|내용|요약|코멘트/.test(h));
+              const isTwoColContrast =
+                headers.length === 2 &&
+                (/긍정|이유/.test(headers[0] ?? "") && /부정|이탈|우려|허들/.test(headers[1] ?? ""));
+
+              const parseBracketSrc = (raw: string, fallbackSrc: string) => {
+                const trimmed = raw.trim();
+                const m = trimmed.match(/^\[([^\]]{1,24})\]\s*(.+)$/);
+                if (m) return { src: m[1].trim(), text: m[2].trim() };
+                return { src: fallbackSrc, text: trimmed };
+              };
+
               const posQuotes: Array<{ src: string; text: string }> = [];
               const negQuotes: Array<{ src: string; text: string }> = [];
-              for (const row of slide.table.rows) {
-                const sent = sentIdx >= 0 ? String(row[sentIdx] ?? "") : "";
-                const src =
-                  (srcIdx >= 0 ? String(row[srcIdx] ?? "") : String(row[0] ?? "")).trim() ||
-                  "소비자 반응";
-                const text =
-                  quoteIdx >= 0
-                    ? String(row[quoteIdx] ?? "").trim()
-                    : row
-                        .map((c) => String(c ?? "").trim())
-                        .filter(Boolean)
-                        .join(" · ");
-                if (!text || text === "-") continue;
-                const isNeg = /부정|불만|우려|이슈|-/.test(sent);
-                (isNeg ? negQuotes : posQuotes).push({ src, text });
+
+              if (isTwoColContrast) {
+                for (const row of slide.table.rows) {
+                  const rawP = String(row[0] ?? "").trim();
+                  const rawN = String(row[1] ?? "").trim();
+                  if (rawP && rawP !== "-" && !rawP.includes("추가 긍정 원문")) {
+                    posQuotes.push(parseBracketSrc(rawP, "긍정 실사용"));
+                  }
+                  if (rawN && rawN !== "-" && !rawN.includes("보완 수집 필요")) {
+                    negQuotes.push(parseBracketSrc(rawN, "부정·우려"));
+                  }
+                }
+              } else {
+                const sentIdx = headers.findIndex((h) => /감성|긍\/부정|구분|유형/.test(h));
+                const srcIdx = headers.findIndex((h) => /채널|출처|키워드/.test(h));
+                const quoteIdx = headers.findIndex((h) => /발화|내용|요약|코멘트/.test(h));
+                for (const row of slide.table.rows) {
+                  const sent = sentIdx >= 0 ? String(row[sentIdx] ?? "") : "";
+                  const src =
+                    (srcIdx >= 0 ? String(row[srcIdx] ?? "") : String(row[0] ?? "")).trim() ||
+                    "소비자 반응";
+                  const text =
+                    quoteIdx >= 0
+                      ? String(row[quoteIdx] ?? "").trim()
+                      : row
+                          .map((c) => String(c ?? "").trim())
+                          .filter(Boolean)
+                          .join(" · ");
+                  if (!text || text === "-") continue;
+                  const isNeg = /부정|불만|우려|이슈|허들|-/.test(sent);
+                  (isNeg ? negQuotes : posQuotes).push(parseBracketSrc(text, src));
+                }
               }
+
               if (posQuotes.length === 0 && negQuotes.length === 0) {
                 return <div className="h-full min-h-0">{renderTable(slide.table)}</div>;
               }
@@ -1194,72 +1364,125 @@ export function SlideCanvas({
                 </div>
               );
             })()
-          ) : isCompDetail && hasTable && slide.table && slide.table.rows.length > 0 ? (
-            <div className="grid h-full grid-cols-12 items-stretch gap-5">
-              <div className="col-span-7 flex min-h-0 flex-col justify-between border-b border-[#EAEAEA] pb-2">
-                <div className="grid auto-rows-fr grid-cols-2 gap-3 overflow-auto pr-1">
-                  {slide.table.rows.slice(0, 6).map((row, rIdx) => {
-                    const isPrimary = rIdx === 0;
-                    const title = String(row[0] ?? "-").trim();
-                    const details = slide.table!.headers
-                      .slice(1)
-                      .map((hdr, hIdx) => {
-                        const val = String(row[hIdx + 1] ?? "").trim();
-                        return val && val !== "-" ? { hdr, val } : null;
-                      })
-                      .filter((x): x is { hdr: string; val: string } => Boolean(x));
+          ) : isBrandCompare && hasTable && slide.table && slide.table.rows.length > 0 ? (
+            (() => {
+              const sentAsset = chartAssets.find((a) => a.asset_type === "SENTIMENT_STACKED_BAR");
+              const brandCardList = (
+                <div className={`grid h-full gap-3 overflow-auto ${sentAsset ? "grid-cols-2" : "grid-cols-2"}`}>
+                  {slide.table.rows.slice(0, 4).map((row, rIdx) => {
+                    const isOwn = rIdx === 0;
+                    const brandName = String(row[0] ?? "-").trim();
+                    const posChip = String(row[1] ?? "-").trim();
+                    const negChip = String(row[2] ?? "-").trim();
+                    const note = String(row[3] ?? "-").trim();
                     return (
                       <div
                         key={rIdx}
                         className={`flex flex-col justify-between rounded-lg border p-3.5 ${
-                          isPrimary
-                            ? "border-[#E9501F] bg-[#F7F7F8]"
-                            : "border-[#E5E5E5] bg-white"
+                          isOwn ? "border-[#E9501F] bg-[#F7F7F8]" : "border-[#E5E5E5] bg-white"
                         }`}
                       >
                         <div className="flex items-center justify-between gap-2 border-b border-[#EAEAEA] pb-1.5">
-                          <span
-                            className={`truncate text-[14.5px] font-extrabold ${
-                              isPrimary ? "text-[#E9501F]" : "text-[#111111]"
-                            }`}
-                          >
-                            {title}
+                          <span className={`truncate text-[15px] font-extrabold ${isOwn ? "text-[#E9501F]" : "text-[#111111]"}`}>
+                            {brandName}
                           </span>
-                          {isPrimary && (
+                          {isOwn && (
                             <span className="shrink-0 rounded bg-[#E9501F] px-1.5 py-0.5 text-[10.5px] font-bold text-white">
                               자사
                             </span>
                           )}
                         </div>
-                        <ul className="mt-2 space-y-1">
-                          {details.slice(0, 3).map((d, dIdx) => (
-                            <li
-                              key={dIdx}
-                              className="flex items-baseline justify-between gap-2 text-[12.5px] leading-snug"
-                            >
-                              <span className="shrink-0 font-semibold text-[#737373]">
-                                {d.hdr}
-                              </span>
-                              <span className="truncate text-right font-medium text-[#111111]">
-                                {renderFormattedTableCell(d.val, d.hdr)}
-                              </span>
-                            </li>
-                          ))}
-                        </ul>
+                        <div className="mt-2 grid grid-cols-1 gap-1.5">
+                          <div className="rounded border border-[#1F8A5B]/30 bg-[#F2FBF6] px-2.5 py-1.5 text-[12.5px] font-semibold text-[#1F8A5B]">
+                            긍정: {posChip}
+                          </div>
+                          <div className="rounded border border-[#DC2626]/30 bg-[#FDF3F3] px-2.5 py-1.5 text-[12.5px] font-semibold text-[#DC2626]">
+                            우려: {negChip}
+                          </div>
+                        </div>
+                        {note && note !== "-" && (
+                          <p className="mt-2 truncate text-[12px] font-medium text-[#4A4A4A]">
+                            {note}
+                          </p>
+                        )}
                       </div>
                     );
                   })}
                 </div>
-              </div>
-              <div className="col-span-5 flex min-h-0 flex-col justify-between overflow-auto border-t-2 border-b border-t-[#111111] border-b-[#EAEAEA] pb-2 pt-2.5">
-                <div className="mb-1 flex shrink-0 items-center justify-between">
-                  <span className="text-[13px] font-extrabold text-[#E9501F]">
-                    핵심 인사이트
-                  </span>
-                </div>
-                <div className="flex flex-1 flex-col justify-evenly">
-                  {slide.bullets.slice(0, 4).map((b, i) => renderBulletCard(b, i, "panel"))}
-                </div>
+              );
+
+              if (sentAsset) {
+                return (
+                  <div className="grid h-full grid-cols-12 items-stretch gap-4">
+                    <div className="col-span-5 flex min-h-0 flex-col border-b border-[#EAEAEA] pb-2">
+                      {renderChartAsset(sentAsset, bundle)}
+                    </div>
+                    <div className="col-span-7 flex min-h-0 flex-col border-b border-[#EAEAEA] pb-2">
+                      {brandCardList}
+                    </div>
+                  </div>
+                );
+              }
+              return <div className="h-full min-h-0">{brandCardList}</div>;
+            })()
+          ) : isCompDetail && hasTable && slide.table && slide.table.rows.length > 0 ? (
+            <div className="flex h-full min-h-0 flex-col justify-between border-b border-[#EAEAEA] pb-2">
+              <div
+                className={`grid auto-rows-fr gap-3.5 overflow-auto ${
+                  slide.table.rows.length >= 3 ? "grid-cols-3" : "grid-cols-2"
+                }`}
+              >
+                {slide.table.rows.slice(0, 6).map((row, rIdx) => {
+                  const isPrimary = rIdx === 0;
+                  const title = String(row[0] ?? "-").trim();
+                  const details = slide.table!.headers
+                    .slice(1)
+                    .map((hdr, hIdx) => {
+                      const val = String(row[hIdx + 1] ?? "").trim();
+                      return val && val !== "-" ? { hdr, val } : null;
+                    })
+                    .filter((x): x is { hdr: string; val: string } => Boolean(x));
+                  return (
+                    <div
+                      key={rIdx}
+                      className={`flex flex-col justify-between rounded-lg border p-3.5 ${
+                        isPrimary
+                          ? "border-[#E9501F] bg-[#F7F7F8]"
+                          : "border-[#E5E5E5] bg-white"
+                      }`}
+                    >
+                      <div className="flex items-center justify-between gap-2 border-b border-[#EAEAEA] pb-1.5">
+                        <span
+                          className={`truncate text-[14.5px] font-extrabold ${
+                            isPrimary ? "text-[#E9501F]" : "text-[#111111]"
+                          }`}
+                        >
+                          {title}
+                        </span>
+                        {isPrimary && (
+                          <span className="shrink-0 rounded bg-[#E9501F] px-1.5 py-0.5 text-[10.5px] font-bold text-white">
+                            자사
+                          </span>
+                        )}
+                      </div>
+                      <ul className="mt-2 space-y-1.5">
+                        {details.slice(0, 3).map((d, dIdx) => (
+                          <li
+                            key={dIdx}
+                            className="flex items-baseline justify-between gap-2 text-[12.5px] leading-snug"
+                          >
+                            <span className="shrink-0 font-semibold text-[#737373]">
+                              {d.hdr}
+                            </span>
+                            <span className="truncate text-right font-medium text-[#111111]">
+                              {renderFormattedTableCell(d.val, d.hdr)}
+                            </span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  );
+                })}
               </div>
             </div>
           ) : hasChart && hasTable && slide.table ? (
@@ -1272,35 +1495,8 @@ export function SlideCanvas({
               </div>
             </div>
           ) : hasChart ? (
-            <div className="grid h-full grid-cols-12 items-stretch gap-5">
-              <div
-                className={`${
-                  slide.bullets.length > 0 ? "col-span-7" : "col-span-12"
-                } flex min-h-0 flex-col border-b border-[#EAEAEA] pb-2`}
-              >
-                {renderChartAsset(chartAssets[0], bundle)}
-              </div>
-              {slide.bullets.length > 0 && (
-                <div className="col-span-5 flex min-h-0 flex-col justify-evenly overflow-auto border-t-2 border-b border-t-[#111111] border-b-[#EAEAEA] pb-2 pt-2">
-                  {slide.bullets.slice(0, 3).map((b, i) => renderBulletCard(b, i, "panel"))}
-                </div>
-              )}
-            </div>
-          ) : isTableOnlyWithBullets && slide.table ? (
-            <div className="grid h-full grid-cols-12 items-stretch gap-5">
-              <div className="col-span-7 flex min-h-0 flex-col border-b border-[#EAEAEA] pb-2">
-                {renderTable(slide.table)}
-              </div>
-              <div className="col-span-5 flex min-h-0 flex-col overflow-auto border-t-2 border-b border-t-[#111111] border-b-[#EAEAEA] pb-2 pt-2.5">
-                <div className="mb-1 flex shrink-0 items-center justify-between">
-                  <span className="text-[13px] font-extrabold text-[#E9501F]">
-                    핵심 인사이트
-                  </span>
-                </div>
-                <div className="flex flex-1 flex-col justify-evenly">
-                  {slide.bullets.slice(0, 4).map((b, i) => renderBulletCard(b, i, "panel"))}
-                </div>
-              </div>
+            <div className="flex h-full min-h-0 flex-col border-b border-[#EAEAEA] pb-2">
+              {renderChartAsset(chartAssets[0], bundle)}
             </div>
           ) : hasTable && slide.table ? (
             <div className="h-full min-h-0">{renderTable(slide.table)}</div>
@@ -1311,15 +1507,15 @@ export function SlideCanvas({
           )}
         </div>
 
-        {/* Bottom Adaptive '핵심 인사이트' Strip */}
+        {/* UX 1-② & 1-⑤: Fixed 15% Bottom 3-Column Insight Strip ('관찰된 특징' ① ② ③ + Bridge) */}
         {showBottomInsightStrip && (
-          <div className="mb-1.5 shrink-0 border-t border-[#EAEAEA] pt-2.5">
+          <div className="mb-1 shrink-0 border-t border-[#EAEAEA] pt-2">
             <div className="flex items-start gap-4">
-              <div className="w-16 shrink-0 pt-0.5 text-[13px] font-extrabold leading-tight text-[#E9501F]">
-                핵심<br />인사이트
+              <div className="w-16 shrink-0 pt-0.5 text-[12.5px] font-extrabold leading-tight text-[#E9501F]">
+                관찰된<br />특징
               </div>
               <div
-                className={`grid min-w-0 flex-1 gap-5 ${
+                className={`grid min-w-0 flex-1 gap-4 ${
                   Math.min(slide.bullets.length, 3) === 1
                     ? "grid-cols-1"
                     : Math.min(slide.bullets.length, 3) === 2
@@ -1327,7 +1523,37 @@ export function SlideCanvas({
                       : "grid-cols-3"
                 }`}
               >
-                {slide.bullets.slice(0, 3).map((b, i) => renderBulletCard(b, i, "compact"))}
+                {slide.bullets.slice(0, 3).map((b, i) => {
+                  const circled = ["①", "②", "③"][i] ?? String(i + 1);
+                  const isBridge =
+                    b.source_name === "파트 연결 안내" || /PART\s*[1-5]/.test(b.claim);
+                  return (
+                    <div
+                      key={i}
+                      className={`min-w-0 ${
+                        isBridge
+                          ? "rounded-md border border-[#EAEAEA] bg-[#F7F7F8] px-2.5 py-1.5"
+                          : "py-0.5"
+                      }`}
+                    >
+                      <div className="flex items-start gap-2">
+                        <span className="mt-0.5 shrink-0 font-bold text-[#E9501F] text-[13.5px]">
+                          {circled}
+                        </span>
+                        <div className="min-w-0">
+                          <p className="line-clamp-2 break-keep text-[13px] font-semibold leading-snug text-[#111111]">
+                            {isBridge ? `→ ${b.claim}` : b.claim}
+                          </p>
+                          {b.evidence_quote && !b.claim.includes(b.evidence_quote) && (
+                            <p className="mt-0.5 truncate text-[11.5px] text-[#737373]">
+                              {b.evidence_quote}
+                            </p>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
               </div>
             </div>
           </div>
