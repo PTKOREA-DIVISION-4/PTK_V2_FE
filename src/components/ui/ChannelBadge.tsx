@@ -125,8 +125,8 @@ export const CHANNEL_META: Record<ChannelKey, ChannelMeta> = {
 
 export function normalizeChannelKey(raw?: string | null): ChannelKey {
   const v = (raw ?? "").trim().toLowerCase();
-  if (v.includes("insta") || v === "ig") return "instagram";
-  if (v.includes("youtube") || v === "yt" || v.includes("shorts")) return "youtube";
+  if (v.includes("insta") || v === "ig" || v.includes("인스타")) return "instagram";
+  if (v.includes("youtube") || v === "yt" || v.includes("shorts") || v.includes("유튜브") || v.includes("쇼츠")) return "youtube";
   if (v.includes("blog") || v.includes("블로그")) return "naver_blog";
   if (v.includes("cafe") || v.includes("카페")) return "naver_cafe";
   if (v.includes("datalab") || v.includes("데이터랩") || v === "naver") return "naver_datalab";
