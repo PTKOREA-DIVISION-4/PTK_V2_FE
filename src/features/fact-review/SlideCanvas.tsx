@@ -2,11 +2,6 @@
 
 import React, { useEffect, useRef, useState } from "react";
 import {
-  ArrowRight,
-  ExternalLink,
-  Link2,
-} from "lucide-react";
-import {
   DataLabSosBarChart,
   DataLabTrendChart,
   HorizontalDataBarChart,
@@ -16,11 +11,6 @@ import {
   PriceDiscountChart,
   VocSentimentChart,
 } from "@/components/visuals/FactbookCharts";
-import {
-  ChannelBadge,
-  ChannelGlyph,
-  normalizeChannelKey,
-} from "@/components/ui/ChannelBadge";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { resolveMediaUrl } from "@/lib/api";
 import {
@@ -47,37 +37,15 @@ function getSlideStatusBadge(status: SlideReviewStatus) {
 function formatUrlHost(rawUrl: string): string {
   try {
     const parsed = new URL(rawUrl);
-    return `${parsed.hostname.replace(/^www\./, "")} ↗`;
+    return parsed.hostname.replace(/^www\./, "");
   } catch {
-    return "출처 링크 ↗";
+    return "출처 링크";
   }
 }
 
 function isHttpUrl(text: string): boolean {
   const t = text.trim();
   return t.startsWith("http://") || t.startsWith("https://");
-}
-
-function isRecognizedChannelLabel(text: string): boolean {
-  const lower = text.trim().toLowerCase();
-  return (
-    lower.includes("insta") ||
-    lower.includes("youtube") ||
-    lower.includes("blog") ||
-    lower.includes("cafe") ||
-    lower.includes("dcinside") ||
-    lower.includes("fmkorea") ||
-    lower.includes("theqoo") ||
-    lower.includes("clien") ||
-    lower.includes("news") ||
-    lower.includes("perplexity") ||
-    lower.includes("datalab") ||
-    lower.includes("블로그") ||
-    lower.includes("카페") ||
-    lower.includes("더쿠") ||
-    lower.includes("디시") ||
-    lower.includes("에펨")
-  );
 }
 
 function SlideStage({ children }: { children: React.ReactNode }) {
@@ -133,13 +101,13 @@ function SlideStage({ children }: { children: React.ReactNode }) {
 
 function renderChartAsset(asset: SlideVisualAsset, bundle: ProjectBundle) {
   return (
-    <div className="flex h-full flex-col justify-between rounded-[8px] border border-[#E5E5E5] bg-white p-3.5">
-      <div className="mb-1.5 flex items-center justify-between gap-2 shrink-0">
+    <div className="flex h-full flex-col justify-between bg-white py-1">
+      <div className="mb-1.5 flex shrink-0 items-center justify-between gap-2">
         <span className="truncate text-[13px] font-bold text-[#111111]">
           {asset.title}
         </span>
         {asset.annotation_text && (
-          <span className="shrink-0 rounded-[6px] bg-[#FFF3EE] px-2 py-0.5 text-[12px] font-semibold text-[#E9501F]">
+          <span className="shrink-0 text-[12px] font-semibold text-[#E9501F]">
             {asset.annotation_text}
           </span>
         )}
@@ -251,6 +219,7 @@ export function SlideCanvas({
   onSelectFact?: (factId: string) => void;
   onSelectSlide?: (slideId: string) => void;
 }) {
+  void onSelectFact;
   const statusBadge = getSlideStatusBadge(slide.review_status);
 
   const collabLabel = `${bundle.project.brand_name} 협업`;
@@ -371,8 +340,8 @@ export function SlideCanvas({
             </p>
           </div>
           <div className="flex items-center justify-between border-t border-white/15 pt-1.5 text-[12px] text-[#A3A3A3] tabular-nums">
-            <span>섹션 구분 페이지</span>
-            <span>PART SUMMARY</span>
+            <span>섹션 구분</span>
+            <span>{String(slide.slide_order).padStart(2, "0")}</span>
           </div>
         </div>
       );
@@ -413,10 +382,6 @@ export function SlideCanvas({
 
   // Dedicated Dark COVER 16:9 Canvas (1280x720)
   if (isCover) {
-    const trackLabel =
-      bundle.project.analysis_track === "REVIEW_CENTRIC"
-        ? "후기·실사용 중심(Track A)"
-        : "시장·검색 지표 중심(Track B)";
     return (
       <SlideStage>
         <div className="relative flex h-[720px] w-[1280px] flex-col justify-between overflow-hidden border border-[#262626] bg-[#111111] px-14 py-12 text-white">
@@ -426,28 +391,25 @@ export function SlideCanvas({
             <span className="text-[13px] font-bold tracking-[0.18em] text-[#E9501F]">
               DIVISION 4 · FACTBOOK REPORT &nbsp;|&nbsp; {bundle.project.industry_category}
             </span>
-            <StatusBadge tone={statusBadge.tone}>{statusBadge.label}</StatusBadge>
           </div>
 
           <div className="my-auto border-l-[6px] border-[#E9501F] pl-8">
-            <h1 className="max-w-4xl text-[46px] font-extrabold leading-[1.18] tracking-tight text-white">
+            <h1 className="max-w-4xl text-[46px] font-extrabold leading-[1.18] tracking-tight text-white break-keep">
               {slide.title}
             </h1>
-            <p className="mt-5 text-[22px] font-semibold text-[#E5E5E5]">
+            <p className="mt-5 text-[22px] font-semibold text-[#E5E5E5] break-keep">
               {slide.headcopy}
             </p>
             <p className="mt-4 text-[15px] text-[#A3A3A3] tabular-nums">
-              수집 기간: {bundle.project.period_start} ~ {bundle.project.period_end}
+              조사 기간: {bundle.project.period_start} ~ {bundle.project.period_end}
               <span className="mx-3 text-[#404040]">|</span>
-              트랙: {trackLabel}
-              <span className="mx-3 text-[#404040]">|</span>
-              총 {bundle.slides.length}장 구성
+              총 {bundle.slides.length}p
             </p>
           </div>
 
           <div className="flex items-center justify-between border-t border-white/15 pt-4 text-[13px] text-[#A3A3A3]">
             <span>{slide.footnote ?? `PTKOREA Division 4 · ${bundle.project.brand_name}`}</span>
-            <span className="font-mono tracking-wider">16:9 WIDESCREEN EDITION</span>
+            <span className="font-mono tracking-wider">16:9 WIDESCREEN</span>
           </div>
         </div>
       </SlideStage>
@@ -470,10 +432,6 @@ export function SlideCanvas({
       <SlideStage>
         <div className="relative flex h-[720px] w-[1280px] flex-col justify-between overflow-hidden border border-[#E5E5E5] bg-white px-14 py-11 text-[#111111]">
           <div className="absolute inset-x-0 top-0 h-[3px] bg-[#E9501F]" />
-
-          <div className="flex items-center justify-end">
-            <StatusBadge tone={statusBadge.tone}>{statusBadge.label}</StatusBadge>
-          </div>
 
           <div className="my-auto grid grid-cols-[340px_1fr] items-start gap-12">
             {/* Left Minimal Anchor */}
@@ -566,14 +524,17 @@ export function SlideCanvas({
 
           <div className="flex shrink-0 items-center justify-between gap-3">
             <div className="flex items-center gap-2.5 text-[12px] font-semibold">
-              <span className="rounded-[6px] bg-[#E9501F] px-2.5 py-1 font-mono text-white">
-                {String(slide.slide_order).padStart(2, "0")} · SECTION DIVIDER
+              <span className="font-mono text-[#E9501F]">
+                {String(slide.slide_order).padStart(2, "0")}
               </span>
+              <span className="text-[#404040]">|</span>
               <span className="text-[#D4D4D4]">
                 {bundle.project.brand_name} · {bundle.project.product_name}
               </span>
             </div>
-            <StatusBadge tone={statusBadge.tone}>{statusBadge.label}</StatusBadge>
+            <span className="font-mono text-[12px] text-[#737373] tabular-nums">
+              {String(slide.slide_order).padStart(2, "0")} / {String(bundle.slides.length).padStart(2, "0")}
+            </span>
           </div>
 
           <div className="my-4 space-y-4 border-l-4 border-[#E9501F] pl-7">
@@ -639,18 +600,19 @@ export function SlideCanvas({
   const hasChart = chartAssets.length > 0;
   const hasSns = snsAssets.length > 0;
   const isAsIsToBe = Boolean(slide.as_is_to_be);
+  const isAppendix = slide.slide_type === "APPENDIX_SOURCES";
   const isTableOnlyWithBullets =
     hasTable && !hasChart && !hasSns && !isAsIsToBe && slide.bullets.length > 0;
-  // 표 단독+인사이트는 2단 가로(표+인사이트)로 배치해 빈 하단 여백 해소, 차트/SNS 장표는 하단 3열 스트립 유지
+  // 차트 장표만 하단 인사이트 스트립 사용 (SNS TOP 5는 상단 인사이트 + 하단 근거 스트립 구조)
   const showBottomInsightStrip =
-    slide.bullets.length > 0 && (hasChart || hasSns) && !isAsIsToBe && !isTableOnlyWithBullets;
+    slide.bullets.length > 0 && hasChart && !hasSns && !isAsIsToBe && !isTableOnlyWithBullets;
 
   const renderTable = (tbl: NonNullable<SlideDraft["table"]>) => {
     const compactRows = tbl.rows.length <= 4;
     return (
-      <div className="max-h-full overflow-auto rounded-[8px] border border-[#E5E5E5] bg-white">
+      <div className="max-h-full overflow-auto border-t-2 border-b border-[#111111] border-b-[#EAEAEA] bg-white">
         <table className={`w-full text-left ${compactRows ? "text-[13px]" : "text-[12.5px]"}`}>
-          <thead className="sticky top-0 z-10 border-b border-[#E5E5E5] bg-[#F5F5F5] text-[#111111]">
+          <thead className="sticky top-0 z-10 border-b border-[#D4D4D4] bg-[#F5F5F5] text-[#111111]">
             <tr>
               {tbl.headers.map((header, idx) => (
                 <th
@@ -662,41 +624,42 @@ export function SlideCanvas({
               ))}
             </tr>
           </thead>
-          <tbody className="divide-y divide-[#E5E5E5]">
+          <tbody className="divide-y divide-[#EAEAEA]">
             {tbl.rows.map((row, rIdx) => (
               <tr key={rIdx} className={rIdx % 2 === 1 ? "bg-[#FAFAFA]" : "bg-white"}>
                 {row.map((cell, cIdx) => {
                   const trimmed = String(cell ?? "").trim();
                   const headerName = tbl.headers[cIdx] ?? "";
-                  const isChannelCol =
-                    headerName.includes("채널") || headerName.includes("플랫폼");
                   const isPagePillCol = isIndex && headerName.includes("페이지");
 
                   return (
                     <td
                       key={cIdx}
-                      className={`px-3.5 ${compactRows ? "py-3 leading-relaxed" : "py-2 leading-snug"} ${
-                        cIdx === 0 ? "font-semibold text-[#111111]" : "text-[#4A4A4A]"
+                      className={`break-keep px-3.5 ${compactRows ? "py-3 leading-relaxed" : "py-2 leading-snug"} ${
+                        cIdx === 0
+                          ? `${trimmed.length <= 16 ? "whitespace-nowrap " : ""}font-semibold text-[#111111]`
+                          : "text-[#4A4A4A]"
                       }`}
                     >
                       {isHttpUrl(trimmed) ? (
-                        <a
-                          href={trimmed}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="inline-flex items-center gap-1 whitespace-nowrap font-semibold text-[#E9501F] underline decoration-[#E9501F]/40 underline-offset-2 hover:text-[#111111]"
-                        >
-                          <ExternalLink className="h-3.5 w-3.5 shrink-0" />
-                          <span>{formatUrlHost(trimmed)}</span>
-                        </a>
+                        isAppendix ? (
+                          <a
+                            href={trimmed}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="inline-flex items-center whitespace-nowrap font-semibold text-[#E9501F] underline decoration-[#E9501F]/40 underline-offset-2 hover:text-[#111111]"
+                          >
+                            {formatUrlHost(trimmed)} ↗
+                          </a>
+                        ) : (
+                          <span className="whitespace-nowrap text-[#4A4A4A]">
+                            {formatUrlHost(trimmed)}
+                          </span>
+                        )
                       ) : isPagePillCol ? (
-                        <span className="inline-flex whitespace-nowrap rounded-[6px] bg-[#FFF3EE] px-2 py-0.5 font-mono text-[12px] font-bold text-[#E9501F]">
+                        <span className="whitespace-nowrap font-mono text-[12px] font-bold text-[#E9501F]">
                           {trimmed}
                         </span>
-                      ) : isChannelCol && isRecognizedChannelLabel(trimmed) ? (
-                        <div className="whitespace-nowrap">
-                          <ChannelBadge channel={trimmed} labelOverride={trimmed} compact />
-                        </div>
                       ) : (
                         trimmed
                       )}
@@ -718,54 +681,30 @@ export function SlideCanvas({
   ) => (
     <div
       key={idx}
-      className={`flex flex-col justify-between rounded-[8px] border border-[#E5E5E5] bg-[#FAFAFA] ${
-        compactMode ? "px-2.5 py-2" : "px-3.5 py-2.5"
+      className={`flex flex-col justify-start border-b border-[#EAEAEA] last:border-b-0 ${
+        compactMode ? "py-1" : "py-2.5"
       }`}
     >
-      <div className="flex items-start gap-2">
-        <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[#E9501F]" />
-        <p
-          className={`break-keep font-medium text-[#111111] ${
-            compactMode ? "text-[12px] leading-[1.38]" : "text-[12.5px] leading-[1.48]"
-          }`}
-        >
-          {bullet.claim}
-        </p>
-      </div>
-      {(bullet.source_name || bullet.source_url) && (
-        <div className="mt-1.5 flex flex-wrap items-center gap-1.5 pl-3.5 text-[12px]">
-          {bullet.fact_id ? (
-            <button
-              type="button"
-              onClick={() => onSelectFact?.(bullet.fact_id!)}
-              className="inline-flex max-w-[170px] items-center gap-1 rounded-[5px] border border-[#E5E5E5] bg-white px-1.5 py-0.5 font-semibold text-[#111111] hover:border-[#111111] cursor-pointer"
-            >
-              <ChannelGlyph channelKey={normalizeChannelKey(bullet.source_name)} size={13} />
-              <Link2 className="h-3 w-3 shrink-0 text-[#737373]" />
-              <span className="truncate">{bullet.source_name ?? bullet.fact_id}</span>
-            </button>
-          ) : (
-            bullet.source_name && (
-              <ChannelBadge
-                channel={bullet.source_name}
-                labelOverride={bullet.source_name}
-                compact
-              />
-            )
-          )}
-          {bullet.source_url && isHttpUrl(bullet.source_url) && (
-            <a
-              href={bullet.source_url}
-              target="_blank"
-              rel="noreferrer"
-              className="inline-flex items-center gap-1 rounded-[5px] border border-[#F9C8B8] bg-[#FFF8F5] px-1.5 py-0.5 font-semibold text-[#E9501F] hover:bg-[#FFF0EA]"
-            >
-              <ExternalLink className="h-3 w-3 shrink-0" />
-              <span className="truncate">{formatUrlHost(bullet.source_url)}</span>
-            </a>
-          )}
+      <div className="flex items-start gap-2.5">
+        <span className="mt-0.5 shrink-0 font-mono text-[12px] font-extrabold text-[#E9501F] tabular-nums">
+          {String(idx + 1).padStart(2, "0")}
+        </span>
+        <div className="min-w-0 space-y-0.5">
+          <p
+            className={`break-keep font-semibold text-[#111111] ${
+              compactMode ? "text-[12px] leading-[1.42]" : "text-[13px] leading-[1.48]"
+            }`}
+          >
+            {bullet.claim}
+          </p>
+          {bullet.evidence_quote &&
+            !bullet.claim.includes(bullet.evidence_quote) && (
+              <p className="break-keep text-[12px] leading-snug text-[#737373]">
+                {bullet.evidence_quote}
+              </p>
+            )}
         </div>
-      )}
+      </div>
     </div>
   );
 
@@ -775,66 +714,60 @@ export function SlideCanvas({
       <div className="relative flex h-[720px] w-[1280px] flex-col justify-between overflow-hidden border border-[#E5E5E5] bg-white px-7 py-5">
         <div className="absolute inset-x-0 top-0 h-[3px] bg-[#E9501F]" />
 
-        {/* Top Slide Header */}
-        <div className="shrink-0 space-y-2">
-          <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2 text-[12px] font-semibold text-[#4A4A4A]">
-              <span className="font-mono text-[12px] text-[#8C8C8C]">
-                {String(slide.slide_order).padStart(2, "0")}
+        {/* Top Slide Header — 3-Second Rule Visual Hierarchy (Breadcrumb small -> Action Title HERO) */}
+        <div className="shrink-0 space-y-1.5 border-b border-[#EAEAEA] pb-2.5">
+          <div className="flex items-center justify-between gap-2 text-[12px]">
+            <div className="flex min-w-0 items-center gap-2">
+              <span className="shrink-0 font-bold text-[#E9501F]">
+                {isIndex ? "00. INDEX" : SECTION_LABELS[slide.section_code]}
               </span>
-              <span className="rounded-[5px] bg-[#111111] px-2 py-0.5 text-[12px] font-bold text-white">
-                {isIndex ? "00. INDEX 목차" : SECTION_LABELS[slide.section_code]}
-              </span>
-              <span className="text-[#D4D4D4]">|</span>
-              <span className="text-[#4A4A4A]">
-                {bundle.project.brand_name} · {bundle.project.product_name}
+              <span className="text-[#D4D4D4]">·</span>
+              <span className="truncate font-medium text-[#737373]">
+                {slide.title}
               </span>
             </div>
-            <div className="flex items-center gap-1.5">
-              {slide.latest_comment_status === "APPLIED" && (
-                <StatusBadge tone="indigo">AI 반영</StatusBadge>
-              )}
-              <StatusBadge tone={statusBadge.tone}>{statusBadge.label}</StatusBadge>
-            </div>
+            <span className="shrink-0 font-mono font-bold text-[#8C8C8C] tabular-nums">
+              {String(slide.slide_order).padStart(2, "0")} / {String(bundle.slides.length).padStart(2, "0")}
+            </span>
           </div>
 
-          <h2 className="truncate text-[21px] font-bold tracking-tight text-[#111111]">
-            {slide.title}
-          </h2>
-
-          <div
-            className={`rounded-r-[8px] border-l-[3px] px-3.5 py-2 ${
-              isIndex ? "border-[#E9501F] bg-[#FFF8F5]" : "border-[#111111] bg-[#FAFAFA]"
+          <h2
+            className={`break-keep font-extrabold tracking-tight text-[#111111] ${
+              slide.headcopy.length <= 52
+                ? "text-[21px] leading-[1.28]"
+                : "text-[18.5px] leading-[1.32]"
             }`}
           >
-            <p className="line-clamp-2 text-[13.5px] font-semibold leading-snug text-[#111111]">
-              {slide.headcopy}
-            </p>
-          </div>
+            {slide.headcopy}
+          </h2>
         </div>
 
-        {/* Optional KPI Strip */}
-        {slide.kpi_cards.length > 0 && (
+        {/* Optional Minimalist KPI Strip */}
+        {slide.kpi_cards.length > 0 && !hasSns && (
           <div
-            className={`mt-2.5 grid shrink-0 gap-2.5 ${
-              slide.kpi_cards.length === 2
-                ? "grid-cols-2"
-                : slide.kpi_cards.length === 3
-                  ? "grid-cols-3"
-                  : "grid-cols-4"
+            className={`mt-2.5 grid shrink-0 gap-5 ${
+              slide.kpi_cards.length === 1
+                ? "grid-cols-1"
+                : slide.kpi_cards.length === 2
+                  ? "grid-cols-2"
+                  : slide.kpi_cards.length === 3
+                    ? "grid-cols-3"
+                    : "grid-cols-4"
             }`}
           >
             {slide.kpi_cards.slice(0, 4).map((kpi, idx) => (
               <div
                 key={`${kpi.label}-${idx}`}
-                className="rounded-[8px] border border-[#E5E5E5] bg-[#FAFAFA] px-3.5 py-2"
+                className={`border-t-2 pt-2 ${
+                  idx === 0 ? "border-[#E9501F]" : "border-[#111111]"
+                }`}
               >
-                <p className="truncate text-[12px] font-semibold text-[#4A4A4A]">
+                <p className="truncate text-[12px] font-semibold text-[#737373]">
                   {kpi.label}
                 </p>
                 <div className="mt-0.5 flex items-baseline gap-2">
                   <span
-                    className={`whitespace-nowrap text-[19px] font-bold tracking-tight tabular-nums ${
+                    className={`whitespace-nowrap text-[20px] font-extrabold tracking-tight tabular-nums ${
                       idx === 0 ? "text-[#E9501F]" : "text-[#111111]"
                     }`}
                   >
@@ -851,7 +784,7 @@ export function SlideCanvas({
                   )}
                 </div>
                 {kpi.basis && (
-                  <p className="truncate text-[12px] text-[#737373]">{kpi.basis}</p>
+                  <p className="truncate text-[12px] text-[#8C8C8C]">{kpi.basis}</p>
                 )}
               </div>
             ))}
@@ -861,27 +794,33 @@ export function SlideCanvas({
         {/* Middle Main Body Band (Strict Horizontal Fit) */}
         <div className="my-2.5 min-h-0 flex-1 overflow-hidden">
           {hasSns ? (
-            <div className="flex h-full flex-col rounded-[8px] border border-[#E5E5E5] bg-white p-3">
-              <div className="mb-2 flex shrink-0 items-center justify-between gap-2">
-                <span className="inline-flex items-center gap-2 text-[13px] font-bold text-[#111111]">
-                  <ChannelGlyph
-                    channelKey={normalizeChannelKey(
-                      slide.slide_type.includes("YOUTUBE")
-                        ? "youtube"
-                        : slide.slide_type.includes("INSTAGRAM")
-                          ? "instagram"
-                          : snsPostsForSlide[0]?.platform ?? "official"
-                    )}
-                    size={16}
-                  />
-                  기간 내 공식 채널 TOP {Math.min(5, Math.max(snsAssets.length, snsPostsForSlide.length))} 인기 게시물
-                </span>
-                <span className="text-[12px] text-[#737373]">
-                  썸네일 · 반응 지표 실증 카드 (TOP 1 강조)
-                </span>
-              </div>
+            <div className="flex h-full flex-col justify-between gap-3">
+              {/* Top Hero Insights for SNS TOP 5 (Why viral + common pattern) */}
+              {slide.bullets.length > 0 && (
+                <div className="grid shrink-0 grid-cols-3 gap-5 border-b border-[#EAEAEA] pb-3">
+                  {slide.bullets.slice(0, 3).map((b, i) => (
+                    <div
+                      key={i}
+                      className={`border-t-2 pt-2 ${
+                        i === 0 ? "border-[#E9501F]" : "border-[#111111]"
+                      }`}
+                    >
+                      <div className="flex items-start gap-2">
+                        <span className="shrink-0 font-mono text-[12px] font-extrabold text-[#E9501F] tabular-nums">
+                          {String(i + 1).padStart(2, "0")}
+                        </span>
+                        <p className="break-keep text-[12.5px] font-bold leading-snug text-[#111111]">
+                          {b.claim}
+                        </p>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              {/* Bottom Clean 5-Column Visual Proof Strip (No boxes, no icons, no inline links) */}
               <div
-                className={`grid min-h-0 flex-1 gap-2.5 ${
+                className={`grid min-h-0 flex-1 gap-4 ${
                   snsAssets.length >= 4
                     ? "grid-cols-5"
                     : snsAssets.length === 3
@@ -894,38 +833,28 @@ export function SlideCanvas({
                   const thumbUrl = asset.local_path
                     ? resolveMediaUrl(bundle.project.id, asset.local_path)
                     : matchedPost?.media_url;
-                  const postUrl =
-                    typeof asset.metadata?.post_url === "string"
-                      ? asset.metadata.post_url
-                      : matchedPost?.post_url;
-                  const chKey = normalizeChannelKey(
-                    String(asset.metadata?.platform ?? matchedPost?.platform ?? asset.title)
-                  );
                   return (
                     <div
                       key={`${asset.title}-${idx}`}
-                      className={`flex min-h-0 flex-col overflow-hidden rounded-[8px] border bg-[#FAFAFA] ${
-                        idx === 0
-                          ? "border-[#E9501F] ring-1 ring-[#E9501F]/20"
-                          : "border-[#E5E5E5]"
+                      className={`flex min-h-0 flex-col border-t-2 pt-2 ${
+                        idx === 0 ? "border-[#E9501F]" : "border-[#D4D4D4]"
                       }`}
                     >
-                      <div
-                        className={`flex shrink-0 items-center justify-between px-2.5 py-1.5 text-[12px] font-bold text-white ${
-                          idx === 0 ? "bg-[#E9501F]" : "bg-[#111111]"
-                        }`}
-                      >
-                        <span className="inline-flex min-w-0 items-center gap-1.5">
-                          <ChannelGlyph channelKey={chKey} size={14} />
-                          <span className="truncate">{asset.title}</span>
+                      <div className="mb-1.5 flex shrink-0 items-center justify-between gap-1 text-[12px] font-bold">
+                        <span
+                          className={`truncate ${
+                            idx === 0 ? "text-[#E9501F]" : "text-[#111111]"
+                          }`}
+                        >
+                          {asset.title}
                         </span>
                         {Boolean(asset.metadata?.is_collab) && (
-                          <span className="ml-1 shrink-0 rounded bg-white/20 px-1.5 py-0.5 text-[12px] leading-none">
+                          <span className="shrink-0 text-[11px] font-semibold text-[#737373]">
                             협업
                           </span>
                         )}
                       </div>
-                      <div className="h-[144px] shrink-0 overflow-hidden border-b border-[#E5E5E5] bg-white">
+                      <div className="h-[156px] shrink-0 overflow-hidden bg-[#F7F7F7]">
                         {thumbUrl ? (
                           <img
                             src={thumbUrl}
@@ -937,31 +866,18 @@ export function SlideCanvas({
                           />
                         ) : (
                           <div className="flex h-full items-center justify-center text-[12px] text-[#8C8C8C]">
-                            썸네일 없음
+                            썸네일 미제공
                           </div>
                         )}
                       </div>
-                      <div className="flex min-h-0 flex-1 flex-col justify-between p-2.5">
-                        <div className="space-y-1 overflow-hidden">
-                          <p className="line-clamp-2 text-[12px] font-semibold leading-tight text-[#111111]">
-                            {asset.caption}
+                      <div className="mt-2 min-h-0 flex-1 space-y-1 overflow-hidden">
+                        <p className="text-[12px] font-bold leading-tight text-[#111111] tabular-nums">
+                          {asset.caption}
+                        </p>
+                        {asset.annotation_text && (
+                          <p className="break-keep text-[12px] leading-snug text-[#4A4A4A]">
+                            {asset.annotation_text}
                           </p>
-                          {asset.annotation_text && (
-                            <p className="line-clamp-3 break-keep text-[12px] leading-snug text-[#4A4A4A]">
-                              {asset.annotation_text}
-                            </p>
-                          )}
-                        </div>
-                        {postUrl && (
-                          <a
-                            href={postUrl}
-                            target="_blank"
-                            rel="noreferrer"
-                            className="mt-1 inline-flex shrink-0 items-center gap-1 text-[12px] font-semibold text-[#E9501F] hover:underline"
-                          >
-                            <ExternalLink className="h-3 w-3" />
-                            원문 보기
-                          </a>
                         )}
                       </div>
                     </div>
@@ -970,81 +886,76 @@ export function SlideCanvas({
               </div>
             </div>
           ) : isAsIsToBe && slide.as_is_to_be ? (
-            <div className="grid h-full grid-cols-3 gap-3.5">
-              <div className="flex flex-col rounded-[8px] border border-[#E5E5E5] bg-[#FAFAFA] p-4">
-                <div className="flex shrink-0 items-center justify-between border-b border-[#E5E5E5] pb-2">
-                  <span className="text-[13px] font-bold text-[#4A4A4A]">AS-IS 현황</span>
-                  <ArrowRight className="h-4 w-4 text-[#8C8C8C]" />
-                </div>
-                <ul className="mt-3 space-y-2.5 overflow-auto">
+            <div className="grid h-full grid-cols-3 divide-x divide-[#EAEAEA]">
+              <div className="flex flex-col border-t-[3px] border-t-[#737373] pr-5 pt-3">
+                <span className="shrink-0 text-[13px] font-bold text-[#4A4A4A]">
+                  AS-IS (현재 진단)
+                </span>
+                <ul className="mt-3 space-y-3 overflow-auto">
                   {slide.as_is_to_be.as_is_points.map((pt, idx) => (
-                    <li key={idx} className="text-[13px] leading-relaxed text-[#111111]">
-                      • {pt}
+                    <li key={idx} className="break-keep text-[13px] leading-relaxed text-[#111111]">
+                      {idx + 1}. {pt}
                     </li>
                   ))}
                 </ul>
               </div>
 
-              <div className="flex flex-col rounded-[8px] border border-[#F5D8A8] bg-[#FFFBEB] p-4">
-                <div className="flex shrink-0 items-center justify-between border-b border-[#F5D8A8] pb-2">
-                  <span className="text-[13px] font-bold text-[#C26B00]">KEY ISSUE (핵심 과제)</span>
-                  <ArrowRight className="h-4 w-4 text-[#C26B00]" />
-                </div>
-                <ul className="mt-3 space-y-2.5 overflow-auto">
+              <div className="flex flex-col border-t-[3px] border-t-[#E9501F] px-5 pt-3">
+                <span className="shrink-0 text-[13px] font-bold text-[#E9501F]">
+                  KEY ISSUE (핵심 과제)
+                </span>
+                <ul className="mt-3 space-y-3 overflow-auto">
                   {slide.as_is_to_be.key_issues.map((pt, idx) => (
-                    <li key={idx} className="text-[13px] font-medium leading-relaxed text-[#111111]">
-                      • {pt}
+                    <li key={idx} className="break-keep text-[13px] font-medium leading-relaxed text-[#111111]">
+                      {idx + 1}. {pt}
                     </li>
                   ))}
                 </ul>
               </div>
 
-              <div className="flex flex-col rounded-[8px] border border-[#111111] bg-white p-4">
-                <div className="flex shrink-0 items-center justify-between border-b border-[#E5E5E5] pb-2">
-                  <span className="text-[13px] font-bold text-[#111111]">TO-BE (전략 방향)</span>
-                </div>
-                <ul className="mt-3 space-y-2.5 overflow-auto">
+              <div className="flex flex-col border-t-[3px] border-t-[#111111] pl-5 pt-3">
+                <span className="shrink-0 text-[13px] font-bold text-[#111111]">
+                  TO-BE (전략 방향)
+                </span>
+                <ul className="mt-3 space-y-3 overflow-auto">
                   {slide.as_is_to_be.to_be_directions.map((pt, idx) => (
-                    <li key={idx} className="text-[13px] font-semibold leading-relaxed text-[#111111]">
-                      • {pt}
+                    <li key={idx} className="break-keep text-[13px] font-semibold leading-relaxed text-[#111111]">
+                      {idx + 1}. {pt}
                     </li>
                   ))}
                 </ul>
               </div>
             </div>
           ) : hasChart && hasTable && slide.table ? (
-            <div className="grid h-full grid-cols-12 gap-3">
+            <div className="grid h-full grid-cols-12 gap-4">
               <div className="col-span-6 min-h-0">
                 {renderChartAsset(chartAssets[0], bundle)}
               </div>
               <div className="col-span-6 min-h-0">{renderTable(slide.table)}</div>
             </div>
           ) : hasChart ? (
-            <div className="grid h-full grid-cols-12 gap-3">
+            <div className="grid h-full grid-cols-12 gap-4">
               <div className={slide.bullets.length > 0 ? "col-span-7 min-h-0" : "col-span-12 min-h-0"}>
                 {renderChartAsset(chartAssets[0], bundle)}
               </div>
               {slide.bullets.length > 0 && (
-                <div className="col-span-5 flex min-h-0 flex-col justify-center gap-2 overflow-auto">
+                <div className="col-span-5 flex min-h-0 flex-col justify-center overflow-auto border-t-2 border-[#111111] pt-2">
                   {slide.bullets.slice(0, 3).map((b, i) => renderBulletCard(b, i))}
                 </div>
               )}
             </div>
           ) : isTableOnlyWithBullets && slide.table ? (
-            <div className="grid h-full grid-cols-12 gap-4">
+            <div className="grid h-full grid-cols-12 gap-5">
               <div className="col-span-7 min-h-0 flex flex-col justify-start">
                 {renderTable(slide.table)}
               </div>
-              <div className="col-span-5 flex min-h-0 flex-col gap-2.5 overflow-auto rounded-[8px] border border-[#E5E5E5] bg-white p-3.5">
-                <div className="flex shrink-0 items-center justify-between border-b border-[#EFEFEF] pb-2">
+              <div className="col-span-5 flex min-h-0 flex-col overflow-auto border-t-2 border-[#111111] pt-2.5">
+                <div className="mb-1 flex shrink-0 items-center justify-between">
                   <span className="text-[12px] font-extrabold text-[#E9501F]">
-                    핵심 인사이트 · 관찰된 특징
-                  </span>
-                  <span className="font-mono text-[11px] text-[#8C8C8C]">
-                    {slide.bullets.length}건
+                    핵심 인사이트
                   </span>
                 </div>
-                <div className="flex flex-col gap-2.5">
+                <div className="flex flex-col">
                   {slide.bullets.slice(0, 4).map((b, i) => renderBulletCard(b, i))}
                 </div>
               </div>
@@ -1052,21 +963,20 @@ export function SlideCanvas({
           ) : hasTable && slide.table ? (
             <div className="h-full min-h-0">{renderTable(slide.table)}</div>
           ) : (
-            <div className="grid h-full grid-cols-1 gap-2.5 overflow-auto">
+            <div className="flex h-full flex-col justify-start overflow-auto border-t-2 border-[#111111] pt-2">
               {slide.bullets.map((b, i) => renderBulletCard(b, i))}
             </div>
           )}
         </div>
 
-        {/* Bottom 3-Column '관찰된 특징' Strip (matches PPTX 1:1) */}
+        {/* Bottom Borderless 3-Column '핵심 인사이트' Strip */}
         {showBottomInsightStrip && (
-          <div className="mb-1.5 shrink-0 rounded-[8px] border border-[#E5E5E5] bg-[#F5F5F5] px-3 py-2">
-            <div className="flex items-stretch gap-3">
-              <div className="flex w-16 shrink-0 flex-col justify-center border-r border-[#D4D4D4] pr-2 text-[12px] font-extrabold leading-tight text-[#E9501F]">
-                <span>관찰된</span>
-                <span>특징</span>
+          <div className="mb-1.5 shrink-0 border-t border-[#EAEAEA] pt-2">
+            <div className="flex items-start gap-4">
+              <div className="w-16 shrink-0 pt-0.5 text-[12px] font-extrabold leading-tight text-[#E9501F]">
+                핵심<br />인사이트
               </div>
-              <div className="grid min-w-0 flex-1 grid-cols-3 gap-2.5">
+              <div className="grid min-w-0 flex-1 grid-cols-3 gap-4">
                 {slide.bullets.slice(0, 3).map((b, i) => renderBulletCard(b, i, true))}
               </div>
             </div>
