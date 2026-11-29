@@ -315,47 +315,68 @@ export function VocSentimentChart({
   positive = 60,
   negative = 22,
   neutral = 18,
+  brands,
   compact = false,
   fillHeight = false,
 }: {
   positive?: number;
   negative?: number;
   neutral?: number;
+  brands?: Array<{
+    brand: string;
+    positive: number;
+    neutral: number;
+    negative: number;
+    is_own?: boolean;
+  }>;
   compact?: boolean;
   fillHeight?: boolean;
 }) {
-  const total = Math.max(1, positive + negative + neutral);
-  const posPct = Math.round((positive / total) * 1000) / 10;
-  const negPct = Math.round((negative / total) * 1000) / 10;
-  const neuPct = Math.round((neutral / total) * 1000) / 10;
-  const data = [
-    { label: "긍정", pct: posPct, count: positive, color: "#1F8A5B" },
-    { label: "부정 · 아쉬움", pct: negPct, count: negative, color: "#DC2626" },
-    { label: "중립 · 비교", pct: neuPct, count: neutral, color: "#8C8C8C" },
-  ];
+  const sourceRows =
+    brands && brands.length > 0
+      ? brands.filter((b) => b.positive + b.neutral + b.negative > 0)
+      : [{ brand: "전체 표본", positive, neutral, negative, is_own: true }];
+
+  const rows = (sourceRows.length > 0 ? sourceRows : [{ brand: "전체 표본", positive: 1, neutral: 0, negative: 0 }]).map((b) => {
+    const tot = Math.max(1, b.positive + b.neutral + b.negative);
+    const posPct = Math.round((b.positive / tot) * 1000) / 10;
+    const negPct = Math.round((b.negative / tot) * 1000) / 10;
+    const neuPct = Math.max(0, Math.round((100 - posPct - negPct) * 10) / 10);
+    return {
+      brand: b.brand,
+      posPct,
+      neuPct,
+      negPct,
+    };
+  });
+
+  const renderPctLabel = (val: unknown) => {
+    const n = Number(val ?? 0);
+    return n >= 10 ? `${n.toFixed(0)}%` : "";
+  };
 
   return (
-    <div className={fillHeight ? "h-full min-h-[240px] w-full" : compact ? "h-40 w-full" : "h-52 w-full"}>
+    <div className={fillHeight ? "h-full min-h-[220px] w-full" : compact ? "h-40 w-full" : "h-52 w-full"}>
       <ResponsiveContainer width="100%" height="100%">
         <BarChart
-          data={data}
+          data={rows}
           layout="vertical"
-          margin={{ top: 8, right: 26, left: 6, bottom: 4 }}
+          margin={{ top: 6, right: 20, left: 6, bottom: 4 }}
         >
           <CartesianGrid strokeDasharray="3 3" stroke="#E5E5E5" horizontal={false} />
           <XAxis
             type="number"
             domain={[0, 100]}
             unit="%"
-            tick={{ fontSize: fillHeight ? 12 : 10, fill: "#4A4A4A" }}
+            tick={{ fontSize: fillHeight ? 11.5 : 10, fill: "#4A4A4A" }}
             axisLine={{ stroke: "#E5E5E5" }}
             tickLine={false}
           />
           <YAxis
             type="category"
-            dataKey="label"
-            width={fillHeight ? 102 : 88}
-            tick={{ fontSize: fillHeight ? 13 : 11, fill: "#111111", fontWeight: 600 }}
+            dataKey="brand"
+            width={fillHeight ? 96 : 82}
+            tick={{ fontSize: fillHeight ? 12.5 : 11, fill: "#111111", fontWeight: 700 }}
             axisLine={false}
             tickLine={false}
           />
@@ -366,12 +387,23 @@ export function VocSentimentChart({
               borderRadius: "8px",
               fontSize: "12px",
             }}
-            formatter={(value) => [`${Number(value ?? 0)}%`, "비중"]}
+            formatter={(value, name) => [`${Number(value ?? 0).toFixed(1)}%`, String(name ?? "")]}
           />
-          <Bar dataKey="pct" radius={[0, 6, 6, 0]} barSize={fillHeight ? 30 : 20}>
-            {data.map((entry) => (
-              <Cell key={entry.label} fill={entry.color} />
-            ))}
+          <Legend
+            verticalAlign="top"
+            align="left"
+            wrapperStyle={{ fontSize: fillHeight ? "12px" : "11px", paddingBottom: "10px", top: 0 }}
+            iconType="square"
+            iconSize={9}
+          />
+          <Bar dataKey="posPct" name="긍정" stackId="sent" fill="#1F8A5B" barSize={rows.length > 1 ? 26 : 34}>
+            <LabelList dataKey="posPct" position="center" formatter={renderPctLabel} style={{ fill: "#FFFFFF", fontSize: "11px", fontWeight: 700 }} />
+          </Bar>
+          <Bar dataKey="neuPct" name="중립" stackId="sent" fill="#9CA3AF" barSize={rows.length > 1 ? 26 : 34}>
+            <LabelList dataKey="neuPct" position="center" formatter={renderPctLabel} style={{ fill: "#FFFFFF", fontSize: "11px", fontWeight: 700 }} />
+          </Bar>
+          <Bar dataKey="negPct" name="부정·우려" stackId="sent" fill="#DC2626" barSize={rows.length > 1 ? 26 : 34} radius={[0, 4, 4, 0]}>
+            <LabelList dataKey="negPct" position="center" formatter={renderPctLabel} style={{ fill: "#FFFFFF", fontSize: "11px", fontWeight: 700 }} />
           </Bar>
         </BarChart>
       </ResponsiveContainer>
@@ -773,6 +805,121 @@ export function PositioningMap2x2Chart({
           </Scatter>
         </ScatterChart>
       </ResponsiveContainer>
+    </div>
+  );
+}
+
+export function DecouplingDualChart({
+  decoupling,
+  fillHeight = false,
+}: {
+  decoupling: {
+    macro_label: string;
+    macro_growth_pct: number;
+    own_label: string;
+    own_growth_pct: number;
+    gap_pct: number;
+    macro_points: Array<{ period: string; ratio: number }>;
+    own_points: Array<{ period: string; ratio: number }>;
+    headline_hint?: string;
+  };
+  fillHeight?: boolean;
+}) {
+  const macroPos = decoupling.macro_growth_pct >= 0;
+  const ownNeg = decoupling.own_growth_pct < 0;
+  const macroColor = macroPos ? "#1F8A5B" : "#475569";
+  const ownColor = ownNeg ? "#DC2626" : "#E9501F";
+
+  const panels = [
+    {
+      title: decoupling.macro_label,
+      growth: decoupling.macro_growth_pct,
+      points: decoupling.macro_points,
+      color: macroColor,
+      badgeBg: macroPos ? "bg-[#F2FBF6] text-[#1F8A5B] border-[#1F8A5B]/30" : "bg-[#F7F7F8] text-[#475569] border-[#D4D4D4]",
+    },
+    {
+      title: decoupling.own_label,
+      growth: decoupling.own_growth_pct,
+      points: decoupling.own_points,
+      color: ownColor,
+      badgeBg: ownNeg ? "bg-[#FDF3F3] text-[#DC2626] border-[#DC2626]/30" : "bg-[#FFF4EE] text-[#E9501F] border-[#E9501F]/30",
+    },
+  ];
+
+  return (
+    <div className={`flex flex-col justify-between gap-2 ${fillHeight ? "h-full min-h-[240px]" : "h-[260px]"}`}>
+      <div className="flex shrink-0 items-center justify-between rounded-md border border-[#EAEAEA] bg-[#F7F7F8] px-3 py-1.5">
+        <span className="text-[12px] font-bold text-[#111111]">
+          거시 수요 vs 자사 검색 디커플링 교차 비교
+        </span>
+        <span
+          className={`rounded px-2 py-0.5 text-[11.5px] font-extrabold tabular-nums ${
+            decoupling.gap_pct < 0
+              ? "bg-[#FDF3F3] text-[#DC2626]"
+              : "bg-[#F2FBF6] text-[#1F8A5B]"
+          }`}
+        >
+          격차 {decoupling.gap_pct >= 0 ? "+" : ""}
+          {decoupling.gap_pct.toFixed(1)}%p
+        </span>
+      </div>
+
+      <div className="grid min-h-0 flex-1 grid-cols-2 gap-3">
+        {panels.map((p, idx) => (
+          <div
+            key={idx}
+            className="flex min-h-0 flex-col rounded-lg border border-[#EAEAEA] bg-white p-2.5"
+          >
+            <div className="mb-1 flex shrink-0 items-center justify-between gap-2">
+              <span className="truncate text-[12.5px] font-extrabold text-[#111111]">
+                {p.title}
+              </span>
+              <span className={`shrink-0 rounded border px-1.5 py-0.5 text-[11px] font-extrabold tabular-nums ${p.badgeBg}`}>
+                {p.growth >= 0 ? "+" : ""}
+                {p.growth.toFixed(1)}%
+              </span>
+            </div>
+            <div className="min-h-0 flex-1">
+              <ResponsiveContainer width="100%" height="100%">
+                <LineChart data={p.points} margin={{ top: 6, right: 8, left: -18, bottom: 0 }}>
+                  <CartesianGrid strokeDasharray="3 3" stroke="#EAEAEA" />
+                  <XAxis
+                    dataKey="period"
+                    tickFormatter={(v) => String(v).slice(5)}
+                    tick={{ fontSize: 10, fill: "#737373" }}
+                    axisLine={{ stroke: "#E5E5E5" }}
+                    tickLine={false}
+                    minTickGap={18}
+                  />
+                  <YAxis
+                    domain={[0, "auto"]}
+                    tick={{ fontSize: 10, fill: "#737373" }}
+                    axisLine={false}
+                    tickLine={false}
+                  />
+                  <Tooltip
+                    contentStyle={{
+                      backgroundColor: "#FFFFFF",
+                      borderColor: "#D4D4D4",
+                      borderRadius: "6px",
+                      fontSize: "11.5px",
+                    }}
+                    formatter={(val) => [`${Number(val ?? 0).toFixed(1)}`, "상대지수"]}
+                  />
+                  <Line
+                    type="monotone"
+                    dataKey="ratio"
+                    stroke={p.color}
+                    strokeWidth={2.5}
+                    dot={false}
+                  />
+                </LineChart>
+              </ResponsiveContainer>
+            </div>
+          </div>
+        ))}
+      </div>
     </div>
   );
 }
