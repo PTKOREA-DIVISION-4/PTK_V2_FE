@@ -757,12 +757,34 @@ export function SlideCanvas({
           </div>
 
           <div className="my-auto border-l-[6px] border-[#E9501F] pl-8">
-            <h1 className="max-w-4xl text-[46px] font-extrabold leading-[1.18] tracking-tight text-white break-keep">
-              {slide.title}
-            </h1>
-            <p className="mt-5 text-[22px] font-semibold text-[#E5E5E5] break-keep">
-              {slide.headcopy}
-            </p>
+            <EditableText
+              as="h1"
+              value={slide.title}
+              slotKey="title"
+              label="표지 제목"
+              defaultFontSize={46}
+              isEditMode={isEditMode}
+              selectedSlotKey={selectedSlotKey}
+              styleOverride={styleMap.title}
+              onSelectSlot={onSelectSlot}
+              onEditingChange={setIsActivelyEditing}
+              onCommit={(val) => onPatchSlide?.({ title: val })}
+              className="max-w-4xl text-[46px] font-extrabold leading-[1.18] tracking-tight text-white break-keep"
+            />
+            <EditableText
+              as="p"
+              value={slide.headcopy}
+              slotKey="headcopy"
+              label="표지 부제목"
+              defaultFontSize={22}
+              isEditMode={isEditMode}
+              selectedSlotKey={selectedSlotKey}
+              styleOverride={styleMap.headcopy}
+              onSelectSlot={onSelectSlot}
+              onEditingChange={setIsActivelyEditing}
+              onCommit={(val) => onPatchSlide?.({ headcopy: val })}
+              className="mt-5 text-[22px] font-semibold text-[#E5E5E5] break-keep"
+            />
             <p className="mt-4 text-[15px] text-[#A3A3A3] tabular-nums">
               조사 기간: {bundle.project.period_start} ~ {bundle.project.period_end}
               <span className="mx-3 text-[#404040]">|</span>
@@ -771,7 +793,19 @@ export function SlideCanvas({
           </div>
 
           <div className="flex items-center justify-between border-t border-white/15 pt-4 text-[13px] text-[#A3A3A3]">
-            <span>{slide.footnote ?? `PTKOREA Division 4 · ${bundle.project.brand_name}`}</span>
+            <EditableText
+              value={slide.footnote ?? `PTKOREA Division 4 · ${bundle.project.brand_name}`}
+              slotKey="footnote"
+              label="하단 출처"
+              defaultFontSize={13}
+              isEditMode={isEditMode}
+              selectedSlotKey={selectedSlotKey}
+              styleOverride={styleMap.footnote}
+              onSelectSlot={onSelectSlot}
+              onEditingChange={setIsActivelyEditing}
+              singleLine
+              onCommit={(val) => onPatchSlide?.({ footnote: val })}
+            />
             <span className="font-mono tracking-wider">16:9 WIDESCREEN</span>
           </div>
         </div>
@@ -878,15 +912,15 @@ export function SlideCanvas({
     );
   }
 
-  // Dedicated Dark SECTION_DIVIDER 16:9 Canvas (1280x720)
+  // Dedicated Dark SECTION_DIVIDER 16:9 Canvas (1280x720) — Pure Cover-Style Divider
   if (isDivider) {
     return (
       <SlideStage>
-        <div className="relative flex h-[720px] w-[1280px] flex-col justify-between overflow-hidden border border-[#262626] bg-[#111111] px-10 py-8 text-white">
-          <div className="absolute inset-x-0 top-0 h-1.5 bg-[#E9501F]" />
+        <div className="relative flex h-[720px] w-[1280px] flex-col justify-between overflow-hidden border border-[#262626] bg-[#111111] px-14 py-12 text-white">
+          <div className="absolute inset-x-0 top-0 h-[6px] bg-[#E9501F]" />
 
           <div className="flex shrink-0 items-center justify-between gap-3">
-            <div className="flex items-center gap-2.5 text-[12px] font-semibold">
+            <div className="flex items-center gap-2.5 text-[12.5px] font-semibold">
               <span className="font-mono text-[#E9501F]">
                 {String(slide.slide_order).padStart(2, "0")}
               </span>
@@ -895,64 +929,60 @@ export function SlideCanvas({
                 {bundle.project.brand_name} · {bundle.project.product_name}
               </span>
             </div>
-            <span className="font-mono text-[12px] text-[#737373] tabular-nums">
+            <span className="font-mono text-[12.5px] text-[#737373] tabular-nums">
               {String(slide.slide_order).padStart(2, "0")} / {String(bundle.slides.length).padStart(2, "0")}
             </span>
           </div>
 
-          <div className="my-4 space-y-4 border-l-4 border-[#E9501F] pl-7">
-            <p className="text-[14px] font-bold tracking-widest text-[#E9501F]">
+          <div className="my-auto space-y-4 border-l-[6px] border-[#E9501F] pl-8">
+            <p className="text-[14px] font-bold tracking-[0.14em] text-[#E9501F]">
               {SECTION_LABELS[slide.section_code]}
             </p>
-            <h2 className="text-[34px] font-extrabold leading-tight tracking-tight text-white">
-              {slide.title}
-            </h2>
-            <p className="max-w-4xl text-[17px] font-medium leading-relaxed text-[#E5E5E5]">
-              {slide.headcopy}
-            </p>
+            <EditableText
+              as="h2"
+              value={slide.title}
+              slotKey="title"
+              label="파트 구분 제목"
+              defaultFontSize={42}
+              isEditMode={isEditMode}
+              selectedSlotKey={selectedSlotKey}
+              styleOverride={styleMap.title}
+              onSelectSlot={onSelectSlot}
+              onEditingChange={setIsActivelyEditing}
+              onCommit={(val) => onPatchSlide?.({ title: val })}
+              className="max-w-4xl text-[42px] font-extrabold leading-[1.2] tracking-tight text-white break-keep"
+            />
+            <EditableText
+              as="p"
+              value={slide.headcopy}
+              slotKey="headcopy"
+              label="파트 구분 설명"
+              defaultFontSize={19}
+              isEditMode={isEditMode}
+              selectedSlotKey={selectedSlotKey}
+              styleOverride={styleMap.headcopy}
+              onSelectSlot={onSelectSlot}
+              onEditingChange={setIsActivelyEditing}
+              onCommit={(val) => onPatchSlide?.({ headcopy: val })}
+              className="max-w-4xl text-[19px] font-medium leading-relaxed text-[#E5E5E5] break-keep"
+            />
           </div>
 
-          <div className="shrink-0 space-y-3.5">
-            {slide.kpi_cards.length > 0 && (
-              <div className="grid grid-cols-3 gap-4">
-                {slide.kpi_cards.slice(0, 3).map((kpi, idx) => (
-                  <div
-                    key={`${kpi.label}-${idx}`}
-                    className="rounded-[8px] border border-white/15 bg-white/5 px-5 py-3.5"
-                  >
-                    <p className="text-[12px] font-medium text-[#A3A3A3]">{kpi.label}</p>
-                    <div className="mt-1 flex items-baseline gap-2.5">
-                      <span className="whitespace-nowrap text-[24px] font-extrabold tabular-nums text-white">
-                        {kpi.value}
-                      </span>
-                      {kpi.delta && (
-                        <span className="truncate text-[12px] font-semibold text-[#F48A66]">
-                          {kpi.delta}
-                        </span>
-                      )}
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
-
-            {slide.bullets.length > 0 && (
-              <div className="grid grid-cols-3 gap-3.5">
-                {slide.bullets.slice(0, 3).map((b, idx) => (
-                  <div
-                    key={idx}
-                    className="rounded-[8px] border border-white/10 bg-[#1C1C1C] px-4 py-3 text-[13px] leading-snug text-[#E5E5E5]"
-                  >
-                    {b.claim}
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
-
-          <div className="flex shrink-0 items-center justify-between border-t border-white/15 pt-3 text-[12px] text-[#A3A3A3]">
-            <span>{slide.footnote ?? "PTKOREA Division 4 Factbook"}</span>
-            <span className="font-mono">DIVISION 4 · 16:9 WIDESCREEN</span>
+          <div className="flex shrink-0 items-center justify-between border-t border-white/15 pt-4 text-[13px] text-[#A3A3A3]">
+            <EditableText
+              value={slide.footnote ?? "PTKOREA Division 4 Factbook"}
+              slotKey="footnote"
+              label="하단 출처"
+              defaultFontSize={13}
+              isEditMode={isEditMode}
+              selectedSlotKey={selectedSlotKey}
+              styleOverride={styleMap.footnote}
+              onSelectSlot={onSelectSlot}
+              onEditingChange={setIsActivelyEditing}
+              singleLine
+              onCommit={(val) => onPatchSlide?.({ footnote: val })}
+            />
+            <span className="font-mono tracking-wider">DIVISION 4 · 16:9 WIDESCREEN</span>
           </div>
         </div>
       </SlideStage>
