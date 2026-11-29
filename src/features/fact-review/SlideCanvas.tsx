@@ -822,7 +822,10 @@ export function SlideCanvas({
   const isCompDetail = slide.slide_type === "COMPETITOR_DETAIL";
   const isBrandCompare = slide.slide_type === "CONSUMER_BRAND_COMPARE";
   const isHashtag3Way = chartAssets.some((a) => a.asset_type === "HASHTAG_3WAY_COMPARISON");
-  const screenAsset = chartAssets.find((a) => a.asset_type === "SCREEN_ANNOTATED");
+  const isProductShowcase = slide.slide_type === "OWN_NEW_PRODUCTS" && hasTable;
+  const screenAsset = !isProductShowcase
+    ? chartAssets.find((a) => a.asset_type === "SCREEN_ANNOTATED")
+    : undefined;
   const caseAsset = chartAssets.find((a) => a.asset_type === "CASE_STUDY_BOARD");
   const isTableOnlyWithBullets = false;
   const visibleKpiCards = slide.kpi_cards.filter((k) => !isEmptyKpiValue(k.value)).slice(0, 4);
@@ -1252,6 +1255,83 @@ export function SlideCanvas({
                 </ul>
               </div>
             </div>
+          ) : isProductShowcase && slide.table ? (
+            (() => {
+              const items = slide.table.rows.slice(0, 4);
+              const gridCols =
+                items.length === 3
+                  ? "grid-cols-3"
+                  : items.length >= 4
+                    ? "grid-cols-4"
+                    : items.length === 2
+                      ? "grid-cols-2"
+                      : "grid-cols-1";
+              return (
+                <div className={`grid h-full ${gridCols} items-stretch gap-5`}>
+                  {items.map((row, rIdx) => {
+                    const isPrimary = rIdx === 0;
+                    const prodName = String(row[0] ?? "-").trim();
+                    const uspText = String(row[1] ?? "-").trim();
+                    const targetText = String(row[2] ?? "-").trim();
+                    return (
+                      <div
+                        key={rIdx}
+                        className={`flex h-full min-h-0 flex-col justify-between rounded-xl border bg-white p-5 ${
+                          isPrimary ? "border-[#E9501F] shadow-2xs" : "border-[#E5E5E5]"
+                        }`}
+                      >
+                        <div className="shrink-0">
+                          <div
+                            className={`mb-3 h-1.5 w-14 rounded-full ${
+                              isPrimary ? "bg-[#E9501F]" : "bg-[#111111]"
+                            }`}
+                          />
+                          <div className="flex items-baseline justify-between gap-2">
+                            <span
+                              className={`font-mono text-[14px] font-extrabold tabular-nums ${
+                                isPrimary ? "text-[#E9501F]" : "text-[#8C8C8C]"
+                              }`}
+                            >
+                              {String(rIdx + 1).padStart(2, "0")}
+                            </span>
+                            {isPrimary && (
+                              <span className="rounded bg-[#FFF4EE] px-2 py-0.5 text-[11px] font-bold text-[#E9501F]">
+                                주력 라인업
+                              </span>
+                            )}
+                          </div>
+                          <h3 className="mt-1.5 break-keep text-[19px] font-extrabold leading-snug text-[#111111]">
+                            {prodName}
+                          </h3>
+                        </div>
+
+                        <div className="my-4 flex min-h-0 flex-1 flex-col justify-center rounded-lg border border-[#EAEAEA] bg-[#F7F7F8] p-4">
+                          <span
+                            className={`text-[12px] font-extrabold ${
+                              isPrimary ? "text-[#E9501F]" : "text-[#4A4A4A]"
+                            }`}
+                          >
+                            핵심 스펙 · USP
+                          </span>
+                          <p className="mt-1.5 break-keep text-[15px] font-semibold leading-relaxed text-[#111111]">
+                            {uspText}
+                          </p>
+                        </div>
+
+                        <div className="shrink-0 border-t border-[#EAEAEA] pt-3">
+                          <span className="text-[11.5px] font-bold text-[#737373]">
+                            타깃 · 포지션
+                          </span>
+                          <p className="mt-0.5 break-keep text-[14px] font-medium leading-snug text-[#333333]">
+                            {targetText}
+                          </p>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              );
+            })()
           ) : screenAsset ? (
             (() => {
               const meta = (screenAsset.metadata ?? {}) as {
@@ -1262,7 +1342,7 @@ export function SlideCanvas({
                 published_at?: string;
                 screen_snippet?: string;
                 metrics_badges?: string[];
-                annotations?: Array<{ num?: number; label?: string; detail?: string }>;
+                annotations?: Array<{ num?: number; zone?: string; label?: string; detail?: string }>;
               };
               const chType = String(meta.channel_type ?? "WEB").toUpperCase();
               const domain = String(meta.domain ?? "수집 원문");
@@ -1274,7 +1354,7 @@ export function SlideCanvas({
               return (
                 <div className="grid h-full grid-cols-12 items-stretch gap-5">
                   <div className="col-span-7 flex min-h-0 flex-col justify-between border-b border-[#EAEAEA] pb-2">
-                    <div className="relative flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl border border-[#D4D4D4] bg-white shadow-2xs">
+                    <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl border border-[#D4D4D4] bg-white shadow-2xs">
                       <div className="flex shrink-0 items-center justify-between gap-2 border-b border-[#EAEAEA] bg-[#F7F7F8] px-3.5 py-2 text-[12px]">
                         <div className="flex min-w-0 items-center gap-2">
                           <span className="shrink-0 rounded bg-[#111111] px-2 py-0.5 text-[10.5px] font-bold text-white">
@@ -1298,79 +1378,95 @@ export function SlideCanvas({
                         </span>
                       </div>
 
-                      <div className="relative flex min-h-0 flex-1 gap-4 p-4">
-                        {imgUrl && (
-                          <div className="relative w-44 shrink-0 overflow-hidden rounded-lg border border-[#EAEAEA] bg-[#F7F7F7]">
-                            <img
-                              src={imgUrl}
-                              alt={meta.screen_title ?? screenAsset.title}
-                              className="h-full w-full object-cover"
-                              onError={(e) => {
-                                (e.currentTarget as HTMLImageElement).style.display = "none";
-                              }}
-                            />
+                      {/* Structured 3 Explicit Content Zones with Anchored ① ② ③ Pins */}
+                      <div className="flex min-h-0 flex-1 flex-col justify-between gap-3 p-4">
+                        {/* Zone ①: Thumbnail & Headline */}
+                        <div className="flex min-h-0 flex-1 items-start justify-between gap-3.5">
+                          <div className="flex min-w-0 flex-1 items-start gap-3.5">
+                            {imgUrl && (
+                              <div className="h-full max-h-36 w-40 shrink-0 overflow-hidden rounded-lg border border-[#EAEAEA] bg-[#F7F7F7]">
+                                <img
+                                  src={imgUrl}
+                                  alt={meta.screen_title ?? screenAsset.title}
+                                  className="h-full w-full object-cover"
+                                  onError={(e) => {
+                                    (e.currentTarget as HTMLImageElement).style.display = "none";
+                                  }}
+                                />
+                              </div>
+                            )}
+                            <div className="min-w-0 flex-1">
+                              <span className="text-[11px] font-bold text-[#737373]">
+                                수집 원문 제목 · 비주얼
+                              </span>
+                              <h3 className="mt-1 break-keep text-[16px] font-extrabold leading-snug text-[#111111]">
+                                {meta.screen_title ?? screenAsset.title}
+                              </h3>
+                            </div>
                           </div>
-                        )}
-                        <div className="relative flex min-w-0 flex-1 flex-col justify-between gap-2">
-                          <div className="space-y-2 pr-7">
-                            <h3 className="break-keep text-[15.5px] font-extrabold leading-snug text-[#111111]">
-                              {meta.screen_title ?? screenAsset.title}
-                            </h3>
-                            <p className="line-clamp-4 break-keep text-[13px] leading-relaxed text-[#4A4A4A]">
-                              {meta.screen_snippet ?? screenAsset.caption}
-                            </p>
-                          </div>
+                          <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#E9501F] text-[12px] font-extrabold text-white">
+                            1
+                          </span>
+                        </div>
 
-                          {badges.length > 0 && (
-                            <div className="flex flex-wrap items-center gap-2 pr-7">
-                              {badges.map((b, bIdx) => (
+                        {/* Zone ②: Metrics Bar */}
+                        <div className="flex shrink-0 items-center justify-between gap-3 rounded-lg border border-[#EAEAEA] bg-[#F7F7F8] px-3.5 py-2.5">
+                          <div className="flex min-w-0 flex-wrap items-center gap-2">
+                            {badges.length > 0 ? (
+                              badges.map((b, bIdx) => (
                                 <span
                                   key={bIdx}
-                                  className={`rounded-md border px-2.5 py-1 text-[12px] font-bold tabular-nums ${
+                                  className={`rounded-md border px-2.5 py-1 text-[12.5px] font-bold tabular-nums ${
                                     bIdx === 0
                                       ? "border-[#E9501F]/40 bg-[#FFF4EE] text-[#E9501F]"
-                                      : "border-[#EAEAEA] bg-[#F7F7F8] text-[#111111]"
+                                      : "border-[#EAEAEA] bg-white text-[#111111]"
                                   }`}
                                 >
                                   {b}
                                 </span>
-                              ))}
-                            </div>
-                          )}
+                              ))
+                            ) : (
+                              <span className="text-[12.5px] font-medium text-[#737373]">
+                                핵심 반응 지표
+                              </span>
+                            )}
+                          </div>
+                          <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#E9501F] text-[12px] font-extrabold text-white">
+                            2
+                          </span>
                         </div>
 
-                        {/* Numbered Screen Callout Pins ① ② ③ */}
-                        <span className="absolute right-3 top-3 flex h-6 w-6 items-center justify-center rounded-full border border-white bg-[#E9501F] text-[12px] font-extrabold text-white shadow-xs">
-                          1
-                        </span>
-                        <span className="absolute right-3 top-1/2 flex h-6 w-6 -translate-y-1/2 items-center justify-center rounded-full border border-white bg-[#E9501F] text-[12px] font-extrabold text-white shadow-xs">
-                          2
-                        </span>
-                        <span className="absolute bottom-3 right-3 flex h-6 w-6 items-center justify-center rounded-full border border-white bg-[#E9501F] text-[12px] font-extrabold text-white shadow-xs">
-                          3
-                        </span>
+                        {/* Zone ③: Excerpt / Caption Evidence */}
+                        <div className="flex shrink-0 items-start justify-between gap-3 rounded-lg border border-dashed border-[#D4D4D4] bg-white px-3.5 py-3">
+                          <p className="line-clamp-3 min-w-0 flex-1 break-keep text-[13.5px] leading-relaxed text-[#333333]">
+                            &ldquo;{meta.screen_snippet ?? screenAsset.caption}&rdquo;
+                          </p>
+                          <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#E9501F] text-[12px] font-extrabold text-white">
+                            3
+                          </span>
+                        </div>
                       </div>
                     </div>
                   </div>
 
-                  <div className="col-span-5 flex min-h-0 flex-col justify-between gap-2.5 border-b border-[#EAEAEA] pb-2">
+                  <div className="col-span-5 flex min-h-0 flex-col justify-between gap-3 border-b border-[#EAEAEA] pb-2">
                     {annotations.map((ann, aIdx) => (
                       <div
                         key={aIdx}
-                        className={`flex flex-1 items-start gap-3 rounded-xl border p-3.5 ${
+                        className={`flex flex-1 items-center gap-3.5 rounded-xl border px-4 py-3 ${
                           aIdx === 0
                             ? "border-[#E9501F] bg-[#F7F7F8]"
                             : "border-[#E5E5E5] bg-white"
                         }`}
                       >
-                        <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#E9501F] text-[12px] font-extrabold text-white">
+                        <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#E9501F] text-[13px] font-extrabold text-white">
                           {ann.num ?? aIdx + 1}
                         </span>
                         <div className="min-w-0 flex-1">
-                          <p className="truncate text-[14px] font-extrabold text-[#111111]">
+                          <p className="truncate text-[15.5px] font-extrabold text-[#111111]">
                             {ann.label ?? `포인트 ${aIdx + 1}`}
                           </p>
-                          <p className="mt-1 break-keep text-[13px] leading-snug text-[#4A4A4A]">
+                          <p className="mt-1 break-keep text-[14px] leading-relaxed text-[#4A4A4A]">
                             {ann.detail ?? ""}
                           </p>
                         </div>
@@ -1814,14 +1910,9 @@ export function SlideCanvas({
                           {circled}
                         </span>
                         <div className="min-w-0">
-                          <p className="line-clamp-2 break-keep text-[13px] font-semibold leading-snug text-[#111111]">
+                          <p className="break-keep text-[13.5px] font-semibold leading-snug text-[#111111]">
                             {isBridge ? `→ ${b.claim}` : b.claim}
                           </p>
-                          {b.evidence_quote && !b.claim.includes(b.evidence_quote) && (
-                            <p className="mt-0.5 truncate text-[11.5px] text-[#737373]">
-                              {b.evidence_quote}
-                            </p>
-                          )}
                         </div>
                       </div>
                     </div>
