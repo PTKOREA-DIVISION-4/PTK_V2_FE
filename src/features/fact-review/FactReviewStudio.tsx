@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { Check, CheckCheck, ChevronLeft, ChevronRight, Layers } from "lucide-react";
 import { AsyncActionButton } from "@/components/ui/AsyncActionButton";
 import { useToast } from "@/components/ui/ToastProvider";
@@ -9,6 +9,14 @@ import {
   type InspectorTab,
 } from "@/features/fact-review/RightInspector";
 import { SlideCanvas } from "@/features/fact-review/SlideCanvas";
+import {
+  clearSlideStyles,
+  getSlideStyleMap,
+  SlideFormatToolbar,
+  withUpdatedSlideStyle,
+  type ElementStyleOverride,
+  type SelectedSlot,
+} from "@/features/fact-review/SlideFormatToolbar";
 import { SlideGenerationMonitor } from "@/features/fact-review/SlideGenerationMonitor";
 import { useFactbookStore } from "@/lib/store";
 import {
@@ -51,6 +59,10 @@ export function FactReviewStudio({
 
   const [inspectorTab, setInspectorTab] = useState<InspectorTab>("EDIT");
   const [focusedFactId, setFocusedFactId] = useState<string | null>(null);
+  const [isEditMode, setIsEditMode] = useState(true);
+  const [selectedSlot, setSelectedSlot] = useState<SelectedSlot | null>(null);
+  const [undoStack, setUndoStack] = useState<Partial<SlideDraft>[]>([]);
+  const [saveStatus, setSaveStatus] = useState<"idle" | "saving" | "saved">("idle");
 
   const sortedSlides = useMemo(
     () => [...bundle.slides].sort((a, b) => a.slide_order - b.slide_order),
@@ -74,6 +86,53 @@ export function FactReviewStudio({
   }, [sortedSlides, selectedSlideId, onSelectSlide]);
 
   useEffect(() => {
+    setSelectedSlot(null);
+    setUndoStack([]);
+    setSaveStatus("idle");
+  }, [selectedSlideId]);
+
+  const handlePatchSlide = useCallback(
+    async (patch: Partial<SlideDraft>) => {
+      if (!currentSlide) return;
+      const snapshot: Partial<SlideDraft> = {};
+      if ("title" in patch) snapshot.title = currentSlide.title;
+      if ("headcopy" in patch) snapshot.headcopy = currentSlide.headcopy;
+      if ("kpi_cards" in patch) snapshot.kpi_cards = currentSlide.kpi_cards;
+      if ("bullets" in patch) snapshot.bullets = currentSlide.bullets;
+      if ("table" in patch) snapshot.table = currentSlide.table;
+      if ("as_is_to_be" in patch) snapshot.as_is_to_be = currentSlide.as_is_to_be;
+      if ("footnote" in patch) snapshot.footnote = currentSlide.footnote;
+      if ("visual_assets" in patch) snapshot.visual_assets = currentSlide.visual_assets;
+      setUndoStack((prev) => [...prev.slice(-24), snapshot]);
+      setSaveStatus("saving");
+      try {
+        await updateSlide(bundle.project.id, currentSlide.id, patch);
+        setSaveStatus("saved");
+      } catch {
+        setSaveStatus("idle");
+        pushToast({
+          tone: "error",
+          title: "슬라이드 변경사항 저장에 실패했습니다.",
+        });
+      }
+    },
+    [bundle.project.id, currentSlide, pushToast, updateSlide]
+  );
+
+  const handleUndo = useCallback(async () => {
+    if (!currentSlide || undoStack.length === 0) return;
+    const prevPatch = undoStack[undoStack.length - 1];
+    setUndoStack((prev) => prev.slice(0, -1));
+    setSaveStatus("saving");
+    try {
+      await updateSlide(bundle.project.id, currentSlide.id, prevPatch);
+      setSaveStatus("saved");
+    } catch {
+      setSaveStatus("idle");
+    }
+  }, [bundle.project.id, currentSlide, undoStack, updateSlide]);
+
+  useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       const target = e.target as HTMLElement | null;
       if (
@@ -83,6 +142,13 @@ export function FactReviewStudio({
           target.tagName === "SELECT" ||
           target.isContentEditable)
       ) {
+        return;
+      }
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "z" && !e.shiftKey) {
+        if (undoStack.length > 0) {
+          e.preventDefault();
+          void handleUndo();
+        }
         return;
       }
       if (e.key === "ArrowLeft" && currentIdx > 0) {
@@ -98,7 +164,7 @@ export function FactReviewStudio({
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [currentIdx, sortedSlides, onSelectSlide]);
+  }, [currentIdx, handleUndo, sortedSlides, onSelectSlide, undoStack.length]);
 
   const approvedCount = sortedSlides.filter(
     (s) => s.review_status === "APPROVED"
@@ -349,12 +415,83 @@ export function FactReviewStudio({
             mode="banner"
           />
         )}
-        <div className="flex flex-1 min-h-0 items-center justify-center overflow-hidden p-4 lg:p-5">
+        <SlideFormatToolbar
+          slide={currentSlide}
+          isEditMode={isEditMode}
+          onToggleEditMode={() => setIsEditMode((v) => !v)}
+          selectedSlot={selectedSlot}
+          styleMap={getSlideStyleMap(currentSlide)}
+          onChangeStyle={(slotKey, stylePatch) => {
+            const curMap = getSlideStyleMap(currentSlide);
+            const nextEntry: ElementStyleOverride = {
+              ...(curMap[slotKey] || {}),
+              ...stylePatch,
+            };
+            if (!nextEntry.bgColor) delete nextEntry.bgColor;
+            void handlePatchSlide({
+              visual_assets: withUpdatedSlideStyle(currentSlide, slotKey, nextEntry),
+            });
+          }}
+          onResetStyle={() => {
+            if (selectedSlot) {
+              void handlePatchSlide({
+                visual_assets: withUpdatedSlideStyle(currentSlide, selectedSlot.key, null),
+              });
+            } else {
+              void handlePatchSlide({
+                visual_assets: clearSlideStyles(currentSlide),
+              });
+            }
+          }}
+          onAddTableRow={() => {
+            if (!currentSlide.table) return;
+            const colCount = Math.max(1, currentSlide.table.headers.length);
+            const newRow = Array.from({ length: colCount }, (_, i) =>
+              i === 0 ? "신규 항목" : "-"
+            );
+            void handlePatchSlide({
+              table: {
+                headers: currentSlide.table.headers,
+                rows: [...currentSlide.table.rows, newRow],
+              },
+            });
+          }}
+          onRemoveTableRow={() => {
+            if (!currentSlide.table || currentSlide.table.rows.length <= 1) return;
+            void handlePatchSlide({
+              table: {
+                headers: currentSlide.table.headers,
+                rows: currentSlide.table.rows.slice(0, -1),
+              },
+            });
+          }}
+          onAddBullet={() => {
+            if (currentSlide.bullets.length >= 3) return;
+            void handlePatchSlide({
+              bullets: [
+                ...currentSlide.bullets,
+                { claim: "핵심 관찰 특징 입력", evidence_quote: "" },
+              ],
+            });
+          }}
+          canUndo={undoStack.length > 0}
+          onUndo={() => void handleUndo()}
+          saveStatus={saveStatus}
+        />
+        <div
+          onClick={() => setSelectedSlot(null)}
+          className="flex flex-1 min-h-0 items-center justify-center overflow-hidden p-4 lg:p-5"
+        >
           <SlideCanvas
             slide={currentSlide}
             bundle={bundle}
             onSelectFact={handleSelectFact}
             onSelectSlide={onSelectSlide}
+            isEditMode={isEditMode}
+            selectedSlotKey={selectedSlot?.key ?? null}
+            onSelectSlot={setSelectedSlot}
+            onPatchSlide={(patch) => void handlePatchSlide(patch)}
+            styleMap={getSlideStyleMap(currentSlide)}
           />
         </div>
 

@@ -14,6 +14,15 @@ import {
   VocSentimentChart,
 } from "@/components/visuals/FactbookCharts";
 import { StatusBadge } from "@/components/ui/StatusBadge";
+import {
+  EvidenceHoverWrap,
+  findEvidenceForText,
+} from "@/features/fact-review/EvidencePopover";
+import type {
+  ElementStyleOverride,
+  SelectedSlot,
+  SlideStyleMap,
+} from "@/features/fact-review/SlideFormatToolbar";
 import { resolveMediaUrl } from "@/lib/api";
 import {
   SECTION_LABELS,
@@ -25,6 +34,130 @@ import {
 
 const LOGICAL_WIDTH = 1280;
 const LOGICAL_HEIGHT = 720;
+
+const HOLLOW_MARKERS = new Set(["", "-", "확인 못 함", "미확인", "n/a", "none", "null"]);
+
+function EditableText({
+  value,
+  slotKey,
+  label,
+  defaultFontSize,
+  isEditMode,
+  selectedSlotKey,
+  styleOverride,
+  onSelectSlot,
+  onCommit,
+  onEditingChange,
+  singleLine = false,
+  className = "",
+  as: Tag = "span",
+}: {
+  value: string;
+  slotKey: string;
+  label: string;
+  defaultFontSize: number;
+  isEditMode?: boolean;
+  selectedSlotKey?: string | null;
+  styleOverride?: ElementStyleOverride;
+  onSelectSlot?: (slot: SelectedSlot | null) => void;
+  onCommit?: (nextValue: string) => void;
+  onEditingChange?: (editing: boolean) => void;
+  singleLine?: boolean;
+  className?: string;
+  as?: "span" | "p" | "h1" | "h2" | "h3" | "div";
+}) {
+  const ref = useRef<HTMLElement | null>(null);
+  const focusedRef = useRef(false);
+
+  useEffect(() => {
+    const el = ref.current;
+    if (el && !focusedRef.current && el.textContent !== value) {
+      el.textContent = value;
+    }
+  }, [value]);
+
+  const inlineStyle: React.CSSProperties = {
+    ...(styleOverride?.fontSize ? { fontSize: `${styleOverride.fontSize}px` } : {}),
+    ...(styleOverride?.bold !== undefined
+      ? { fontWeight: styleOverride.bold ? 700 : 400 }
+      : {}),
+    ...(styleOverride?.italic !== undefined
+      ? { fontStyle: styleOverride.italic ? "italic" : "normal" }
+      : {}),
+    ...(styleOverride?.underline !== undefined
+      ? { textDecoration: styleOverride.underline ? "underline" : "none" }
+      : {}),
+    ...(styleOverride?.align ? { textAlign: styleOverride.align } : {}),
+    ...(styleOverride?.color ? { color: styleOverride.color } : {}),
+    ...(styleOverride?.bgColor
+      ? { backgroundColor: styleOverride.bgColor, borderRadius: "4px", paddingInline: "3px" }
+      : {}),
+  };
+
+  if (!isEditMode) {
+    return (
+      <Tag style={inlineStyle} className={className}>
+        {value}
+      </Tag>
+    );
+  }
+
+  const isSelected = selectedSlotKey === slotKey;
+
+  return (
+    <Tag
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      ref={ref as any}
+      contentEditable
+      suppressContentEditableWarning
+      spellCheck={false}
+      style={inlineStyle}
+      onClick={(e: React.MouseEvent) => {
+        e.stopPropagation();
+        onSelectSlot?.({ key: slotKey, label, defaultFontSize });
+      }}
+      onFocus={() => {
+        focusedRef.current = true;
+        onEditingChange?.(true);
+        onSelectSlot?.({ key: slotKey, label, defaultFontSize });
+      }}
+      onBlur={() => {
+        focusedRef.current = false;
+        onEditingChange?.(false);
+        const raw = (ref.current?.textContent ?? "").replace(/\r?\n/g, " ").trim();
+        if (!raw) {
+          if (ref.current) ref.current.textContent = value;
+          return;
+        }
+        if (raw !== value) {
+          onCommit?.(raw);
+        }
+      }}
+      onKeyDown={(e: React.KeyboardEvent<HTMLElement>) => {
+        e.stopPropagation();
+        if (e.key === "Escape") {
+          e.preventDefault();
+          if (ref.current) ref.current.textContent = value;
+          focusedRef.current = false;
+          onEditingChange?.(false);
+          e.currentTarget.blur();
+          return;
+        }
+        if (e.key === "Enter" && (singleLine || e.metaKey || e.ctrlKey)) {
+          e.preventDefault();
+          e.currentTarget.blur();
+        }
+      }}
+      className={`cursor-text outline-none transition-shadow ${
+        isSelected
+          ? "rounded-[3px] ring-1 ring-[#E9501F] ring-offset-1"
+          : "hover:rounded-[3px] hover:outline-1 hover:outline-dashed hover:outline-[#E9501F]/45"
+      } ${className}`}
+    >
+      {value}
+    </Tag>
+  );
+}
 
 function getSlideStatusBadge(status: SlideReviewStatus) {
   if (status === "APPROVED") {
@@ -418,14 +551,24 @@ export function SlideCanvas({
   compact = false,
   onSelectFact,
   onSelectSlide,
+  isEditMode = false,
+  selectedSlotKey = null,
+  onSelectSlot,
+  onPatchSlide,
+  styleMap = {},
 }: {
   slide: SlideDraft;
   bundle: ProjectBundle;
   compact?: boolean;
   onSelectFact?: (factId: string) => void;
   onSelectSlide?: (slideId: string) => void;
+  isEditMode?: boolean;
+  selectedSlotKey?: string | null;
+  onSelectSlot?: (slot: SelectedSlot | null) => void;
+  onPatchSlide?: (patch: Partial<SlideDraft>) => void;
+  styleMap?: SlideStyleMap;
 }) {
-  void onSelectFact;
+  const [isActivelyEditing, setIsActivelyEditing] = useState(false);
   const statusBadge = getSlideStatusBadge(slide.review_status);
 
   const collabLabel = `${bundle.project.brand_name} 협업`;
@@ -439,7 +582,11 @@ export function SlideCanvas({
     return null;
   }, [slide.visual_assets]);
   const chartAssets = slide.visual_assets.filter(
-    (a) => a.asset_type !== "SNS_TOP5_CARD" && a.asset_type !== "READING_GUIDE"
+    (a) =>
+      a.asset_type !== "SNS_TOP5_CARD" &&
+      a.asset_type !== "READING_GUIDE" &&
+      a.asset_type !== "SLIDE_STYLE" &&
+      a.asset_type !== "EVIDENCE_INDEX"
   );
 
   const snsPostsForSlide = React.useMemo(() => {
@@ -823,9 +970,10 @@ export function SlideCanvas({
   const isBrandCompare = slide.slide_type === "CONSUMER_BRAND_COMPARE";
   const isHashtag3Way = chartAssets.some((a) => a.asset_type === "HASHTAG_3WAY_COMPARISON");
   const isProductShowcase = slide.slide_type === "OWN_NEW_PRODUCTS" && hasTable;
-  const screenAsset = !isProductShowcase
+  const rawScreenAsset = !isProductShowcase && slide.slide_type !== "OWN_PRESS_ANALYSIS"
     ? chartAssets.find((a) => a.asset_type === "SCREEN_ANNOTATED")
     : undefined;
+  const screenAsset = rawScreenAsset && rawScreenAsset.local_path ? rawScreenAsset : undefined;
   const caseAsset = chartAssets.find((a) => a.asset_type === "CASE_STUDY_BOARD");
   const isTableOnlyWithBullets = false;
   const visibleKpiCards = slide.kpi_cards.filter((k) => !isEmptyKpiValue(k.value)).slice(0, 4);
@@ -835,6 +983,7 @@ export function SlideCanvas({
     slide.bullets.length > 0 && !hasSns && !isAsIsToBe && !isAppendix && !isDataGap;
 
   const renderTable = (tbl: NonNullable<SlideDraft["table"]>) => {
+    let origColIndices = tbl.headers.map((_, idx) => idx);
     let headers = tbl.headers;
     let rows = tbl.rows;
     let dedupedSourceTag: string | null = null;
@@ -851,7 +1000,8 @@ export function SlideCanvas({
         }
       }
       if (keepIndices.length >= 2 && keepIndices.length < headers.length) {
-        headers = keepIndices.map((idx) => headers[idx]);
+        origColIndices = keepIndices;
+        headers = keepIndices.map((idx) => tbl.headers[idx]);
         rows = rows.map((r) => keepIndices.map((idx) => r[idx] ?? ""));
       }
     }
@@ -867,6 +1017,7 @@ export function SlideCanvas({
       const uniq = Array.from(new Set(colVals));
       if (uniq.length <= 1) {
         dedupedSourceTag = uniq[0] ?? null;
+        origColIndices = origColIndices.slice(0, -1);
         headers = headers.slice(0, -1);
         rows = rows.map((r) => r.slice(0, -1));
       }
@@ -874,6 +1025,7 @@ export function SlideCanvas({
 
     const largeRows = rows.length <= 4 && headers.length <= 4;
     const mediumRows = rows.length <= 6;
+    const baseCellFontPx = largeRows ? 15 : mediumRows ? 14 : 13;
     const tblTextSize = largeRows
       ? "text-[15px]"
       : mediumRows
@@ -892,6 +1044,19 @@ export function SlideCanvas({
 
     const numericCols = headers.map((h, idx) => isNumericTableCol(h, rows, idx));
 
+    const commitHeader = (origCol: number, nextText: string) => {
+      const nextHeaders = [...tbl.headers];
+      nextHeaders[origCol] = nextText;
+      onPatchSlide?.({ table: { headers: nextHeaders, rows: tbl.rows } });
+    };
+
+    const commitCell = (rIdx: number, origCol: number, nextText: string) => {
+      const nextRows = tbl.rows.map((r, ri) =>
+        ri === rIdx ? r.map((c, ci) => (ci === origCol ? nextText : c)) : [...r]
+      );
+      onPatchSlide?.({ table: { headers: tbl.headers, rows: nextRows } });
+    };
+
     return (
       <div className="flex h-full flex-col justify-start overflow-hidden">
         {dedupedSourceTag && (
@@ -905,16 +1070,32 @@ export function SlideCanvas({
           <table className={`w-full text-left ${tblTextSize}`}>
             <thead className="sticky top-0 z-10 border-b-2 border-[#111111] bg-[#F5F5F5] text-[#111111]">
               <tr>
-                {headers.map((header, idx) => (
-                  <th
-                    key={idx}
-                    className={`whitespace-nowrap px-4 font-bold ${thTextSize} ${
-                      numericCols[idx] ? "text-right" : "text-left"
-                    }`}
-                  >
-                    {header}
-                  </th>
-                ))}
+                {headers.map((header, idx) => {
+                  const origCol = origColIndices[idx] ?? idx;
+                  const hKey = `table.h.${origCol}`;
+                  return (
+                    <th
+                      key={idx}
+                      className={`whitespace-nowrap px-4 font-bold ${thTextSize} ${
+                        numericCols[idx] ? "text-right" : "text-left"
+                      }`}
+                    >
+                      <EditableText
+                        value={header}
+                        slotKey={hKey}
+                        label={`표 열 제목 (${origCol + 1})`}
+                        defaultFontSize={14}
+                        isEditMode={isEditMode}
+                        selectedSlotKey={selectedSlotKey}
+                        styleOverride={styleMap[hKey]}
+                        onSelectSlot={onSelectSlot}
+                        onEditingChange={setIsActivelyEditing}
+                        singleLine
+                        onCommit={(val) => commitHeader(origCol, val)}
+                      />
+                    </th>
+                  );
+                })}
               </tr>
             </thead>
             <tbody className="divide-y divide-[#E5E5E5]">
@@ -923,6 +1104,8 @@ export function SlideCanvas({
                   {row.map((cell, cIdx) => {
                     const trimmed = String(cell ?? "").trim();
                     const headerName = headers[cIdx] ?? "";
+                    const origCol = origColIndices[cIdx] ?? cIdx;
+                    const cKey = `table.c.${rIdx}.${origCol}`;
                     const isPagePillCol = isIndex && headerName.includes("페이지");
                     const isNumCol = numericCols[cIdx] && cIdx > 0;
 
@@ -937,7 +1120,7 @@ export function SlideCanvas({
                             : "text-[#333333]"
                         }`}
                       >
-                        {isHttpUrl(trimmed) ? (
+                        {isHttpUrl(trimmed) && !isEditMode ? (
                           isAppendix ? (
                             <a
                               href={trimmed}
@@ -952,10 +1135,24 @@ export function SlideCanvas({
                               {formatUrlHost(trimmed)}
                             </span>
                           )
-                        ) : isPagePillCol ? (
+                        ) : isPagePillCol && !isEditMode ? (
                           <span className="whitespace-nowrap font-mono text-[13px] font-bold text-[#E9501F]">
                             {trimmed}
                           </span>
+                        ) : isEditMode ? (
+                          <EditableText
+                            value={trimmed}
+                            slotKey={cKey}
+                            label={`표 셀 (${rIdx + 1}행 ${origCol + 1}열)`}
+                            defaultFontSize={baseCellFontPx}
+                            isEditMode={isEditMode}
+                            selectedSlotKey={selectedSlotKey}
+                            styleOverride={styleMap[cKey]}
+                            onSelectSlot={onSelectSlot}
+                            onEditingChange={setIsActivelyEditing}
+                            onCommit={(val) => commitCell(rIdx, origCol, val)}
+                            className="inline-block min-w-[24px]"
+                          />
                         ) : cIdx > 0 ? (
                           renderFormattedTableCell(trimmed, headerName)
                         ) : (
@@ -1040,16 +1237,38 @@ export function SlideCanvas({
                 {isIndex ? "00. INDEX" : SECTION_LABELS[slide.section_code]}
               </span>
               <span className="text-[#D4D4D4]">·</span>
-              <span className="truncate font-medium text-[#737373]">
-                {slide.title}
-              </span>
+              <EditableText
+                value={slide.title}
+                slotKey="title"
+                label="장표 소제목"
+                defaultFontSize={13}
+                isEditMode={isEditMode}
+                selectedSlotKey={selectedSlotKey}
+                styleOverride={styleMap.title}
+                onSelectSlot={onSelectSlot}
+                onEditingChange={setIsActivelyEditing}
+                singleLine
+                onCommit={(val) => onPatchSlide?.({ title: val })}
+                className="truncate font-medium text-[#737373]"
+              />
             </div>
             <span className="shrink-0 font-mono font-bold text-[#8C8C8C] tabular-nums">
               {String(slide.slide_order).padStart(2, "0")} / {String(bundle.slides.length).padStart(2, "0")}
             </span>
           </div>
 
-          <h2
+          <EditableText
+            as="h2"
+            value={slide.headcopy}
+            slotKey="headcopy"
+            label="메인 헤드카피"
+            defaultFontSize={slide.headcopy.length <= 44 ? 26 : slide.headcopy.length <= 68 ? 23 : 20}
+            isEditMode={isEditMode}
+            selectedSlotKey={selectedSlotKey}
+            styleOverride={styleMap.headcopy}
+            onSelectSlot={onSelectSlot}
+            onEditingChange={setIsActivelyEditing}
+            onCommit={(val) => onPatchSlide?.({ headcopy: val })}
             className={`break-keep font-extrabold tracking-tight text-[#111111] ${
               slide.headcopy.length <= 44
                 ? "text-[26px] leading-[1.24]"
@@ -1057,9 +1276,7 @@ export function SlideCanvas({
                   ? "text-[23px] leading-[1.26]"
                   : "text-[20.5px] leading-[1.28]"
             }`}
-          >
-            {slide.headcopy}
-          </h2>
+          />
         </div>
 
         {/* Optional Minimalist KPI Strip on Light Surface */}
@@ -1075,39 +1292,96 @@ export function SlideCanvas({
                     : "grid-cols-4"
             }`}
           >
-            {visibleKpiCards.map((kpi, idx) => (
-              <div
-                key={`${kpi.label}-${idx}`}
-                className={`border-t-2 pt-2 ${
-                  idx === 0 ? "border-[#E9501F]" : "border-[#111111]"
-                }`}
-              >
-                <p className="truncate text-[13px] font-bold text-[#737373]">
-                  {kpi.label}
-                </p>
-                <div className="mt-0.5 flex items-baseline gap-2.5">
-                  <span
-                    className={`whitespace-nowrap text-[28px] font-extrabold leading-tight tracking-tight tabular-nums ${
-                      idx === 0 ? "text-[#E9501F]" : "text-[#111111]"
-                    }`}
-                  >
-                    {kpi.value}
-                  </span>
-                  {kpi.delta && (
-                    <span
-                      className={`truncate text-[13px] font-semibold tabular-nums ${
-                        kpi.delta.startsWith("-") ? "text-[#DC2626]" : "text-[#1F8A5B]"
+            {visibleKpiCards.map((kpi, idx) => {
+              const origKpiIdx = slide.kpi_cards.indexOf(kpi);
+              const kIdx = origKpiIdx >= 0 ? origKpiIdx : idx;
+              const kpiEv = findEvidenceForText(
+                `${kpi.label} ${kpi.value} ${kpi.delta ?? ""}`,
+                slide,
+                bundle
+              );
+              return (
+                <EvidenceHoverWrap
+                  key={`${kpi.label}-${idx}`}
+                  evidence={kpiEv}
+                  disabled={isActivelyEditing}
+                  onSelectFact={onSelectFact}
+                  className={`border-t-2 pt-2 ${
+                    idx === 0 ? "border-[#E9501F]" : "border-[#111111]"
+                  }`}
+                >
+                  <EditableText
+                    as="p"
+                    value={kpi.label}
+                    slotKey={`kpi.${kIdx}.label`}
+                    label={`KPI ${kIdx + 1} 라벨`}
+                    defaultFontSize={13}
+                    isEditMode={isEditMode}
+                    selectedSlotKey={selectedSlotKey}
+                    styleOverride={styleMap[`kpi.${kIdx}.label`]}
+                    onSelectSlot={onSelectSlot}
+                    onEditingChange={setIsActivelyEditing}
+                    singleLine
+                    onCommit={(val) => {
+                      const next = slide.kpi_cards.map((k, i) =>
+                        i === kIdx ? { ...k, label: val } : k
+                      );
+                      onPatchSlide?.({ kpi_cards: next });
+                    }}
+                    className="truncate text-[13px] font-bold text-[#737373]"
+                  />
+                  <div className="mt-0.5 flex items-baseline gap-2.5">
+                    <EditableText
+                      value={kpi.value}
+                      slotKey={`kpi.${kIdx}.value`}
+                      label={`KPI ${kIdx + 1} 수치`}
+                      defaultFontSize={28}
+                      isEditMode={isEditMode}
+                      selectedSlotKey={selectedSlotKey}
+                      styleOverride={styleMap[`kpi.${kIdx}.value`]}
+                      onSelectSlot={onSelectSlot}
+                      onEditingChange={setIsActivelyEditing}
+                      singleLine
+                      onCommit={(val) => {
+                        const next = slide.kpi_cards.map((k, i) =>
+                          i === kIdx ? { ...k, value: val } : k
+                        );
+                        onPatchSlide?.({ kpi_cards: next });
+                      }}
+                      className={`whitespace-nowrap text-[28px] font-extrabold leading-tight tracking-tight tabular-nums ${
+                        idx === 0 ? "text-[#E9501F]" : "text-[#111111]"
                       }`}
-                    >
-                      {kpi.delta}
-                    </span>
+                    />
+                    {kpi.delta && (
+                      <EditableText
+                        value={kpi.delta}
+                        slotKey={`kpi.${kIdx}.delta`}
+                        label={`KPI ${kIdx + 1} 보조`}
+                        defaultFontSize={13}
+                        isEditMode={isEditMode}
+                        selectedSlotKey={selectedSlotKey}
+                        styleOverride={styleMap[`kpi.${kIdx}.delta`]}
+                        onSelectSlot={onSelectSlot}
+                        onEditingChange={setIsActivelyEditing}
+                        singleLine
+                        onCommit={(val) => {
+                          const next = slide.kpi_cards.map((k, i) =>
+                            i === kIdx ? { ...k, delta: val } : k
+                          );
+                          onPatchSlide?.({ kpi_cards: next });
+                        }}
+                        className={`truncate text-[13px] font-semibold tabular-nums ${
+                          kpi.delta.startsWith("-") ? "text-[#DC2626]" : "text-[#1F8A5B]"
+                        }`}
+                      />
+                    )}
+                  </div>
+                  {kpi.basis && (
+                    <p className="truncate text-[12.5px] text-[#8C8C8C]">{kpi.basis}</p>
                   )}
-                </div>
-                {kpi.basis && (
-                  <p className="truncate text-[12.5px] text-[#8C8C8C]">{kpi.basis}</p>
-                )}
-              </div>
-            ))}
+                </EvidenceHoverWrap>
+              );
+            })}
           </div>
         )}
 
@@ -1222,8 +1496,29 @@ export function SlideCanvas({
                 </span>
                 <ul className="mt-4 flex flex-1 flex-col justify-evenly overflow-auto">
                   {slide.as_is_to_be.as_is_points.map((pt, idx) => (
-                    <li key={idx} className="break-keep text-[16px] leading-[1.55] text-[#111111]">
-                      {idx + 1}. {pt}
+                    <li key={idx} className="flex items-start gap-1.5 break-keep text-[16px] leading-[1.55] text-[#111111]">
+                      <span className="shrink-0">{idx + 1}.</span>
+                      <EditableText
+                        value={pt}
+                        slotKey={`asis.${idx}`}
+                        label={`AS-IS ${idx + 1}`}
+                        defaultFontSize={16}
+                        isEditMode={isEditMode}
+                        selectedSlotKey={selectedSlotKey}
+                        styleOverride={styleMap[`asis.${idx}`]}
+                        onSelectSlot={onSelectSlot}
+                        onEditingChange={setIsActivelyEditing}
+                        onCommit={(val) => {
+                          const base = slide.as_is_to_be!;
+                          onPatchSlide?.({
+                            as_is_to_be: {
+                              ...base,
+                              as_is_points: base.as_is_points.map((p, i) => (i === idx ? val : p)),
+                            },
+                          });
+                        }}
+                        className="flex-1"
+                      />
                     </li>
                   ))}
                 </ul>
@@ -1235,8 +1530,29 @@ export function SlideCanvas({
                 </span>
                 <ul className="mt-4 flex flex-1 flex-col justify-evenly overflow-auto">
                   {slide.as_is_to_be.key_issues.map((pt, idx) => (
-                    <li key={idx} className="break-keep text-[16px] font-medium leading-[1.55] text-[#111111]">
-                      {idx + 1}. {pt}
+                    <li key={idx} className="flex items-start gap-1.5 break-keep text-[16px] font-medium leading-[1.55] text-[#111111]">
+                      <span className="shrink-0">{idx + 1}.</span>
+                      <EditableText
+                        value={pt}
+                        slotKey={`keyissue.${idx}`}
+                        label={`KEY ISSUE ${idx + 1}`}
+                        defaultFontSize={16}
+                        isEditMode={isEditMode}
+                        selectedSlotKey={selectedSlotKey}
+                        styleOverride={styleMap[`keyissue.${idx}`]}
+                        onSelectSlot={onSelectSlot}
+                        onEditingChange={setIsActivelyEditing}
+                        onCommit={(val) => {
+                          const base = slide.as_is_to_be!;
+                          onPatchSlide?.({
+                            as_is_to_be: {
+                              ...base,
+                              key_issues: base.key_issues.map((p, i) => (i === idx ? val : p)),
+                            },
+                          });
+                        }}
+                        className="flex-1"
+                      />
                     </li>
                   ))}
                 </ul>
@@ -1248,8 +1564,29 @@ export function SlideCanvas({
                 </span>
                 <ul className="mt-4 flex flex-1 flex-col justify-evenly overflow-auto">
                   {slide.as_is_to_be.to_be_directions.map((pt, idx) => (
-                    <li key={idx} className="break-keep text-[16px] font-semibold leading-[1.55] text-[#111111]">
-                      {idx + 1}. {pt}
+                    <li key={idx} className="flex items-start gap-1.5 break-keep text-[16px] font-semibold leading-[1.55] text-[#111111]">
+                      <span className="shrink-0">{idx + 1}.</span>
+                      <EditableText
+                        value={pt}
+                        slotKey={`tobe.${idx}`}
+                        label={`TO-BE ${idx + 1}`}
+                        defaultFontSize={16}
+                        isEditMode={isEditMode}
+                        selectedSlotKey={selectedSlotKey}
+                        styleOverride={styleMap[`tobe.${idx}`]}
+                        onSelectSlot={onSelectSlot}
+                        onEditingChange={setIsActivelyEditing}
+                        onCommit={(val) => {
+                          const base = slide.as_is_to_be!;
+                          onPatchSlide?.({
+                            as_is_to_be: {
+                              ...base,
+                              to_be_directions: base.to_be_directions.map((p, i) => (i === idx ? val : p)),
+                            },
+                          });
+                        }}
+                        className="flex-1"
+                      />
                     </li>
                   ))}
                 </ul>
@@ -1257,7 +1594,11 @@ export function SlideCanvas({
             </div>
           ) : isProductShowcase && slide.table ? (
             (() => {
-              const items = slide.table.rows.slice(0, 4);
+              const allEntries = slide.table.rows.map((row, origRowIdx) => ({ row, origRowIdx }));
+              const validEntries = allEntries.filter(
+                ({ row }) => !HOLLOW_MARKERS.has(String(row[1] ?? "").trim().toLowerCase())
+              );
+              const items = (validEntries.length > 0 ? validEntries : allEntries).slice(0, 4);
               const gridCols =
                 items.length === 3
                   ? "grid-cols-3"
@@ -1266,16 +1607,25 @@ export function SlideCanvas({
                     : items.length === 2
                       ? "grid-cols-2"
                       : "grid-cols-1";
+              const commitProdCell = (origRowIdx: number, colIdx: number, nextVal: string) => {
+                if (!slide.table) return;
+                const nextRows = slide.table.rows.map((r, ri) =>
+                  ri === origRowIdx ? r.map((c, ci) => (ci === colIdx ? nextVal : c)) : [...r]
+                );
+                onPatchSlide?.({ table: { headers: slide.table.headers, rows: nextRows } });
+              };
               return (
                 <div className={`grid h-full ${gridCols} items-stretch gap-5`}>
-                  {items.map((row, rIdx) => {
+                  {items.map(({ row, origRowIdx }, rIdx) => {
                     const isPrimary = rIdx === 0;
                     const prodName = String(row[0] ?? "-").trim();
                     const uspText = String(row[1] ?? "-").trim();
                     const targetText = String(row[2] ?? "-").trim();
+                    const showTarget = !HOLLOW_MARKERS.has(targetText.toLowerCase());
+                    const cardEv = findEvidenceForText(`${prodName} ${uspText}`, slide, bundle);
                     return (
                       <div
-                        key={rIdx}
+                        key={origRowIdx}
                         className={`flex h-full min-h-0 flex-col justify-between rounded-xl border bg-white p-5 ${
                           isPrimary ? "border-[#E9501F] shadow-2xs" : "border-[#E5E5E5]"
                         }`}
@@ -1300,12 +1650,29 @@ export function SlideCanvas({
                               </span>
                             )}
                           </div>
-                          <h3 className="mt-1.5 break-keep text-[19px] font-extrabold leading-snug text-[#111111]">
-                            {prodName}
-                          </h3>
+                          <EditableText
+                            as="h3"
+                            value={prodName}
+                            slotKey={`prod.${origRowIdx}.0`}
+                            label={`제품 ${rIdx + 1} 이름`}
+                            defaultFontSize={19}
+                            isEditMode={isEditMode}
+                            selectedSlotKey={selectedSlotKey}
+                            styleOverride={styleMap[`prod.${origRowIdx}.0`]}
+                            onSelectSlot={onSelectSlot}
+                            onEditingChange={setIsActivelyEditing}
+                            singleLine
+                            onCommit={(val) => commitProdCell(origRowIdx, 0, val)}
+                            className="mt-1.5 break-keep text-[19px] font-extrabold leading-snug text-[#111111]"
+                          />
                         </div>
 
-                        <div className="my-4 flex min-h-0 flex-1 flex-col justify-center rounded-lg border border-[#EAEAEA] bg-[#F7F7F8] p-4">
+                        <EvidenceHoverWrap
+                          evidence={cardEv}
+                          disabled={isActivelyEditing}
+                          onSelectFact={onSelectFact}
+                          className="my-4 flex min-h-0 flex-1 flex-col justify-center rounded-lg border border-[#EAEAEA] bg-[#F7F7F8] p-4"
+                        >
                           <span
                             className={`text-[12px] font-extrabold ${
                               isPrimary ? "text-[#E9501F]" : "text-[#4A4A4A]"
@@ -1313,19 +1680,43 @@ export function SlideCanvas({
                           >
                             핵심 스펙 · USP
                           </span>
-                          <p className="mt-1.5 break-keep text-[15px] font-semibold leading-relaxed text-[#111111]">
-                            {uspText}
-                          </p>
-                        </div>
+                          <EditableText
+                            as="p"
+                            value={uspText}
+                            slotKey={`prod.${origRowIdx}.1`}
+                            label={`제품 ${rIdx + 1} USP`}
+                            defaultFontSize={15}
+                            isEditMode={isEditMode}
+                            selectedSlotKey={selectedSlotKey}
+                            styleOverride={styleMap[`prod.${origRowIdx}.1`]}
+                            onSelectSlot={onSelectSlot}
+                            onEditingChange={setIsActivelyEditing}
+                            onCommit={(val) => commitProdCell(origRowIdx, 1, val)}
+                            className="mt-1.5 break-keep text-[15px] font-semibold leading-relaxed text-[#111111]"
+                          />
+                        </EvidenceHoverWrap>
 
-                        <div className="shrink-0 border-t border-[#EAEAEA] pt-3">
-                          <span className="text-[11.5px] font-bold text-[#737373]">
-                            타깃 · 포지션
-                          </span>
-                          <p className="mt-0.5 break-keep text-[14px] font-medium leading-snug text-[#333333]">
-                            {targetText}
-                          </p>
-                        </div>
+                        {showTarget && (
+                          <div className="shrink-0 border-t border-[#EAEAEA] pt-3">
+                            <span className="text-[11.5px] font-bold text-[#737373]">
+                              타깃 · 포지션
+                            </span>
+                            <EditableText
+                              as="p"
+                              value={targetText}
+                              slotKey={`prod.${origRowIdx}.2`}
+                              label={`제품 ${rIdx + 1} 타깃`}
+                              defaultFontSize={14}
+                              isEditMode={isEditMode}
+                              selectedSlotKey={selectedSlotKey}
+                              styleOverride={styleMap[`prod.${origRowIdx}.2`]}
+                              onSelectSlot={onSelectSlot}
+                              onEditingChange={setIsActivelyEditing}
+                              onCommit={(val) => commitProdCell(origRowIdx, 2, val)}
+                              className="mt-0.5 break-keep text-[14px] font-medium leading-snug text-[#333333]"
+                            />
+                          </div>
+                        )}
                       </div>
                     );
                   })}
@@ -1378,10 +1769,10 @@ export function SlideCanvas({
                         </span>
                       </div>
 
-                      {/* Structured 3 Explicit Content Zones with Anchored ① ② ③ Pins */}
+                      {/* Structured 3 Explicit Content Zones (clean evidence frame without floating pins) */}
                       <div className="flex min-h-0 flex-1 flex-col justify-between gap-3 p-4">
                         {/* Zone ①: Thumbnail & Headline */}
-                        <div className="flex min-h-0 flex-1 items-start justify-between gap-3.5">
+                        <div className="flex min-h-0 flex-1 items-start gap-3.5">
                           <div className="flex min-w-0 flex-1 items-start gap-3.5">
                             {imgUrl && (
                               <div className="h-full max-h-36 w-40 shrink-0 overflow-hidden rounded-lg border border-[#EAEAEA] bg-[#F7F7F7]">
@@ -1404,13 +1795,10 @@ export function SlideCanvas({
                               </h3>
                             </div>
                           </div>
-                          <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#E9501F] text-[12px] font-extrabold text-white">
-                            1
-                          </span>
                         </div>
 
                         {/* Zone ②: Metrics Bar */}
-                        <div className="flex shrink-0 items-center justify-between gap-3 rounded-lg border border-[#EAEAEA] bg-[#F7F7F8] px-3.5 py-2.5">
+                        <div className="flex shrink-0 items-center gap-3 rounded-lg border border-[#EAEAEA] bg-[#F7F7F8] px-3.5 py-2.5">
                           <div className="flex min-w-0 flex-wrap items-center gap-2">
                             {badges.length > 0 ? (
                               badges.map((b, bIdx) => (
@@ -1431,19 +1819,13 @@ export function SlideCanvas({
                               </span>
                             )}
                           </div>
-                          <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#E9501F] text-[12px] font-extrabold text-white">
-                            2
-                          </span>
                         </div>
 
                         {/* Zone ③: Excerpt / Caption Evidence */}
-                        <div className="flex shrink-0 items-start justify-between gap-3 rounded-lg border border-dashed border-[#D4D4D4] bg-white px-3.5 py-3">
+                        <div className="flex shrink-0 items-start gap-3 rounded-lg border border-dashed border-[#D4D4D4] bg-white px-3.5 py-3">
                           <p className="line-clamp-3 min-w-0 flex-1 break-keep text-[13.5px] leading-relaxed text-[#333333]">
                             &ldquo;{meta.screen_snippet ?? screenAsset.caption}&rdquo;
                           </p>
-                          <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#E9501F] text-[12px] font-extrabold text-white">
-                            3
-                          </span>
                         </div>
                       </div>
                     </div>
@@ -1597,8 +1979,11 @@ export function SlideCanvas({
                                 ? "text-[#DC2626]"
                                 : "text-[#E9501F]";
                           return (
-                            <div
+                            <EvidenceHoverWrap
                               key={bIdx}
+                              evidence={findEvidenceForText(bub.quote ?? "", slide, bundle)}
+                              disabled={isActivelyEditing}
+                              onSelectFact={onSelectFact}
                               className="flex gap-3 rounded-xl border border-[#E5E5E5] bg-white px-3.5 py-2.5 shadow-2xs"
                             >
                               <span className={`w-1 shrink-0 rounded-full ${barCls}`} />
@@ -1610,7 +1995,7 @@ export function SlideCanvas({
                                   &ldquo;{bub.quote ?? ""}&rdquo;
                                 </p>
                               </div>
-                            </div>
+                            </EvidenceHoverWrap>
                           );
                         })}
                       </div>
@@ -1709,22 +2094,61 @@ export function SlideCanvas({
                           </div>
                         ) : (
                           <div className="flex min-h-0 flex-1 flex-col justify-start gap-2.5 overflow-auto">
-                            {col.items.map((item, qIdx) => (
-                              <div
-                                key={qIdx}
-                                className="flex gap-3 rounded-lg border border-[#E5E5E5] bg-white px-3.5 py-2.5 shadow-2xs"
-                              >
-                                <span className={`w-1 shrink-0 rounded-full ${col.bar}`} />
-                                <div className="min-w-0 flex-1">
-                                  <p className="truncate text-[12px] font-bold text-[#737373]">
-                                    {item.src}
-                                  </p>
-                                  <p className="mt-0.5 break-keep text-[14px] leading-snug text-[#111111]">
-                                    &ldquo;{item.text}&rdquo;
-                                  </p>
-                                </div>
-                              </div>
-                            ))}
+                            {col.items.map((item, qIdx) => {
+                              const ev = findEvidenceForText(item.text, slide, bundle);
+                              const vKey = `voc.${cIdx}.${qIdx}`;
+                              return (
+                                <EvidenceHoverWrap
+                                  key={qIdx}
+                                  evidence={ev}
+                                  disabled={isActivelyEditing}
+                                  onSelectFact={onSelectFact}
+                                  className="flex gap-3 rounded-lg border border-[#E5E5E5] bg-white px-3.5 py-2.5 shadow-2xs"
+                                >
+                                  <span className={`w-1 shrink-0 rounded-full ${col.bar}`} />
+                                  <div className="min-w-0 flex-1">
+                                    <p className="truncate text-[12px] font-bold text-[#737373]">
+                                      {item.src}
+                                    </p>
+                                    {isTwoColContrast ? (
+                                      <EditableText
+                                        as="p"
+                                        value={item.text}
+                                        slotKey={vKey}
+                                        label={`VOC 발화 (${cIdx === 0 ? "긍정" : "부정"} ${qIdx + 1})`}
+                                        defaultFontSize={14}
+                                        isEditMode={isEditMode}
+                                        selectedSlotKey={selectedSlotKey}
+                                        styleOverride={styleMap[vKey]}
+                                        onSelectSlot={onSelectSlot}
+                                        onEditingChange={setIsActivelyEditing}
+                                        onCommit={(val) => {
+                                          if (!slide.table) return;
+                                          const colIdx = cIdx;
+                                          const nextRows = slide.table.rows.map((r, ri) =>
+                                            ri === qIdx
+                                              ? r.map((cell, ci) =>
+                                                  ci === colIdx
+                                                    ? `[${item.src}] ${val.replace(/^["“]|["”]$/g, "")}`
+                                                    : cell
+                                                )
+                                              : [...r]
+                                          );
+                                          onPatchSlide?.({
+                                            table: { headers: slide.table.headers, rows: nextRows },
+                                          });
+                                        }}
+                                        className="mt-0.5 break-keep text-[14px] leading-snug text-[#111111]"
+                                      />
+                                    ) : (
+                                      <p className="mt-0.5 break-keep text-[14px] leading-snug text-[#111111]">
+                                        &ldquo;{item.text}&rdquo;
+                                      </p>
+                                    )}
+                                  </div>
+                                </EvidenceHoverWrap>
+                              );
+                            })}
                           </div>
                         )}
                       </div>
@@ -1762,12 +2186,22 @@ export function SlideCanvas({
                           )}
                         </div>
                         <div className="mt-2 grid grid-cols-1 gap-1.5">
-                          <div className="rounded border border-[#1F8A5B]/30 bg-[#F2FBF6] px-2.5 py-1.5 text-[12.5px] font-semibold text-[#1F8A5B]">
+                          <EvidenceHoverWrap
+                            evidence={findEvidenceForText(`${brandName} ${posChip}`, slide, bundle)}
+                            disabled={isActivelyEditing}
+                            onSelectFact={onSelectFact}
+                            className="rounded border border-[#1F8A5B]/30 bg-[#F2FBF6] px-2.5 py-1.5 text-[12.5px] font-semibold text-[#1F8A5B]"
+                          >
                             긍정: {posChip}
-                          </div>
-                          <div className="rounded border border-[#DC2626]/30 bg-[#FDF3F3] px-2.5 py-1.5 text-[12.5px] font-semibold text-[#DC2626]">
+                          </EvidenceHoverWrap>
+                          <EvidenceHoverWrap
+                            evidence={findEvidenceForText(`${brandName} ${negChip}`, slide, bundle)}
+                            disabled={isActivelyEditing}
+                            onSelectFact={onSelectFact}
+                            className="rounded border border-[#DC2626]/30 bg-[#FDF3F3] px-2.5 py-1.5 text-[12.5px] font-semibold text-[#DC2626]"
+                          >
                             우려: {negChip}
-                          </div>
+                          </EvidenceHoverWrap>
                         </div>
                         {note && note !== "-" && (
                           <p className="mt-2 truncate text-[12px] font-medium text-[#4A4A4A]">
@@ -1893,12 +2327,16 @@ export function SlideCanvas({
                 }`}
               >
                 {slide.bullets.slice(0, 3).map((b, i) => {
-                  const circled = ["①", "②", "③"][i] ?? String(i + 1);
                   const isBridge =
                     b.source_name === "파트 연결 안내" || /PART\s*[1-5]/.test(b.claim);
+                  const bKey = `bullet.${i}.claim`;
+                  const bEv = findEvidenceForText(b.claim, slide, bundle);
                   return (
-                    <div
+                    <EvidenceHoverWrap
                       key={i}
+                      evidence={bEv}
+                      disabled={isActivelyEditing}
+                      onSelectFact={onSelectFact}
                       className={`min-w-0 ${
                         isBridge
                           ? "rounded-md border border-[#EAEAEA] bg-[#F7F7F8] px-2.5 py-1.5"
@@ -1906,16 +2344,33 @@ export function SlideCanvas({
                       }`}
                     >
                       <div className="flex items-start gap-2">
-                        <span className="mt-0.5 shrink-0 font-bold text-[#E9501F] text-[13.5px]">
-                          {circled}
+                        <span className="mt-[2px] inline-flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-full border-[1.5px] border-[#E9501F] text-[10.5px] font-extrabold leading-none text-[#E9501F] tabular-nums">
+                          {i + 1}
                         </span>
-                        <div className="min-w-0">
-                          <p className="break-keep text-[13.5px] font-semibold leading-snug text-[#111111]">
-                            {isBridge ? `→ ${b.claim}` : b.claim}
-                          </p>
+                        <div className="min-w-0 flex-1">
+                          <EditableText
+                            as="p"
+                            value={isBridge && !isEditMode ? `→ ${b.claim}` : b.claim}
+                            slotKey={bKey}
+                            label={`관찰된 특징 ${i + 1}`}
+                            defaultFontSize={13.5}
+                            isEditMode={isEditMode}
+                            selectedSlotKey={selectedSlotKey}
+                            styleOverride={styleMap[bKey]}
+                            onSelectSlot={onSelectSlot}
+                            onEditingChange={setIsActivelyEditing}
+                            onCommit={(val) => {
+                              const cleaned = val.replace(/^→\s*/, "");
+                              const next = slide.bullets.map((item, bi) =>
+                                bi === i ? { ...item, claim: cleaned } : item
+                              );
+                              onPatchSlide?.({ bullets: next });
+                            }}
+                            className="break-keep text-[13.5px] font-semibold leading-snug text-[#111111]"
+                          />
                         </div>
                       </div>
-                    </div>
+                    </EvidenceHoverWrap>
                   );
                 })}
               </div>
@@ -1924,11 +2379,24 @@ export function SlideCanvas({
         )}
 
         {/* Footnote Bar */}
-        <div className="flex shrink-0 items-center justify-between border-t border-[#E5E5E5] pt-2 text-[12.5px] text-[#737373]">
-          <span className="truncate">
-            {slide.footnote ??
-              `출처: ${bundle.project.brand_name} 팩트북 수집 자료 (${bundle.project.period_start} ~ ${bundle.project.period_end})`}
-          </span>
+        <div className="flex shrink-0 items-center justify-between gap-4 border-t border-[#E5E5E5] pt-2 text-[12.5px] text-[#737373]">
+          <EditableText
+            value={
+              slide.footnote ??
+              `출처: ${bundle.project.brand_name} 팩트북 수집 자료 (${bundle.project.period_start} ~ ${bundle.project.period_end})`
+            }
+            slotKey="footnote"
+            label="하단 출처"
+            defaultFontSize={12.5}
+            isEditMode={isEditMode}
+            selectedSlotKey={selectedSlotKey}
+            styleOverride={styleMap.footnote}
+            onSelectSlot={onSelectSlot}
+            onEditingChange={setIsActivelyEditing}
+            singleLine
+            onCommit={(val) => onPatchSlide?.({ footnote: val })}
+            className="min-w-0 flex-1 truncate"
+          />
           <span className="shrink-0 font-mono tabular-nums">
             PTKOREA · {bundle.project.brand_name}
           </span>
