@@ -25,7 +25,8 @@ import {
   type SourceItemDetail,
 } from "@/lib/types";
 
-export type InspectorTab = "EDIT" | "EVIDENCE" | "AI";
+// 슬라이드 텍스트는 캔버스에서 바로 고친다 (편집 ON). 패널은 근거 확인과 AI 수정만 담당한다.
+export type InspectorTab = "EVIDENCE" | "AI";
 
 const PRESET_PROMPTS = [
   "헤드카피를 수치 중심의 전략 보고서 톤으로 다듬어 줘",
@@ -47,7 +48,6 @@ export function RightInspector({
   focusedFactId: string | null;
 }) {
   const {
-    updateSlide,
     loadSourceDetail,
     bulkUpdateSourceStatus,
     previewCommentDiff,
@@ -134,19 +134,7 @@ export function RightInspector({
 
   return (
     <aside className="flex h-full flex-col border-l border-[#E5E5E5] bg-white min-h-0">
-      <div className="grid h-[38px] shrink-0 grid-cols-3 border-b border-[#E5E5E5] bg-white">
-        <button
-          type="button"
-          onClick={() => onTabChange("EDIT")}
-          className={`flex items-center justify-center border-b-2 text-[13px] transition-colors cursor-pointer ${
-            activeTab === "EDIT"
-              ? "border-[#111111] font-semibold text-[#111111]"
-              : "border-transparent font-medium text-[#8C8C8C] hover:text-[#111111]"
-          }`}
-        >
-          서식·편집
-        </button>
-
+      <div className="grid h-[38px] shrink-0 grid-cols-2 border-b border-[#E5E5E5] bg-white">
         <button
           type="button"
           onClick={() => onTabChange("EVIDENCE")}
@@ -179,151 +167,6 @@ export function RightInspector({
       </div>
 
       <div className="flex-1 overflow-y-auto p-3.5">
-        {activeTab === "EDIT" && (
-          <div className="space-y-3.5">
-            <div className="space-y-1">
-              <label className="block text-[12px] text-[#4A4A4A]">
-                슬라이드 제목
-              </label>
-              <input
-                type="text"
-                value={slide.title}
-                onChange={(e) =>
-                  updateSlide(bundle.project.id, slide.id, {
-                    title: e.target.value,
-                  })
-                }
-                className="w-full h-8 rounded-[8px] border border-[#D4D4D4] bg-white px-2.5 text-xs font-semibold text-[#111111] focus:border-[#111111] focus:outline-none"
-              />
-            </div>
-
-            <div className="space-y-1">
-              <label className="block text-[12px] text-[#4A4A4A]">
-                상단 헤드카피 (Key Message)
-              </label>
-              <textarea
-                rows={3}
-                value={slide.headcopy}
-                onChange={(e) =>
-                  updateSlide(bundle.project.id, slide.id, {
-                    headcopy: e.target.value,
-                  })
-                }
-                className="w-full rounded-[8px] border border-[#D4D4D4] bg-white p-2.5 text-xs leading-relaxed text-[#111111] focus:border-[#111111] focus:outline-none"
-              />
-            </div>
-
-            {slide.kpi_cards.length > 0 && (
-              <div className="space-y-1.5">
-                <label className="block text-[12px] text-[#4A4A4A]">
-                  KPI 수치
-                </label>
-                <div className="space-y-1.5">
-                  {slide.kpi_cards.map((kpi, idx) => (
-                    <div key={idx} className="grid grid-cols-2 gap-1.5">
-                      <input
-                        type="text"
-                        value={kpi.label}
-                        onChange={(e) => {
-                          const next = slide.kpi_cards.map((c, cIdx) =>
-                            cIdx === idx ? { ...c, label: e.target.value } : c
-                          );
-                          updateSlide(bundle.project.id, slide.id, {
-                            kpi_cards: next,
-                          });
-                        }}
-                        className="h-8 rounded-[8px] border border-[#D4D4D4] bg-white px-2 text-[11px] text-[#4A4A4A] focus:border-[#111111] focus:outline-none"
-                      />
-                      <input
-                        type="text"
-                        value={kpi.value}
-                        onChange={(e) => {
-                          const next = slide.kpi_cards.map((c, cIdx) =>
-                            cIdx === idx ? { ...c, value: e.target.value } : c
-                          );
-                          updateSlide(bundle.project.id, slide.id, {
-                            kpi_cards: next,
-                          });
-                        }}
-                        className="h-8 rounded-[8px] border border-[#D4D4D4] bg-white px-2 text-[11px] font-bold tabular-nums text-[#111111] focus:border-[#111111] focus:outline-none"
-                      />
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            {slide.bullets.length > 0 && (
-              <div className="space-y-1.5">
-                <label className="block text-[12px] text-[#4A4A4A]">
-                  본문 인사이트 ({slide.bullets.length})
-                </label>
-                {slide.bullets.map((bullet, idx) => (
-                  <textarea
-                    key={idx}
-                    rows={3}
-                    value={bullet.claim}
-                    onChange={(e) => {
-                      const next = slide.bullets.map((b, bIdx) =>
-                        bIdx === idx ? { ...b, claim: e.target.value } : b
-                      );
-                      updateSlide(bundle.project.id, slide.id, {
-                        bullets: next,
-                      });
-                    }}
-                    className="w-full rounded-[8px] border border-[#D4D4D4] bg-white p-2 text-xs leading-relaxed text-[#111111] focus:border-[#111111] focus:outline-none"
-                  />
-                ))}
-              </div>
-            )}
-
-            {slide.as_is_to_be && (
-              <div className="space-y-1.5">
-                <label className="block text-[12px] text-[#4A4A4A]">
-                  TO-BE 전략 방향
-                </label>
-                {slide.as_is_to_be.to_be_directions.map((dir, idx) => (
-                  <textarea
-                    key={idx}
-                    rows={2}
-                    value={dir}
-                    onChange={(e) => {
-                      if (!slide.as_is_to_be) return;
-                      const nextDirs = slide.as_is_to_be.to_be_directions.map(
-                        (d, dIdx) => (dIdx === idx ? e.target.value : d)
-                      );
-                      updateSlide(bundle.project.id, slide.id, {
-                        as_is_to_be: {
-                          ...slide.as_is_to_be,
-                          to_be_directions: nextDirs,
-                        },
-                      });
-                    }}
-                    className="w-full rounded-[8px] border border-[#D4D4D4] bg-white p-2 text-xs leading-relaxed text-[#111111] focus:border-[#111111] focus:outline-none"
-                  />
-                ))}
-              </div>
-            )}
-
-            <div className="space-y-1">
-              <label className="block text-[12px] text-[#4A4A4A]">
-                슬라이드 각주
-              </label>
-              <input
-                type="text"
-                value={slide.footnote ?? ""}
-                onChange={(e) =>
-                  updateSlide(bundle.project.id, slide.id, {
-                    footnote: e.target.value,
-                  })
-                }
-                placeholder="출처 및 산출 기준 입력..."
-                className="w-full h-8 rounded-[8px] border border-[#D4D4D4] bg-white px-2.5 text-[11px] text-[#4A4A4A] focus:border-[#111111] focus:outline-none"
-              />
-            </div>
-          </div>
-        )}
-
         {activeTab === "EVIDENCE" && (
           <div>
             <p className="mb-3 text-[12px] leading-relaxed text-[#8C8C8C]">

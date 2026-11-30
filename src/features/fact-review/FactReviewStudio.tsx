@@ -57,7 +57,7 @@ export function FactReviewStudio({
   } = useFactbookStore();
   const { pushToast } = useToast();
 
-  const [inspectorTab, setInspectorTab] = useState<InspectorTab>("EDIT");
+  const [inspectorTab, setInspectorTab] = useState<InspectorTab>("EVIDENCE");
   const [focusedFactId, setFocusedFactId] = useState<string | null>(null);
   const [isEditMode, setIsEditMode] = useState(true);
   const [selectedSlot, setSelectedSlot] = useState<SelectedSlot | null>(null);
