@@ -936,7 +936,7 @@ export function SlideCanvas({
 
           <div className="flex items-center justify-between border-t border-white/15 pt-4 text-[13px] text-[#A3A3A3]">
             <EditableText
-              value={slide.footnote ?? `PTKOREA Division 4 · ${bundle.project.brand_name}`}
+              value={slide.footnote ?? "PTKOREA"}
               slotKey="footnote"
               label="하단 출처"
               defaultFontSize={13}
@@ -1135,7 +1135,7 @@ export function SlideCanvas({
 
           <div className="flex shrink-0 items-center justify-between border-t border-white/15 pt-4 text-[13px] text-[#A3A3A3]">
             <EditableText
-              value={slide.footnote ?? "PTKOREA Division 4 Factbook"}
+              value={slide.footnote ?? "PTKOREA"}
               slotKey="footnote"
               label="하단 출처"
               defaultFontSize={13}
