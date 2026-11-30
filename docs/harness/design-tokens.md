@@ -38,7 +38,8 @@
 | `Panel Title` | 차트 제목 · 패널 소제목 · 목차 항목 | Bold (`700`) | 14px | 11.5pt | `--fs-panel` |
 | `Body` | 핵심 인사이트 불릿 · AS-IS/TO-BE | Medium (`500`) | 14px | 10.5pt | `--fs-body` |
 | `Table Header` | 표 헤더 셀 | SemiBold (`600`) | 13px | 10pt | `--fs-table-th` |
-| `Table Cell` | 표 본문 셀 · 하단 관찰 스트립 | Regular (`400`) | 13px | 10pt | `--fs-table-td` |
+| `Key Takeaway` | 하단 핵심 결론 스트립 (본문·표보다 크게, `FE-20`) | Bold (`700`) | 17px | 13pt | — |
+| `Table Cell` | 표 본문 셀 | Regular (`400`) | 13px | 10pt | `--fs-table-td` |
 | `Label / Badge` | 섹션 태그 · 채널 심볼 · KPI 라벨 | SemiBold (`600`) | 12px | 9.5pt | `--fs-label` |
 | `Footnote` | 출처 각주 · 하이퍼링크 · 차트 축 · 페이지 번호 | Regular (`400`) | 12px | 9pt | `--fs-footnote` |
 
