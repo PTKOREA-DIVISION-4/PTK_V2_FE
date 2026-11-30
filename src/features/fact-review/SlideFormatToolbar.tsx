@@ -379,7 +379,7 @@ export function SlideFormatToolbar({
                 onMouseDown={preventBlur}
                 onClick={onAddBullet}
                 className="inline-flex items-center gap-0.5 rounded border border-[#E5E5E5] bg-[#FAFAFA] px-1.5 py-1 text-[12.5px] font-semibold text-[#333333] hover:bg-[#EEEEEE]"
-                title="하단 관찰된 특징 추가"
+                title="하단 핵심 발견 추가"
               >
                 <Sparkles className="h-3 w-3 text-[#E9501F]" />
                 인사이트+

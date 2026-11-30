@@ -1179,7 +1179,7 @@ export function SlideCanvas({
   const isTableOnlyWithBullets = false;
   const visibleKpiCards = slide.kpi_cards.filter((k) => !isEmptyKpiValue(k.value)).slice(0, 4);
 
-  // UX 1-②: 75% 본문 시각 자료 vs 하단 15% 관찰된 특징 3단 띠 고정 (COVER/INDEX/SECTION_DIVIDER/ASIS/SNS/부록 제외)
+  // UX 1-②: 75% 본문 시각 자료 vs 하단 15% 핵심 발견 3단 띠 고정 (COVER/INDEX/SECTION_DIVIDER/ASIS/SNS/부록 제외)
   const showBottomInsightStrip =
     slide.bullets.length > 0 && !hasSns && !isAsIsToBe && !isAppendix && !isDataGap;
 
@@ -2888,80 +2888,74 @@ export function SlideCanvas({
               return <div className="h-full min-h-0">{brandCardList}</div>;
             })()
           ) : isCompDetail && hasTable && slide.table && slide.table.rows.length > 0 ? (
-            <div className="flex h-full min-h-0 flex-col justify-between border-b border-[#EAEAEA] pb-2">
-              <div
-                className={`grid auto-rows-fr gap-3.5 overflow-auto ${
-                  slide.table.rows.length >= 3 ? "grid-cols-3" : "grid-cols-2"
-                }`}
-              >
-                {slide.table.rows.slice(0, 6).map((row, rIdx) => {
-                  const isPrimary = rIdx === 0;
-                  const title = String(row[0] ?? "-").trim();
-                  const details = slide.table!.headers
-                    .slice(1)
-                    .map((hdr, hIdx) => {
-                      const val = String(row[hIdx + 1] ?? "").trim();
-                      return val && val !== "-" ? { hdr, val, col: hIdx + 1 } : null;
-                    })
-                    .filter((x): x is { hdr: string; val: string; col: number } => Boolean(x));
-                  return (
-                    <div
-                      key={rIdx}
-                      className={`flex flex-col justify-between rounded-lg border p-3.5 ${
-                        isPrimary
-                          ? "border-[#E9501F] bg-[#F7F7F8]"
-                          : "border-[#E5E5E5] bg-white"
-                      }`}
-                    >
-                      <div className="flex items-center justify-between gap-2 border-b border-[#EAEAEA] pb-1.5">
-                        <span
-                          className={`truncate text-[14.5px] font-extrabold ${
-                            isPrimary ? "text-[#E9501F]" : "text-[#111111]"
-                          }`}
-                        >
-                          {editable({
-                            value: title,
-                            slotKey: `comp.${rIdx}.0`,
-                            label: `경쟁사 ${rIdx + 1} 이름`,
-                            fontSize: 14.5,
-                            singleLine: true,
-                            onCommit: (val) => commitTableCell(rIdx, 0, val),
-                          })}
-                        </span>
-                        {isPrimary && (
-                          <span className="shrink-0 rounded bg-[#E9501F] px-1.5 py-0.5 text-[10.5px] font-bold text-white">
-                            자사
-                          </span>
-                        )}
-                      </div>
-                      <ul className="mt-2 space-y-1.5">
-                        {details.slice(0, 3).map((d, dIdx) => (
-                          <li
-                            key={dIdx}
-                            className="flex items-baseline justify-between gap-2 text-[12.5px] leading-snug"
-                          >
-                            <span className="shrink-0 font-semibold text-[#737373]">
-                              {d.hdr}
-                            </span>
-                            <span className="truncate text-right font-medium text-[#111111]">
+            (() => {
+              // 경쟁사 1:1 비교표 — 비교 항목마다 한 줄(항목 | 경쟁사 현황 | 자사 대비 의미), 본문 높이를 고르게 나눠 채운다.
+              const headers = slide.table!.headers;
+              const rows = slide.table!.rows.slice(0, 6);
+              const nCols = Math.max(headers.length, ...rows.map((r) => r.length), 2);
+              const gridCols = { gridTemplateColumns: `minmax(150px, 0.8fr) repeat(${nCols - 1}, minmax(0, 2fr))` };
+              return (
+                <div className="flex h-full min-h-0 flex-col">
+                  <div className="grid shrink-0 border-b-2 border-[#111111] pb-2" style={gridCols}>
+                    {Array.from({ length: nCols }, (_, c) => (
+                      <span key={c} className="px-4 text-[13px] font-bold text-[#8C8C8C]">
+                        {headers[c] ?? ""}
+                      </span>
+                    ))}
+                  </div>
+                  <div className="flex min-h-0 flex-1 flex-col">
+                    {rows.map((row, rIdx) => (
+                      <div
+                        key={rIdx}
+                        className="grid min-h-0 flex-1 items-center border-b border-[#EAEAEA] last:border-b-0"
+                        style={gridCols}
+                      >
+                        {Array.from({ length: nCols }, (_, c) => {
+                          const raw = String(row[c] ?? "").trim();
+                          const val = raw && raw !== "-" ? raw : "확인 못 함";
+                          if (c === 0) {
+                            return (
+                              <div key={c} className="flex items-center gap-3 px-4">
+                                <span className="h-6 w-1 shrink-0 rounded-full bg-[#E9501F]" />
+                                {editable({
+                                  as: "p",
+                                  value: val,
+                                  slotKey: `comp.${rIdx}.0`,
+                                  label: `비교 항목 ${rIdx + 1}`,
+                                  fontSize: 17,
+                                  singleLine: true,
+                                  onCommit: (v) => commitTableCell(rIdx, 0, v),
+                                  className: "break-keep text-[17px] font-extrabold text-[#111111]",
+                                })}
+                              </div>
+                            );
+                          }
+                          const isCompetitor = c === 1;
+                          return (
+                            <div
+                              key={c}
+                              className={`break-keep px-4 text-[16px] leading-snug tabular-nums ${
+                                isCompetitor ? "font-semibold text-[#111111]" : "text-[#4A4A4A]"
+                              }`}
+                            >
                               {isEditMode
                                 ? editable({
-                                    value: d.val,
-                                    slotKey: `comp.${rIdx}.${d.col}`,
-                                    label: `경쟁사 ${rIdx + 1} ${d.hdr}`,
-                                    fontSize: 12.5,
-                                    onCommit: (val) => commitTableCell(rIdx, d.col, val),
+                                    value: val,
+                                    slotKey: `comp.${rIdx}.${c}`,
+                                    label: `비교 항목 ${rIdx + 1} ${headers[c] ?? ""}`,
+                                    fontSize: 16,
+                                    onCommit: (v) => commitTableCell(rIdx, c, v),
                                   })
-                                : renderFormattedTableCell(d.val, d.hdr)}
-                            </span>
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
+                                : renderFormattedTableCell(val, headers[c] ?? "")}
+                            </div>
+                          );
+                        })}
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              );
+            })()
           ) : hasChart && hasTable && slide.table ? (
             <div className="grid h-full grid-cols-12 items-stretch gap-4">
               <div className="col-span-6 flex min-h-0 flex-col border-b border-[#EAEAEA] pb-2">
@@ -2984,12 +2978,12 @@ export function SlideCanvas({
           )}
         </div>
 
-        {/* UX 1-② & 1-⑤: Fixed 15% Bottom 3-Column Insight Strip ('관찰된 특징' ① ② ③ + Bridge) */}
+        {/* UX 1-② & 1-⑤: Fixed 15% Bottom 3-Column Insight Strip ('핵심 발견' ① ② ③ + Bridge) */}
         {showBottomInsightStrip && (
           <div className="shrink-0 border-t border-[#EAEAEA] py-2.5">
             <div className="flex items-center gap-4">
               <div className="shrink-0 whitespace-nowrap border-r border-[#EAEAEA] pr-4 text-[14px] font-extrabold leading-[22px] text-[#E9501F]">
-                관찰된 특징
+                핵심 발견
               </div>
               <div
                 className={`grid min-w-0 flex-1 items-center gap-4 ${
@@ -3028,7 +3022,7 @@ export function SlideCanvas({
                             as="p"
                             value={isBridge && !isEditMode ? `→ ${b.claim}` : b.claim}
                             slotKey={bKey}
-                            label={`관찰된 특징 ${i + 1}`}
+                            label={`핵심 발견 ${i + 1}`}
                             defaultFontSize={17}
                             isEditMode={isEditMode}
                             selectedSlotKey={selectedSlotKey}
