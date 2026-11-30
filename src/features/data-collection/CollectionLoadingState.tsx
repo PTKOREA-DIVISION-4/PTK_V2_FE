@@ -20,6 +20,9 @@ function formatElapsed(seconds: number): string {
   return `${m}:${s}`;
 }
 
+// 6개 원천이 동시에 수집되므로 4줄로는 원천별 진행이 바로 밀려난다
+const LIVE_LOG_LINES = 8;
+
 export function CollectionProgressPanel({
   job,
   facets,
@@ -270,11 +273,11 @@ export function CollectionProgressPanel({
                   실시간 수집 로그
                 </span>
                 <span className="font-mono text-[#8C8C8C] tabular-nums">
-                  최근 {Math.min(4, job.logs.length)}건
+                  최근 {Math.min(LIVE_LOG_LINES, job.logs.length)}건 / 전체 {job.logs.length}건
                 </span>
               </div>
               <ul className="space-y-1 font-mono text-[13px] text-[#4A4A4A]">
-                {job.logs.slice(-4).map((line, i, arr) => {
+                {job.logs.slice(-LIVE_LOG_LINES).map((line, i, arr) => {
                   const isNewest = i === arr.length - 1;
                   return (
                     <li

@@ -337,6 +337,10 @@ export const factbookApi = {
       body: JSON.stringify(payload),
     }),
 
+  getCollectionStatus: (projectId: string) =>
+    apiFetch<JobStatusResponse | null>(
+      `/api/v1/projects/${projectId}/collections/status`
+    ),
   getSlideGenerationStatus: (projectId: string) =>
     apiFetch<JobStatusResponse | null>(
       `/api/v1/projects/${projectId}/slides/generation-status`
