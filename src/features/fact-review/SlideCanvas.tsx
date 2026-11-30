@@ -203,6 +203,34 @@ function formatUrlHost(rawUrl: string): string {
   }
 }
 
+/** 긴 URL 을 '도메인/경로 앞부분…' 으로 줄인 표시용 글자 (BE short_url_label 과 같은 규칙, 링크는 전체 URL). */
+function shortUrlLabel(rawUrl: string, maxLen = 46): string {
+  let parsed: URL;
+  try {
+    parsed = new URL(rawUrl);
+  } catch {
+    return "출처 링크";
+  }
+  const host = parsed.hostname.replace(/^www\./, "");
+  let path = parsed.pathname.replace(/\/+$/, "");
+  try {
+    path = decodeURIComponent(path);
+  } catch {
+    /* 잘못된 %-인코딩은 그대로 둔다 */
+  }
+  const label = host + path;
+  if (label.length <= maxLen) return label;
+  const segs = path.split("/").filter(Boolean);
+  const tail = segs[segs.length - 1] ?? "";
+  const room = maxLen - host.length - 3;
+  if (room <= 4) return host;
+  if (tail && tail.length + 2 <= room) {
+    const head = path.slice(0, room - tail.length - 2).replace(/\/+$/, "");
+    return head ? `${host}${head}/…/${tail}` : `${host}/…/${tail}`;
+  }
+  return `${host}${path.slice(0, room)}…`;
+}
+
 function isHttpUrl(text: string): boolean {
   const t = text.trim();
   return t.startsWith("http://") || t.startsWith("https://");
@@ -571,7 +599,7 @@ function renderChartAsset(asset: SlideVisualAsset, bundle: ProjectBundle) {
                         <div className={`shrink-0 rounded-t-lg border-b px-3 py-2 text-[13px] font-extrabold ${col.accent}`}>
                           {col.title}
                         </div>
-                        <div className="flex-1 space-y-1.5 overflow-auto p-3">
+                        <div className="flex-1 space-y-1.5 p-3">
                           {col.tags.length === 0 ? (
                             <p className="text-[12.5px] text-[#8C8C8C]">수집 표본 내 태그 부족</p>
                           ) : (
@@ -982,7 +1010,7 @@ export function SlideCanvas({
           <div className="my-auto grid grid-cols-[340px_1fr] items-start gap-12">
             {/* Left Minimal Anchor */}
             <div className="pt-2">
-              <h2 className="text-[52px] font-extrabold leading-none tracking-tight text-[#111111]">
+              <h2 className="text-[52px] font-extrabold leading-[1.15] tracking-tight text-[#111111]">
                 목차
               </h2>
               <div className="mt-4 h-1 w-12 bg-[#E9501F]" />
@@ -1232,8 +1260,8 @@ export function SlideCanvas({
       }
     }
 
-    const largeRows = rows.length <= 4 && headers.length <= 4;
-    const mediumRows = rows.length <= 6;
+    const largeRows = !isAppendix && rows.length <= 4 && headers.length <= 4;
+    const mediumRows = !isAppendix && rows.length <= 6;
     const baseCellFontPx = largeRows ? 15 : mediumRows ? 14 : 13;
     const tblTextSize = largeRows
       ? "text-[15px]"
@@ -1267,7 +1295,7 @@ export function SlideCanvas({
     };
 
     return (
-      <div className="flex h-full flex-col justify-start overflow-hidden">
+      <div className="flex h-full flex-col justify-start">
         {dedupedSourceTag && (
           <div className="mb-1.5 flex shrink-0 justify-end">
             <span className="text-[12px] font-medium text-[#737373]">
@@ -1275,9 +1303,10 @@ export function SlideCanvas({
             </span>
           </div>
         )}
-        <div className="max-h-full overflow-auto border-t-2 border-b border-[#111111] border-b-[#E2E2E2] bg-white">
+        {/* 한 장에 들어갈 만큼만 행이 온다 (BE slide_pagination 이 넘치는 표를 이어지는 장으로 나눔) — 스크롤 없음 */}
+        <div className="border-t-2 border-b border-[#111111] border-b-[#E2E2E2] bg-white">
           <table className={`w-full text-left ${tblTextSize}`}>
-            <thead className="sticky top-0 z-10 border-b-2 border-[#111111] bg-[#F5F5F5] text-[#111111]">
+            <thead className="bg-[#F5F5F5] text-[#111111]">
               <tr>
                 {headers.map((header, idx) => {
                   const origCol = origColIndices[idx] ?? idx;
@@ -1285,7 +1314,7 @@ export function SlideCanvas({
                   return (
                     <th
                       key={idx}
-                      className={`whitespace-nowrap px-4 font-bold ${thTextSize} ${
+                      className={`whitespace-nowrap border-b-2 border-[#111111] ${isAppendix ? "px-3" : "px-4"} font-bold ${thTextSize} ${
                         numericCols[idx] ? "text-right" : "text-left"
                       }`}
                     >
@@ -1321,7 +1350,7 @@ export function SlideCanvas({
                     return (
                       <td
                         key={cIdx}
-                        className={`break-keep align-middle px-4 ${tdPad} ${
+                        className={`break-keep align-middle ${isAppendix ? "px-3" : "px-4"} ${tdPad} ${
                           isNumCol ? "text-right tabular-nums " : ""
                         }${
                           cIdx === 0
@@ -1329,15 +1358,17 @@ export function SlideCanvas({
                             : "text-[#333333]"
                         }`}
                       >
-                        {isHttpUrl(trimmed) && !isEditMode ? (
+                        {/* URL 칸은 편집 모드에서도 줄인 링크로 보인다 (긴 원문 URL 이 장 밖으로 넘치지 않게) */}
+                        {isHttpUrl(trimmed) ? (
                           isAppendix ? (
                             <a
                               href={trimmed}
                               target="_blank"
                               rel="noreferrer"
-                              className="inline-flex items-center whitespace-nowrap font-semibold text-[#E9501F] underline decoration-[#E9501F]/40 underline-offset-2 hover:text-[#111111]"
+                              title={trimmed}
+                              className="break-all font-semibold text-[#E9501F] underline decoration-[#E9501F]/40 underline-offset-2 hover:text-[#111111]"
                             >
-                              {formatUrlHost(trimmed)} ↗
+                              {shortUrlLabel(trimmed)} ↗
                             </a>
                           ) : (
                             <span className="whitespace-nowrap text-[#4A4A4A]">
@@ -1664,8 +1695,9 @@ export function SlideCanvas({
               )}
 
               {/* Bottom Clean 5-Column Visual Proof Strip (Thumbnails expand dynamically) */}
+              {/* 카드마다 제목·썸네일·설명 줄을 같은 높이로 맞춘다(subgrid) — 설명이 길어도 잘리지 않음 */}
               <div
-                className={`grid min-h-0 flex-1 gap-4 ${
+                className={`grid min-h-0 flex-1 grid-rows-[auto_minmax(0,1fr)_auto] gap-x-4 ${
                   snsAssets.length >= 4
                     ? "grid-cols-5"
                     : snsAssets.length === 3
@@ -1681,11 +1713,11 @@ export function SlideCanvas({
                   return (
                     <div
                       key={`${asset.title}-${idx}`}
-                      className={`flex min-h-0 flex-col border-t-2 pt-2 ${
+                      className={`row-span-3 grid min-h-0 grid-rows-subgrid border-t-2 pt-2 ${
                         idx === 0 ? "border-[#E9501F]" : "border-[#D4D4D4]"
                       }`}
                     >
-                      <div className="mb-1.5 flex shrink-0 items-center justify-between gap-1 text-[14px] font-bold">
+                      <div className="mb-1.5 flex items-start justify-between gap-1 text-[14px] font-bold">
                         <span
                           className={`break-keep ${
                             idx === 0 ? "text-[#E9501F]" : "text-[#111111]"
@@ -1706,7 +1738,7 @@ export function SlideCanvas({
                           </span>
                         )}
                       </div>
-                      <div className="min-h-[185px] flex-1 overflow-hidden bg-[#F7F7F7]">
+                      <div className="min-h-0 overflow-hidden bg-[#F7F7F7]">
                         {thumbUrl ? (
                           <img
                             src={thumbUrl}
@@ -1722,8 +1754,7 @@ export function SlideCanvas({
                           </div>
                         )}
                       </div>
-                      {/* 글 영역 높이를 고정(지표 1줄 + 설명 최대 2줄)해야 카드마다 썸네일 높이가 같아진다 */}
-                      <div className="mt-2 h-[58px] shrink-0 space-y-1 overflow-hidden">
+                      <div className="mt-2 space-y-1">
                         {editable({
                           as: "p",
                           value: asset.caption ?? "",
@@ -1756,7 +1787,7 @@ export function SlideCanvas({
                 <span className="shrink-0 text-[17px] font-extrabold text-[#4A4A4A]">
                   현재 진단
                 </span>
-                <ul className="mt-4 flex flex-1 flex-col justify-evenly overflow-auto">
+                <ul className="mt-4 flex flex-1 flex-col justify-evenly">
                   {slide.as_is_to_be.as_is_points.map((pt, idx) => (
                     <li key={idx} className="flex items-start gap-1.5 break-keep text-[16px] leading-[1.55] text-[#111111]">
                       <span className="shrink-0">{idx + 1}.</span>
@@ -1790,7 +1821,7 @@ export function SlideCanvas({
                 <span className="shrink-0 text-[17px] font-extrabold text-[#E9501F]">
                   핵심 과제
                 </span>
-                <ul className="mt-4 flex flex-1 flex-col justify-evenly overflow-auto">
+                <ul className="mt-4 flex flex-1 flex-col justify-evenly">
                   {slide.as_is_to_be.key_issues.map((pt, idx) => (
                     <li key={idx} className="flex items-start gap-1.5 break-keep text-[16px] font-medium leading-[1.55] text-[#111111]">
                       <span className="shrink-0">{idx + 1}.</span>
@@ -1824,7 +1855,7 @@ export function SlideCanvas({
                 <span className="shrink-0 text-[17px] font-extrabold text-[#111111]">
                   개선 방향
                 </span>
-                <ul className="mt-4 flex flex-1 flex-col justify-evenly overflow-auto">
+                <ul className="mt-4 flex flex-1 flex-col justify-evenly">
                   {slide.as_is_to_be.to_be_directions.map((pt, idx) => (
                     <li key={idx} className="flex items-start gap-1.5 break-keep text-[16px] font-semibold leading-[1.55] text-[#111111]">
                       <span className="shrink-0">{idx + 1}.</span>
@@ -2052,7 +2083,11 @@ export function SlideCanvas({
                                         </span>
                                         <span className="text-[#111111]">{rv.text}</span>
                                         {rv.source_name ? (
-                                          <span className="ml-1.5 text-[11px] text-[#8C8C8C]">{rv.source_name}</span>
+                                          <span className="ml-1.5 text-[11px] text-[#8C8C8C]">
+                                            {/^[a-z_]+$/.test(rv.source_name) // 채널 키(naver_blog 등)는 사람이 읽는 이름으로
+                                              ? CHANNEL_META[normalizeChannelKey(rv.source_name)].label
+                                              : rv.source_name}
+                                          </span>
                                         ) : null}
                                       </>
                                     );
@@ -2549,7 +2584,7 @@ export function SlideCanvas({
                       </div>
                       )}
                       {execPts.length > 0 && (
-                      <div className="flex min-h-0 flex-1 flex-col justify-start gap-1.5 overflow-auto rounded-xl border border-[#EAEAEA] bg-white p-3.5">
+                      <div className="flex min-h-0 flex-1 flex-col justify-start gap-1.5 rounded-xl border border-[#EAEAEA] bg-white p-3.5">
                         <p className="shrink-0 text-[13px] font-extrabold text-[#111111]">
                           진행 방식
                         </p>
@@ -2588,7 +2623,7 @@ export function SlideCanvas({
                           소비자 반응 (VOC)
                         </span>
                       </div>
-                      <div className="flex min-h-0 flex-1 flex-col justify-start gap-2 overflow-auto">
+                      <div className="flex min-h-0 flex-1 flex-col justify-start gap-2">
                         {vocBubbles.map((bub, bIdx) => {
                           const tone = bub.tone ?? "neutral";
                           const barCls =
@@ -2745,7 +2780,7 @@ export function SlideCanvas({
                             수집 표본 내 해당 발화 없음
                           </div>
                         ) : (
-                          <div className="flex min-h-0 flex-1 flex-col justify-start gap-2.5 overflow-auto">
+                          <div className="flex min-h-0 flex-1 flex-col justify-start gap-2.5">
                             {col.items.map((item, qIdx) => {
                               const ev = findEvidenceForText(item.text, slide, bundle);
                               const vKey = `voc.${cIdx}.${qIdx}`;
@@ -2996,7 +3031,7 @@ export function SlideCanvas({
           ) : hasTable && slide.table ? (
             <div className="h-full min-h-0">{renderTable(slide.table)}</div>
           ) : (
-            <div className="flex h-full flex-col justify-evenly overflow-auto border-t-2 border-[#111111] pt-2">
+            <div className="flex h-full flex-col justify-evenly border-t-2 border-[#111111] pt-2">
               {slide.bullets.map((b, i) => renderBulletCard(b, i, "full"))}
             </div>
           )}
