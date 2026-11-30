@@ -35,8 +35,13 @@ export function StudioShell({ projectId }: { projectId: string }) {
   const [briefOpen, setBriefOpen] = useState(false);
   const initialModeSetRef = useRef(false);
 
+  // 첫 화면 결정은 프로젝트가 바뀔 때만 다시 한다. ensureProjectLoaded 는 수집 폴링마다
+  // 새로 만들어지므로 같은 effect 에 두면 장표를 넘길 때 수집 화면으로 튕긴다(#69).
   useEffect(() => {
     initialModeSetRef.current = false;
+  }, [projectId]);
+
+  useEffect(() => {
     void ensureProjectLoaded(projectId);
   }, [ensureProjectLoaded, projectId]);
 
