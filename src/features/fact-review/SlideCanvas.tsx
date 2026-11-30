@@ -896,7 +896,7 @@ export function SlideCanvas({
 
           <div className="flex items-center justify-between">
             <span className="text-[13px] font-bold tracking-[0.18em] text-[#E9501F]">
-              DIVISION 4 · FACTBOOK REPORT &nbsp;|&nbsp; {bundle.project.industry_category}
+              {bundle.project.industry_category}
             </span>
           </div>
 
@@ -931,8 +931,6 @@ export function SlideCanvas({
             />
             <p className="mt-4 text-[15px] text-[#A3A3A3] tabular-nums">
               조사 기간: {bundle.project.period_start} ~ {bundle.project.period_end}
-              <span className="mx-3 text-[#404040]">|</span>
-              총 {bundle.slides.length}p
             </p>
           </div>
 
@@ -950,7 +948,6 @@ export function SlideCanvas({
               singleLine
               onCommit={(val) => onPatchSlide?.({ footnote: val })}
             />
-            <span className="font-mono tracking-wider">16:9 WIDESCREEN</span>
           </div>
         </div>
       </SlideStage>
@@ -1150,7 +1147,6 @@ export function SlideCanvas({
               singleLine
               onCommit={(val) => onPatchSlide?.({ footnote: val })}
             />
-            <span className="font-mono tracking-wider">DIVISION 4 · 16:9 WIDESCREEN</span>
           </div>
         </div>
       </SlideStage>
