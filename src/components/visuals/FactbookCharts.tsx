@@ -30,6 +30,80 @@ const SERIES_COLORS = [
   "#3A3A3A", // Industry
 ];
 
+/** 큰 수를 한국식 단위로 줄인다 (예: 3000000 → 300만, 150000000 → 1.5억). 축 숫자가 잘리지 않게 쓴다. */
+export function formatKoreanNumber(value: unknown): string {
+  const v = Number(value);
+  if (!Number.isFinite(v)) return String(value ?? "");
+  const abs = Math.abs(v);
+  const trim = (n: number) => String(Number(n.toFixed(1)));
+  if (abs >= 1e12) return `${trim(v / 1e12)}조`;
+  if (abs >= 1e8) return `${trim(v / 1e8)}억`;
+  if (abs >= 1e4) return `${trim(v / 1e4)}만`;
+  return v.toLocaleString("ko-KR");
+}
+
+const NUMERIC_AXIS_WIDTH = 58;
+
+function textWidth(text: string, fontSize: number): number {
+  let w = 0;
+  for (const ch of text) w += /[\u1100-\u11FF\u3130-\u318F\uAC00-\uD7AF\u3000-\u9FFF]/.test(ch) ? fontSize : fontSize * 0.6;
+  return w;
+}
+
+/** 범주 라벨을 축 폭 안에서 줄바꿈한다. 잘라내지 않고 최대 4줄까지 나눈다. */
+export function wrapLabel(text: string, maxWidth: number, fontSize: number, maxLines = 4): string[] {
+  const words = text.split(/(?<=\s)|(?<=·)/).filter((w) => w.length > 0);
+  const lines: string[] = [];
+  let cur = "";
+  const push = () => {
+    if (cur.trim()) lines.push(cur.trim());
+    cur = "";
+  };
+  for (const word of words) {
+    if (textWidth(cur + word, fontSize) <= maxWidth) {
+      cur += word;
+      continue;
+    }
+    push();
+    let rest = word;
+    while (textWidth(rest, fontSize) > maxWidth) {
+      let cut = rest.length;
+      while (cut > 1 && textWidth(rest.slice(0, cut), fontSize) > maxWidth) cut -= 1;
+      lines.push(rest.slice(0, cut).trim());
+      rest = rest.slice(cut);
+    }
+    cur = rest;
+  }
+  push();
+  if (lines.length > maxLines) {
+    const head = lines.slice(0, maxLines - 1);
+    head.push(lines.slice(maxLines - 1).join(" "));
+    return head;
+  }
+  return lines.length ? lines : [""];
+}
+
+type TickProps = { x?: number | string; y?: number | string; payload?: { value?: unknown } };
+
+/** 세로 막대 차트의 범주 라벨(왼쪽 축) — 축 폭에 맞춰 여러 줄로 그린다. */
+function categoryTick(width: number, fontSize: number, fill = "#111111", fontWeight = 600) {
+  const CategoryTick = ({ x = 0, y = 0, payload }: TickProps) => {
+    const lines = wrapLabel(String(payload?.value ?? ""), width - 10, fontSize);
+    const lh = fontSize * 1.18;
+    const nx = Number(x);
+    return (
+      <text x={nx} y={Number(y)} textAnchor="end" fill={fill} fontSize={fontSize} fontWeight={fontWeight}>
+        {lines.map((line, i) => (
+          <tspan key={i} x={nx} dy={i === 0 ? -((lines.length - 1) * lh) / 2 + fontSize * 0.35 : lh}>
+            {line}
+          </tspan>
+        ))}
+      </text>
+    );
+  };
+  return CategoryTick;
+}
+
 function pickSeriesColor(series: DataLabSeries, idx: number): string {
   if (series.owner_type === "OWN") return "#E9501F";
   if (series.owner_type === "INDUSTRY") return "#3A3A3A";
@@ -99,7 +173,7 @@ export function DataLabTrendChart({
       <ResponsiveContainer width="100%" height="100%">
         <LineChart
           data={chartData}
-          margin={{ top: 10, right: 16, left: -10, bottom: 4 }}
+          margin={{ top: 10, right: 16, left: 0, bottom: 4 }}
         >
           <CartesianGrid strokeDasharray="3 3" stroke="#E5E5E5" vertical={false} />
           <XAxis
@@ -231,7 +305,7 @@ export function DataLabSosBarChart({
               type="category"
               dataKey="name"
               width={fillHeight ? 128 : 118}
-              tick={{ fontSize: fillHeight ? 12.5 : 11, fill: "#111111", fontWeight: 600 }}
+              tick={categoryTick(fillHeight ? 128 : 118, fillHeight ? 12.5 : 11, "#111111", 600)}
               axisLine={false}
               tickLine={false}
             />
@@ -312,7 +386,7 @@ export function DataLabSosBarChart({
             type="category"
             dataKey="name"
             width={fillHeight ? 128 : 118}
-            tick={{ fontSize: fillHeight ? 12.5 : 11, fill: "#111111", fontWeight: 600 }}
+            tick={categoryTick(fillHeight ? 128 : 118, fillHeight ? 12.5 : 11, "#111111", 600)}
             axisLine={false}
             tickLine={false}
           />
@@ -412,8 +486,8 @@ export function VocSentimentChart({
           <YAxis
             type="category"
             dataKey="brand"
-            width={hasN ? (fillHeight ? 150 : 130) : fillHeight ? 96 : 82}
-            tick={{ fontSize: fillHeight ? 12.5 : 11, fill: "#111111", fontWeight: 700 }}
+            width={hasN ? (fillHeight ? 170 : 150) : fillHeight ? 96 : 82}
+            tick={categoryTick(hasN ? (fillHeight ? 170 : 150) : fillHeight ? 96 : 82, fillHeight ? 12.5 : 11, "#111111", 700)}
             axisLine={false}
             tickLine={false}
           />
@@ -508,6 +582,7 @@ export function HorizontalDataBarChart({
           <CartesianGrid strokeDasharray="3 3" stroke="#E5E5E5" horizontal={false} />
           <XAxis
             type="number"
+            tickFormatter={formatKoreanNumber}
             tick={{ fontSize: fillHeight ? 12 : 10, fill: "#4A4A4A" }}
             unit={unit && unit.length <= 4 ? unit : ""}
             axisLine={{ stroke: "#E5E5E5" }}
@@ -517,7 +592,7 @@ export function HorizontalDataBarChart({
             type="category"
             dataKey="label"
             width={fillHeight ? 124 : 110}
-            tick={{ fontSize: fillHeight ? 12.5 : 11, fill: "#111111", fontWeight: 600 }}
+            tick={categoryTick(fillHeight ? 124 : 110, fillHeight ? 12.5 : 11, "#111111", 600)}
             axisLine={false}
             tickLine={false}
           />
@@ -647,7 +722,7 @@ export function PressMonthlyChart({
   return (
     <div className={fillHeight ? "h-full min-h-[260px] w-full" : "h-[205px] w-full"}>
       <ResponsiveContainer width="100%" height="100%">
-        <BarChart data={items} margin={{ top: 8, right: 16, left: -10, bottom: 4 }}>
+        <BarChart data={items} margin={{ top: 8, right: 16, left: 0, bottom: 4 }}>
           <CartesianGrid strokeDasharray="3 3" stroke="#E5E5E5" vertical={false} />
           <XAxis
             dataKey="label"
@@ -657,6 +732,8 @@ export function PressMonthlyChart({
           />
           <YAxis
             allowDecimals={false}
+            width={NUMERIC_AXIS_WIDTH}
+            tickFormatter={formatKoreanNumber}
             tick={{ fontSize: fillHeight ? 12.5 : 12, fill: "#4A4A4A" }}
             axisLine={false}
             tickLine={false}
@@ -737,7 +814,7 @@ export function PressBrandTopicStackedChart({
             type="category"
             dataKey="brand"
             width={104}
-            tick={{ fontSize: 12.5, fill: "#111111", fontWeight: 700 }}
+            tick={categoryTick(104, 12.5, "#111111", 700)}
             axisLine={false}
             tickLine={false}
           />
@@ -773,10 +850,10 @@ export function MarketSizeSeriesChart({
   return (
     <div className={fillHeight ? "h-full min-h-[220px] w-full" : "h-[205px] w-full"}>
       <ResponsiveContainer width="100%" height="100%">
-        <BarChart data={items} margin={{ top: 18, right: 16, left: -6, bottom: 4 }}>
+        <BarChart data={items} margin={{ top: 18, right: 16, left: 0, bottom: 4 }}>
           <CartesianGrid strokeDasharray="3 3" stroke="#E5E5E5" vertical={false} />
           <XAxis dataKey="label" tick={{ fontSize: 12.5, fill: "#4A4A4A" }} axisLine={{ stroke: "#E5E5E5" }} tickLine={false} />
-          <YAxis tick={{ fontSize: 12, fill: "#4A4A4A" }} axisLine={false} tickLine={false} />
+          <YAxis width={NUMERIC_AXIS_WIDTH} tickFormatter={formatKoreanNumber} tick={{ fontSize: 12, fill: "#4A4A4A" }} axisLine={false} tickLine={false} />
           <Tooltip
             contentStyle={{ backgroundColor: "#FFFFFF", borderColor: "#D4D4D4", borderRadius: "8px", fontSize: "12px" }}
             formatter={(value) => [`${Number(value ?? 0).toLocaleString()}${unit ? ` ${unit}` : ""}`, "시장 규모"]}
@@ -785,7 +862,7 @@ export function MarketSizeSeriesChart({
             {items.map((entry, idx) => (
               <Cell key={`${entry.label}-${idx}`} fill={entry.highlight || idx === items.length - 1 ? "#E9501F" : "#111111"} />
             ))}
-            <LabelList dataKey="value" position="top" formatter={(v: unknown) => Number(v ?? 0).toLocaleString()} style={{ fill: "#111111", fontSize: "12px", fontWeight: 700 }} />
+            <LabelList dataKey="value" position="top" formatter={(v: unknown) => formatKoreanNumber(v)} style={{ fill: "#111111", fontSize: "12px", fontWeight: 700 }} />
           </Bar>
         </BarChart>
       </ResponsiveContainer>
@@ -1073,7 +1150,7 @@ export function DecouplingDualChart({
             </div>
             <div className="min-h-0 flex-1">
               <ResponsiveContainer width="100%" height="100%">
-                <LineChart data={p.points} margin={{ top: 6, right: 8, left: -18, bottom: 0 }}>
+                <LineChart data={p.points} margin={{ top: 6, right: 8, left: 0, bottom: 0 }}>
                   <CartesianGrid strokeDasharray="3 3" stroke="#EAEAEA" />
                   <XAxis
                     dataKey="period"
@@ -1085,6 +1162,8 @@ export function DecouplingDualChart({
                   />
                   <YAxis
                     domain={[0, "auto"]}
+                    width={50}
+                    tickFormatter={formatKoreanNumber}
                     tick={{ fontSize: 10, fill: "#737373" }}
                     axisLine={false}
                     tickLine={false}
