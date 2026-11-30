@@ -425,7 +425,7 @@ export function NewProjectWizard() {
                         type="text"
                         value={brandName}
                         onChange={(e) => setBrandName(e.target.value)}
-                        placeholder="예: 설화수"
+                        placeholder="예: 알파브랜드"
                         className="w-full h-11 px-3.5 rounded-[8px] border border-[#D4D4D4] bg-[#FAFAFA] focus:bg-white focus:border-[#111111] focus:outline-none text-[15px]"
                       />
                     </div>
@@ -437,7 +437,7 @@ export function NewProjectWizard() {
                         type="text"
                         value={productName}
                         onChange={(e) => setProductName(e.target.value)}
-                        placeholder="예: 윤조에센스 6세대"
+                        placeholder="예: 알파에센스 6세대"
                         className="w-full h-11 px-3.5 rounded-[8px] border border-[#D4D4D4] bg-[#FAFAFA] focus:bg-white focus:border-[#111111] focus:outline-none text-[15px]"
                       />
                     </div>
@@ -601,7 +601,7 @@ export function NewProjectWizard() {
                                 )
                               );
                             }}
-                            placeholder="경쟁 브랜드 (예: 라네즈)"
+                            placeholder="경쟁 브랜드 (예: 베타브랜드)"
                             className="h-10 px-3 rounded-[8px] border border-[#D4D4D4] text-[15px] focus:border-[#111111] focus:outline-none"
                           />
                           <input
@@ -615,7 +615,7 @@ export function NewProjectWizard() {
                                 )
                               );
                             }}
-                            placeholder="경쟁 제품명 (예: 워터뱅크 크림)"
+                            placeholder="경쟁 제품명 (예: 베타뱅크 크림)"
                             className="h-10 px-3 rounded-[8px] border border-[#D4D4D4] text-[15px] focus:border-[#111111] focus:outline-none"
                           />
                           {competitors.length > 1 ? (
@@ -771,7 +771,7 @@ export function NewProjectWizard() {
                           rows={3}
                           value={ownKeywords}
                           onChange={(e) => setOwnKeywords(e.target.value)}
-                          placeholder="예: 설화수, 윤조에센스, #설화수"
+                          placeholder="예: 알파브랜드, 알파에센스, #알파브랜드"
                           className="w-full p-2.5 rounded-[8px] border border-[#D4D4D4] text-[15px] focus:border-[#111111] focus:outline-none"
                         />
                       </div>
@@ -783,7 +783,7 @@ export function NewProjectWizard() {
                           rows={3}
                           value={compKeywords}
                           onChange={(e) => setCompKeywords(e.target.value)}
-                          placeholder="예: 라네즈 워터뱅크, 헤라 시그니아"
+                          placeholder="예: 베타브랜드 베타뱅크, 감마브랜드 리페어"
                           className="w-full p-2.5 rounded-[8px] border border-[#D4D4D4] text-[15px] focus:border-[#111111] focus:outline-none"
                         />
                       </div>
