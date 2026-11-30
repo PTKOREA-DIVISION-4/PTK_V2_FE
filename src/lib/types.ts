@@ -332,3 +332,30 @@ export interface ProjectBundle {
   workflow_meta?: WorkflowMeta;
   loaded?: boolean;
 }
+
+// ---- 팩트북별 API 비용 (백엔드 /api-costs, 원화는 호출 시점 환율 기준) ----
+export interface ApiCostBucket {
+  calls: number;
+  cost_usd: number;
+  cost_krw: number;
+  /** 금액을 확인하지 못한 호출 수 (합계에 포함되지 않음) */
+  unknown_calls: number;
+}
+
+export interface ProjectApiCostResponse {
+  project_id: string;
+  has_records: boolean;
+  total: ApiCostBucket;
+  by_provider: (ApiCostBucket & { provider: string; label: string; basis: string[] })[];
+  by_stage: (ApiCostBucket & { stage: string })[];
+  first_call_at: string | null;
+  last_call_at: string | null;
+  fx_rate_min: number | null;
+  fx_rate_max: number | null;
+}
+
+export interface ProjectApiCostTotal {
+  cost_krw: number;
+  calls: number;
+  unknown_calls: number;
+}

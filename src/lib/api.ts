@@ -1,4 +1,6 @@
 import type {
+  ProjectApiCostResponse,
+  ProjectApiCostTotal,
   AnalysisTrack,
   CommentDiffResponse,
   DataLabSeries,
@@ -182,6 +184,12 @@ export const factbookApi = {
     apiFetch<{ status: string; api_readiness: Record<string, boolean> }>("/health"),
 
   listProjects: () => apiFetch<Project[]>("/api/v1/projects"),
+
+  listApiCostTotals: () =>
+    apiFetch<Record<string, ProjectApiCostTotal>>("/api/v1/projects/api-costs"),
+
+  getProjectApiCosts: (projectId: string) =>
+    apiFetch<ProjectApiCostResponse>(`/api/v1/projects/${projectId}/api-costs`),
 
   getProjectSummary: (projectId: string) =>
     apiFetch<BackendProjectSummaryResponse>(`/api/v1/projects/${projectId}/summary`),
