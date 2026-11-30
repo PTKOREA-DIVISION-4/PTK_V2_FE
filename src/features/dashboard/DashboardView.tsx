@@ -18,6 +18,7 @@ import { StatusBadge } from "@/components/ui/StatusBadge";
 import { StyledSelect } from "@/components/ui/StyledSelect";
 import { useToast } from "@/components/ui/ToastProvider";
 import { factbookApi } from "@/lib/api";
+import { toKstDate } from "@/lib/datetime";
 import { formatKrw } from "@/features/studio/ApiCostChip";
 import type { AnalysisTrack, ProjectApiCostTotal } from "@/lib/types";
 
@@ -354,7 +355,7 @@ export function DashboardView() {
                           ? `${meta.approved_slides_count}/${meta.total_slides_count}장 확정`
                           : `원문 ${meta.total_sources_count}건`}
                         {" · "}
-                        {project.updated_at.slice(5, 10).replace("-", ".")}
+                        {toKstDate(project.updated_at).slice(5).replace("-", ".")}
                         {" · "}
                         {costLabel(project.id)}
                       </span>
@@ -459,7 +460,7 @@ export function DashboardView() {
                         {costLabel(project.id).replace(/^API /, "")}
                       </td>
                       <td className="px-4 py-3.5 text-right text-[14px] tabular-nums whitespace-nowrap text-[#8C8C8C]">
-                        {project.updated_at.slice(0, 10)}
+                        {toKstDate(project.updated_at)}
                       </td>
                       <td className="px-4 py-3.5 text-right whitespace-nowrap">
                         <div className="inline-flex items-center gap-1.5">
