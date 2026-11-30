@@ -162,13 +162,21 @@ export function NewProjectWizard() {
         title: "백엔드 추천 키워드·해시태그가 적용되었습니다.",
       });
     } catch {
-      setOwnKeywords(`${b}, ${p}, ${b} ${p}, ${p} 후기, #${b.replace(/\s+/g, "")}`);
-      setCompKeywords(
-        comps.length > 0
-          ? comps.map((c) => `${c}, ${c} 비교`).join(", ")
-          : `${industry} 대표 경쟁 제품`
+      // 백엔드 recommend_keywords 와 같은 규칙: 업종 라벨('패션/어패럴')이 아니라 제품명을 축으로 만든다
+      const tag = (...parts: string[]) => `#${parts.map((x) => x.replace(/[\s/·,#]+/g, "")).join("")}`;
+      const item = p.startsWith(b) && p !== b ? p.slice(b.length).trim() : p;
+      setOwnKeywords(
+        [b, `${b} ${item}`, `${b} ${item} 후기`, `${b} ${item} 추천`, tag(b), tag(b, item)].join(", ")
       );
-      setIndKeywords(`${industry}, ${industry} 추천, ${industry} 트렌드`);
+      setCompKeywords(
+        [
+          ...comps.flatMap((c) => [c, `${c} ${item}`]),
+          ...comps.flatMap((c) => [tag(c), tag(c, item)]),
+        ].join(", ")
+      );
+      setIndKeywords(
+        [item, `${item} 추천`, `${item} 브랜드`, `${item} 순위`, `${item} 후기`, tag(item), tag(item, "추천")].join(", ")
+      );
       pushToast({
         tone: "info",
         title: "기본 추천 키워드·해시태그가 채워졌습니다.",
