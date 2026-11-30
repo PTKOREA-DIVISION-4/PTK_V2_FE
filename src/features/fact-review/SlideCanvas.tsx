@@ -1966,6 +1966,29 @@ export function SlideCanvas({
                 return { avgText: cell(3), ratio: Number.isFinite(ratio) ? ratio : null, ratioText: ratioCell, basis: cell(5) };
               };
               const hasViews = rows.some((r) => metricsOf(r).avgText);
+              // 카드 안 텍스트도 표 칸과 같은 값을 바로 고칠 수 있게 한다
+              const channelCell = (rIdx: number, col: number, value: string, label: string, fontSize: number, className: string) => (
+                <EditableText
+                  value={value}
+                  slotKey={`channel.${rIdx}.${col}`}
+                  label={label}
+                  defaultFontSize={fontSize}
+                  isEditMode={isEditMode}
+                  selectedSlotKey={selectedSlotKey}
+                  styleOverride={styleMap[`channel.${rIdx}.${col}`]}
+                  onSelectSlot={onSelectSlot}
+                  onEditingChange={setIsActivelyEditing}
+                  singleLine
+                  onCommit={(val) => {
+                    if (!slide.table) return;
+                    const nextRows = slide.table.rows.map((r, ri) =>
+                      ri === rIdx ? r.map((c, ci) => (ci === col ? val : c)) : [...r]
+                    );
+                    onPatchSlide?.({ table: { headers: slide.table.headers, rows: nextRows } });
+                  }}
+                  className={className}
+                />
+              );
               return (
                 <div
                   className={`grid h-full content-start gap-5 ${
@@ -1989,11 +2012,11 @@ export function SlideCanvas({
                           <ChannelGlyph channelKey={key} size={34} />
                           <div className="min-w-0 flex-1">
                             <p className="text-[17px] font-extrabold text-[#111111]">{CHANNEL_META[key].label}</p>
-                            <p className="truncate text-[14px] text-[#4A4A4A]">{String(row[1] ?? "")}</p>
+                            {channelCell(idx, 1, String(row[1] ?? ""), `채널 ${idx + 1} 계정`, 14, "block truncate text-[14px] text-[#4A4A4A]")}
                           </div>
                           {r && r >= 2 ? (
                             <span className="shrink-0 rounded-full bg-[#E9501F] px-3 py-1 text-[13px] font-bold text-white tabular-nums">
-                              팔로워의 {m.ratioText}
+                              팔로워의 {channelCell(idx, 4, m.ratioText, `채널 ${idx + 1} 팔로워 대비`, 13, "")}
                             </span>
                           ) : null}
                         </div>
@@ -2003,7 +2026,7 @@ export function SlideCanvas({
                               <div>
                                 <p className="text-[13px] font-semibold text-[#737373]">팔로워·구독자</p>
                                 <p className="text-[28px] font-extrabold leading-tight tabular-nums text-[#111111]">
-                                  {String(row[2] ?? "확인 못 함")}
+                                  {channelCell(idx, 2, String(row[2] ?? "확인 못 함"), `채널 ${idx + 1} 팔로워`, 28, "")}
                                 </p>
                               </div>
                               <div>
@@ -2013,7 +2036,7 @@ export function SlideCanvas({
                                     m.avgText ? "text-[#E9501F]" : "text-[#A3A3A3]"
                                   }`}
                                 >
-                                  {m.avgText || "확인 못 함"}
+                                  {channelCell(idx, 3, m.avgText || "확인 못 함", `채널 ${idx + 1} 평균 조회`, 28, "")}
                                 </p>
                               </div>
                             </div>
@@ -2032,7 +2055,11 @@ export function SlideCanvas({
                                 ))}
                               </div>
                             ) : null}
-                            {m.basis ? <p className="text-[12px] text-[#8C8C8C]">{m.basis}</p> : null}
+                            {m.basis ? (
+                              <p className="text-[12px] text-[#8C8C8C]">
+                                {channelCell(idx, 5, m.basis, `채널 ${idx + 1} 집계 기준`, 12, "")}
+                              </p>
+                            ) : null}
                           </>
                         ) : (
                           <div>
@@ -2042,7 +2069,7 @@ export function SlideCanvas({
                                 idx === 0 ? "text-[#E9501F]" : "text-[#111111]"
                               }`}
                             >
-                              {String(row[2] ?? "확인 못 함")}
+                              {channelCell(idx, 2, String(row[2] ?? "확인 못 함"), `채널 ${idx + 1} 팔로워`, 30, "")}
                             </p>
                           </div>
                         )}
