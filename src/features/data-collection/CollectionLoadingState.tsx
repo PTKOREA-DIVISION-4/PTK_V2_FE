@@ -20,6 +20,22 @@ function formatElapsed(seconds: number): string {
   return `${m}:${s}`;
 }
 
+/**
+ * 작업이 이미 끝났는데(취소·실패·중단) 하위 항목이 '대기/진행 중'으로 남아 있으면 실제로는 멈춘 것이다.
+ * 그대로 그리면 스피너가 계속 돌아 진행 중으로 오해하므로 '실패(중단)'로 본다.
+ */
+export function effectiveSubtaskStatus(
+  jobStatus: string,
+  isCollecting: boolean,
+  subtaskStatus: string
+): string {
+  if (!isCollecting && jobStatus !== "RUNNING" && jobStatus !== "PENDING" &&
+      (subtaskStatus === "RUNNING" || subtaskStatus === "PENDING")) {
+    return "FAILED";
+  }
+  return subtaskStatus;
+}
+
 // 6개 원천이 동시에 수집되므로 4줄로는 원천별 진행이 바로 밀려난다
 const LIVE_LOG_LINES = 8;
 
@@ -55,7 +71,9 @@ export function CollectionProgressPanel({
   }, [isCollecting, job.id]);
 
   const completedSubtasks = job.subtasks.filter((s) => s.status === "COMPLETED").length;
-  const failedSubtasks = job.subtasks.filter((s) => s.status === "FAILED");
+  const failedSubtasks = job.subtasks.filter(
+    (s) => effectiveSubtaskStatus(job.status, isCollecting, s.status) === "FAILED"
+  );
   const totalSubtasks = job.subtasks.length;
   const barPct = isCollecting
     ? Math.max(8, Math.min(99, job.progress_pct || Math.round((completedSubtasks / Math.max(1, totalSubtasks)) * 100)))
@@ -71,7 +89,9 @@ export function CollectionProgressPanel({
         ? { tone: "amber" as const, label: `부분 완료 (${failedSubtasks.length}개 재시도 권장)` }
         : job.status === "FAILED"
           ? { tone: "coral" as const, label: "수집 오류" }
-          : { tone: "slate" as const, label: "수집 대기" };
+          : job.status === "CANCELLED"
+            ? { tone: "amber" as const, label: `수집 중단 (${failedSubtasks.length}개 재수집 필요)` }
+            : { tone: "slate" as const, label: "수집 대기" };
 
   return (
     <section
@@ -88,7 +108,7 @@ export function CollectionProgressPanel({
               ? "progress-bar-shimmer"
               : job.status === "FAILED"
                 ? "bg-[#DC2626]"
-                : job.status === "PARTIAL_SUCCESS"
+                : job.status === "PARTIAL_SUCCESS" || job.status === "CANCELLED"
                   ? "bg-[#D97706]"
                   : "bg-[#1F8A5B]"
           }`}
@@ -174,9 +194,11 @@ export function CollectionProgressPanel({
         <div className="space-y-3 border-t border-[#E5E5E5] bg-[#FAFAFA] px-4 py-3.5">
           <div className="grid gap-2.5 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
             {job.subtasks.map((st) => {
-              const isRun = st.status === "RUNNING";
-              const isDone = st.status === "COMPLETED";
-              const isFail = st.status === "FAILED";
+              const status = effectiveSubtaskStatus(job.status, isCollecting, st.status);
+              const isRun = status === "RUNNING";
+              const isDone = status === "COMPLETED";
+              const isFail = status === "FAILED";
+              const stoppedEarly = isFail && st.status !== "FAILED";
 
               return (
                 <div
@@ -206,7 +228,11 @@ export function CollectionProgressPanel({
                         <span className="truncate">{st.label}</span>
                       </div>
 
-                      {st.error_message ? (
+                      {stoppedEarly ? (
+                        <p className="mt-1 line-clamp-2 text-[13px] text-[#DC2626]">
+                          작업이 중단되어 끝나지 않았습니다. 다시 수집해 주세요.
+                        </p>
+                      ) : st.error_message ? (
                         <p className="mt-1 line-clamp-2 text-[13px] text-[#DC2626]">
                           {st.error_message}
                         </p>
