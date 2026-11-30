@@ -174,7 +174,7 @@ export function ChannelBadge({
   const displayLabel = labelOverride ?? meta.label;
   return (
     <span
-      className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-[6px] border px-2 py-1 text-[12px] font-semibold leading-none"
+      className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-[6px] border px-2 py-1 text-[14px] font-semibold leading-none"
       style={{
         backgroundColor: meta.bg,
         borderColor: meta.border,

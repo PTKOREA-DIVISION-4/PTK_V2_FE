@@ -137,14 +137,14 @@ export function SlideFormatToolbar({
   const preventBlur = (e: React.MouseEvent) => e.preventDefault();
 
   return (
-    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E5E5E5] bg-white px-4 py-1.5 text-[11.5px] shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
+    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E5E5E5] bg-white px-4 py-1.5 text-[13.5px] shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
       <div className="flex flex-wrap items-center gap-1.5">
         {/* Edit mode toggle */}
         <button
           type="button"
           onMouseDown={preventBlur}
           onClick={onToggleEditMode}
-          className={`inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-[11px] font-bold transition-colors ${
+          className={`inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-[13px] font-bold transition-colors ${
             isEditMode
               ? "border-[#E9501F] bg-[#FFF4EE] text-[#E9501F]"
               : "border-[#E0E0E0] bg-[#FAFAFA] text-[#555555] hover:bg-[#F0F0F0]"
@@ -165,7 +165,7 @@ export function SlideFormatToolbar({
         </button>
 
         {/* Active element indicator */}
-        <span className="max-w-[160px] truncate rounded border border-[#EBEBEB] bg-[#F7F7F8] px-2 py-1 text-[10.5px] font-medium text-[#555555]">
+        <span className="max-w-[160px] truncate rounded border border-[#EBEBEB] bg-[#F7F7F8] px-2 py-1 text-[12.5px] font-medium text-[#555555]">
           {selectedSlot ? selectedSlot.label : "텍스트 클릭하여 선택"}
         </span>
 
@@ -188,7 +188,7 @@ export function SlideFormatToolbar({
           >
             A-
           </button>
-          <span className="min-w-[34px] border-x border-[#E5E5E5] bg-white px-1.5 py-1 text-center text-[10.5px] font-semibold tabular-nums text-[#222222]">
+          <span className="min-w-[34px] border-x border-[#E5E5E5] bg-white px-1.5 py-1 text-center text-[12.5px] font-semibold tabular-nums text-[#222222]">
             {selectedSlot ? `${currentFontSize}px` : "-"}
           </span>
           <button
@@ -293,7 +293,7 @@ export function SlideFormatToolbar({
 
         {/* Text color swatches */}
         <div className="flex items-center gap-1" title="글자 색상">
-          <span className="text-[10px] font-semibold text-[#888888]">글자</span>
+          <span className="text-[12px] font-semibold text-[#888888]">글자</span>
           {TEXT_COLOR_SWATCHES.map((sw) => {
             const active = activeStyle.color?.toLowerCase() === sw.hex.toLowerCase();
             return (
@@ -319,7 +319,7 @@ export function SlideFormatToolbar({
 
         {/* Highlight / Fill swatches */}
         <div className="flex items-center gap-1" title="강조 배경색">
-          <span className="text-[10px] font-semibold text-[#888888]">배경</span>
+          <span className="text-[12px] font-semibold text-[#888888]">배경</span>
           {BG_COLOR_SWATCHES.map((sw) => {
             const active = (activeStyle.bgColor || "") === sw.hex;
             return (
@@ -356,7 +356,7 @@ export function SlideFormatToolbar({
                   type="button"
                   onMouseDown={preventBlur}
                   onClick={onAddTableRow}
-                  className="inline-flex items-center gap-0.5 rounded border border-[#E5E5E5] bg-[#FAFAFA] px-1.5 py-1 text-[10.5px] font-semibold text-[#333333] hover:bg-[#EEEEEE]"
+                  className="inline-flex items-center gap-0.5 rounded border border-[#E5E5E5] bg-[#FAFAFA] px-1.5 py-1 text-[12.5px] font-semibold text-[#333333] hover:bg-[#EEEEEE]"
                   title="표에 빈 행 추가"
                 >
                   <Plus className="h-3 w-3" />행
@@ -366,7 +366,7 @@ export function SlideFormatToolbar({
                   disabled={(slide.table?.rows.length || 0) <= 1}
                   onMouseDown={preventBlur}
                   onClick={onRemoveTableRow}
-                  className="inline-flex items-center gap-0.5 rounded border border-[#E5E5E5] bg-[#FAFAFA] px-1.5 py-1 text-[10.5px] font-semibold text-[#333333] hover:bg-[#EEEEEE] disabled:cursor-not-allowed disabled:opacity-40"
+                  className="inline-flex items-center gap-0.5 rounded border border-[#E5E5E5] bg-[#FAFAFA] px-1.5 py-1 text-[12.5px] font-semibold text-[#333333] hover:bg-[#EEEEEE] disabled:cursor-not-allowed disabled:opacity-40"
                   title="표 마지막 행 삭제"
                 >
                   <Minus className="h-3 w-3" />행
@@ -378,7 +378,7 @@ export function SlideFormatToolbar({
                 type="button"
                 onMouseDown={preventBlur}
                 onClick={onAddBullet}
-                className="inline-flex items-center gap-0.5 rounded border border-[#E5E5E5] bg-[#FAFAFA] px-1.5 py-1 text-[10.5px] font-semibold text-[#333333] hover:bg-[#EEEEEE]"
+                className="inline-flex items-center gap-0.5 rounded border border-[#E5E5E5] bg-[#FAFAFA] px-1.5 py-1 text-[12.5px] font-semibold text-[#333333] hover:bg-[#EEEEEE]"
                 title="하단 관찰된 특징 추가"
               >
                 <Sparkles className="h-3 w-3 text-[#E9501F]" />
@@ -395,7 +395,7 @@ export function SlideFormatToolbar({
           type="button"
           onMouseDown={preventBlur}
           onClick={onResetStyle}
-          className="inline-flex items-center gap-1 rounded border border-[#E5E5E5] bg-[#FAFAFA] px-2 py-1 text-[10.5px] font-semibold text-[#555555] hover:bg-[#EEEEEE]"
+          className="inline-flex items-center gap-1 rounded border border-[#E5E5E5] bg-[#FAFAFA] px-2 py-1 text-[12.5px] font-semibold text-[#555555] hover:bg-[#EEEEEE]"
           title={selectedSlot ? "선택 영역 서식 초기화" : "슬라이드 서식 전체 초기화"}
         >
           <RotateCcw className="h-3 w-3" />
@@ -407,14 +407,14 @@ export function SlideFormatToolbar({
           disabled={!canUndo}
           onMouseDown={preventBlur}
           onClick={onUndo}
-          className="inline-flex items-center gap-1 rounded border border-[#E5E5E5] bg-[#FAFAFA] px-2 py-1 text-[10.5px] font-semibold text-[#333333] hover:bg-[#EEEEEE] disabled:cursor-not-allowed disabled:opacity-40"
+          className="inline-flex items-center gap-1 rounded border border-[#E5E5E5] bg-[#FAFAFA] px-2 py-1 text-[12.5px] font-semibold text-[#333333] hover:bg-[#EEEEEE] disabled:cursor-not-allowed disabled:opacity-40"
           title="방금 수정 되돌리기 (Ctrl/Cmd+Z)"
         >
           <Undo2 className="h-3 w-3" />
           되돌리기
         </button>
 
-        <span className="ml-1 inline-flex min-w-[54px] items-center justify-end gap-1 text-[10.5px] font-medium text-[#777777]">
+        <span className="ml-1 inline-flex min-w-[54px] items-center justify-end gap-1 text-[12.5px] font-medium text-[#777777]">
           {saveStatus === "saving" && (
             <>
               <Loader2 className="h-3 w-3 animate-spin text-[#E9501F]" />

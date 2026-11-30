@@ -43,7 +43,7 @@ export function Modal({
           <div>
             <h2 className="text-[17px] font-semibold text-[#111111]">{title}</h2>
             {description && (
-              <p className="text-xs text-[#8C8C8C] mt-0.5">{description}</p>
+              <p className="text-[14px] text-[#8C8C8C] mt-0.5">{description}</p>
             )}
           </div>
           <button

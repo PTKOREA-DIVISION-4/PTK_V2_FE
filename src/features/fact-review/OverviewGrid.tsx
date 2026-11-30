@@ -76,8 +76,8 @@ export function OverviewGrid({
   };
 
   return (
-    <div className="min-h-[calc(100vh-84px)] bg-[#F5F5F5] px-6 pb-14">
-      <div className="sticky top-[84px] z-20 -mx-6 mb-5 border-b border-[#E5E5E5] bg-[#F5F5F5]/95 px-6 py-2.5 backdrop-blur-xs">
+    <div className="min-h-[calc(100vh-102px)] bg-[#F5F5F5] px-6 pb-14">
+      <div className="sticky top-[102px] z-20 -mx-6 mb-5 border-b border-[#E5E5E5] bg-[#F5F5F5]/95 px-6 py-2.5 backdrop-blur-xs">
         <div className="mx-auto flex max-w-[1640px] flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-1.5">
             {(
@@ -92,7 +92,7 @@ export function OverviewGrid({
                 key={item.key}
                 type="button"
                 onClick={() => setStatusFilter(item.key)}
-                className={`h-8 shrink-0 whitespace-nowrap rounded-[8px] px-3 text-xs font-medium transition-colors cursor-pointer ${
+                className={`h-8 shrink-0 whitespace-nowrap rounded-[8px] px-3 text-[14px] font-medium transition-colors cursor-pointer ${
                   statusFilter === item.key
                     ? "bg-[#111111] text-white"
                     : "border border-[#D4D4D4] bg-white text-[#4A4A4A] hover:text-[#111111]"
@@ -116,7 +116,7 @@ export function OverviewGrid({
                       title: `5. 현황 요약을 ${mode === "SPLIT_2" ? "2장" : "4장"} 분할로 전환했습니다.`,
                     });
                   }}
-                  className={`rounded-[6px] px-2.5 py-1 text-xs font-medium transition-colors cursor-pointer ${
+                  className={`rounded-[6px] px-2.5 py-1 text-[14px] font-medium transition-colors cursor-pointer ${
                     bundle.project.summary_split_mode === mode
                       ? "bg-[#111111] text-white"
                       : "text-[#4A4A4A] hover:text-[#111111]"
@@ -130,7 +130,7 @@ export function OverviewGrid({
             <button
               type="button"
               onClick={handleApproveAllVisible}
-              className="inline-flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-[8px] bg-[#111111] px-3 text-xs font-medium text-white hover:bg-[#262626] cursor-pointer"
+              className="inline-flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-[8px] bg-[#111111] px-3 text-[14px] font-medium text-white hover:bg-[#262626] cursor-pointer"
             >
               <CheckCheck className="h-3.5 w-3.5 shrink-0" />
               모두 확정
@@ -143,7 +143,7 @@ export function OverviewGrid({
         {filteredSlides.length === 0 ? (
           <div className="flex flex-col items-center justify-center rounded-[12px] border border-[#E5E5E5] bg-white py-16 text-center">
             <Layers className="h-7 w-7 text-[#8C8C8C]" />
-            <p className="mt-2.5 text-sm font-medium text-[#4A4A4A]">
+            <p className="mt-2.5 text-[15px] font-medium text-[#4A4A4A]">
               해당 상태의 장표가 없습니다.
             </p>
           </div>
@@ -159,10 +159,10 @@ export function OverviewGrid({
                 <section key={sec} className="space-y-3">
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2">
-                      <h3 className="text-[13px] font-semibold text-[#111111]">
+                      <h3 className="text-[15px] font-semibold text-[#111111]">
                         {SECTION_LABELS[sec]}
                       </h3>
-                      <span className="text-xs tabular-nums text-[#8C8C8C]">
+                      <span className="text-[14px] tabular-nums text-[#8C8C8C]">
                         {slidesInSec.length}장
                       </span>
                     </div>
@@ -180,7 +180,7 @@ export function OverviewGrid({
                             title: `${SECTION_LABELS[sec]} ${cnt}개 장표를 확정했습니다.`,
                           });
                         }}
-                        className="h-7 rounded-[8px] border border-[#D4D4D4] bg-white px-2.5 text-[11px] font-medium text-[#111111] hover:bg-[#FAFAFA] cursor-pointer"
+                        className="h-7 rounded-[8px] border border-[#D4D4D4] bg-white px-2.5 text-[13px] font-medium text-[#111111] hover:bg-[#FAFAFA] cursor-pointer"
                       >
                         섹션 일괄 확정
                       </button>
@@ -198,8 +198,8 @@ export function OverviewGrid({
                           <SlideCanvas slide={slide} bundle={bundle} compact />
                         </button>
 
-                        <div className="flex items-center gap-2 px-0.5 pt-2 text-[12px]">
-                          <span className="font-mono text-[11px] tabular-nums text-[#8C8C8C]">
+                        <div className="flex items-center gap-2 px-0.5 pt-2 text-[14px]">
+                          <span className="font-mono text-[13px] tabular-nums text-[#8C8C8C]">
                             {slide.slide_order}
                           </span>
                           <button
@@ -219,7 +219,7 @@ export function OverviewGrid({
                                     : "APPROVED",
                               })
                             }
-                            className={`shrink-0 text-[11px] font-medium cursor-pointer ${
+                            className={`shrink-0 text-[13px] font-medium cursor-pointer ${
                               slide.review_status === "APPROVED"
                                 ? "text-[#1F8A5B]"
                                 : slide.review_status === "COMMENT_APPLIED"

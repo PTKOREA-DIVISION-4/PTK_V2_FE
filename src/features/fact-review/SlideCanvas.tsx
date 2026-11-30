@@ -2987,7 +2987,7 @@ export function SlideCanvas({
         {showBottomInsightStrip && (
           <div className="shrink-0 border-t border-[#EAEAEA] py-2.5">
             <div className="flex items-center gap-4">
-              <div className="shrink-0 whitespace-nowrap border-r border-[#EAEAEA] pr-4 text-[12.5px] font-extrabold leading-[19px] text-[#E9501F]">
+              <div className="shrink-0 whitespace-nowrap border-r border-[#EAEAEA] pr-4 text-[14px] font-extrabold leading-[22px] text-[#E9501F]">
                 관찰된 특징
               </div>
               <div
@@ -3017,8 +3017,8 @@ export function SlideCanvas({
                       }`}
                     >
                       <div className="flex items-start gap-2">
-                        <span className="flex h-[19px] shrink-0 items-center">
-                          <span className="inline-flex h-[17px] w-[17px] items-center justify-center rounded-full border-[1.5px] border-[#E9501F] text-[10px] font-extrabold leading-none text-[#E9501F] tabular-nums">
+                        <span className="flex h-[24px] shrink-0 items-center">
+                          <span className="inline-flex h-[22px] w-[22px] items-center justify-center rounded-full border-[1.5px] border-[#E9501F] text-[13px] font-extrabold leading-none text-[#E9501F] tabular-nums">
                             {i + 1}
                           </span>
                         </span>
@@ -3028,7 +3028,7 @@ export function SlideCanvas({
                             value={isBridge && !isEditMode ? `→ ${b.claim}` : b.claim}
                             slotKey={bKey}
                             label={`관찰된 특징 ${i + 1}`}
-                            defaultFontSize={13.5}
+                            defaultFontSize={17}
                             isEditMode={isEditMode}
                             selectedSlotKey={selectedSlotKey}
                             styleOverride={styleMap[bKey]}
@@ -3041,7 +3041,7 @@ export function SlideCanvas({
                               );
                               onPatchSlide?.({ bullets: next });
                             }}
-                            className="break-keep text-[13.5px] font-semibold leading-[19px] text-[#111111]"
+                            className="break-keep text-[17px] font-bold leading-[24px] text-[#111111]"
                           />
                         </div>
                       </div>

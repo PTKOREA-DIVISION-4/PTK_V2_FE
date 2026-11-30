@@ -107,7 +107,7 @@ export function DashboardView() {
                     key={tab.key}
                     type="button"
                     onClick={() => setStatusTab(tab.key)}
-                    className={`flex h-full shrink-0 items-center gap-1.5 border-b-2 px-3 text-[13px] whitespace-nowrap transition-colors cursor-pointer ${
+                    className={`flex h-full shrink-0 items-center gap-1.5 border-b-2 px-3 text-[15px] whitespace-nowrap transition-colors cursor-pointer ${
                       active
                         ? "border-[#111111] font-semibold text-[#111111]"
                         : "border-transparent font-medium text-[#4A4A4A] hover:text-[#111111]"
@@ -115,7 +115,7 @@ export function DashboardView() {
                   >
                     <span>{tab.label}</span>
                     <span
-                      className={`text-[11px] tabular-nums ${
+                      className={`text-[13px] tabular-nums ${
                         active ? "text-[#111111]" : "text-[#8C8C8C]"
                       }`}
                     >
@@ -136,7 +136,7 @@ export function DashboardView() {
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="브랜드, 제품, 문서명 검색..."
-                className="h-9 w-full rounded-[8px] border border-[#D4D4D4] bg-[#FAFAFA] pl-9 pr-3 text-[13px] text-[#111111] placeholder:text-[#8C8C8C] focus:border-[#111111] focus:bg-white focus:outline-none"
+                className="h-9 w-full rounded-[8px] border border-[#D4D4D4] bg-[#FAFAFA] pl-9 pr-3 text-[15px] text-[#111111] placeholder:text-[#8C8C8C] focus:border-[#111111] focus:bg-white focus:outline-none"
               />
             </div>
 
@@ -149,7 +149,7 @@ export function DashboardView() {
                   title: "프로젝트 목록을 새로고침했습니다.",
                 });
               }}
-              className="hidden sm:inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-[8px] px-3 text-[13px] font-medium text-[#4A4A4A] hover:bg-[#F5F5F5] hover:text-[#111111] transition-colors cursor-pointer"
+              className="hidden sm:inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-[8px] px-3 text-[15px] font-medium text-[#4A4A4A] hover:bg-[#F5F5F5] hover:text-[#111111] transition-colors cursor-pointer"
             >
               <RotateCcw className="h-3.5 w-3.5 shrink-0" />
               새로고침
@@ -157,7 +157,7 @@ export function DashboardView() {
 
             <Link
               href="/projects/new"
-              className="inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-[8px] bg-[#111111] px-4 text-[13px] font-medium text-white hover:bg-[#262626] transition-colors"
+              className="inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-[8px] bg-[#111111] px-4 text-[15px] font-medium text-white hover:bg-[#262626] transition-colors"
             >
               <Plus className="h-4 w-4 shrink-0" />
               새 팩트북
@@ -189,7 +189,7 @@ export function DashboardView() {
                     key={item.key}
                     type="button"
                     onClick={() => setTrackFilter(item.key)}
-                    className={`h-7 shrink-0 whitespace-nowrap rounded-[6px] px-3 text-xs font-medium transition-colors cursor-pointer ${
+                    className={`h-7 shrink-0 whitespace-nowrap rounded-[6px] px-3 text-[14px] font-medium transition-colors cursor-pointer ${
                       active
                         ? "bg-white text-[#111111] shadow-2xs"
                         : "text-[#4A4A4A] hover:text-[#111111]"
@@ -243,21 +243,21 @@ export function DashboardView() {
 
         {/* Empty State */}
         {loadingList && bundles.length === 0 ? (
-          <div className="flex flex-col items-center justify-center rounded-[12px] border border-[#E5E5E5] bg-[#FAFAFA] py-24 text-center text-sm text-[#4A4A4A]">
+          <div className="flex flex-col items-center justify-center rounded-[12px] border border-[#E5E5E5] bg-[#FAFAFA] py-24 text-center text-[15px] text-[#4A4A4A]">
             팩트북 워크스페이스를 불러오는 중입니다...
           </div>
         ) : filteredBundles.length === 0 ? (
           <div className="flex flex-col items-center justify-center rounded-[12px] border border-[#E5E5E5] bg-[#FAFAFA] py-20 text-center">
             <Sparkles className="h-6 w-6 text-[#8C8C8C]" />
-            <p className="mt-2.5 text-[15px] font-medium text-[#111111]">
+            <p className="mt-2.5 text-[17px] font-medium text-[#111111]">
               조건에 맞는 팩트북 문서가 없습니다
             </p>
-            <p className="mt-1 text-[13px] text-[#8C8C8C]">
+            <p className="mt-1 text-[15px] text-[#8C8C8C]">
               상단 필터를 초기화하거나 새 팩트북을 시작해 보세요.
             </p>
             <Link
               href="/projects/new"
-              className="mt-5 inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-[8px] bg-[#111111] px-4 text-[13px] font-medium text-white hover:bg-[#262626]"
+              className="mt-5 inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-[8px] bg-[#111111] px-4 text-[15px] font-medium text-white hover:bg-[#262626]"
             >
               <Plus className="h-4 w-4 shrink-0" />
               새 팩트북 만들기
@@ -281,10 +281,10 @@ export function DashboardView() {
                     className="relative flex aspect-[16/9] flex-col justify-between overflow-hidden rounded-[8px] border border-[#E5E5E5] bg-white p-5 shadow-[0_1px_2px_rgba(17,17,17,0.03)] transition-all group-hover:border-[#111111] group-hover:shadow-[0_6px_20px_-10px_rgba(17,17,17,0.14)]"
                   >
                     <div className="flex items-center justify-between gap-2">
-                      <span className="truncate text-[10px] font-medium text-[#8C8C8C]">
+                      <span className="truncate text-[12px] font-medium text-[#8C8C8C]">
                         {project.industry_category}
                       </span>
-                      <span className="shrink-0 rounded-[6px] border border-[#E5E5E5] bg-white px-1.5 py-0.5 text-[10px] font-medium text-[#4A4A4A]">
+                      <span className="shrink-0 rounded-[6px] border border-[#E5E5E5] bg-white px-1.5 py-0.5 text-[12px] font-medium text-[#4A4A4A]">
                         PPT
                       </span>
                     </div>
@@ -295,7 +295,7 @@ export function DashboardView() {
                         style={{ backgroundColor: accentColor }}
                       />
                       <p
-                        className="mt-2 text-[10px] font-bold tracking-wide"
+                        className="mt-2 text-[12px] font-bold tracking-wide"
                         style={{ color: accentColor }}
                       >
                         FACT BOOK
@@ -303,12 +303,12 @@ export function DashboardView() {
                       <p className="mt-1 truncate text-[17px] font-bold leading-tight text-[#111111]">
                         {project.brand_name}
                       </p>
-                      <p className="mt-0.5 truncate text-[11px] text-[#4A4A4A]">
+                      <p className="mt-0.5 truncate text-[13px] text-[#4A4A4A]">
                         {project.product_name}
                       </p>
                     </div>
 
-                    <span className="text-[10px] tabular-nums text-[#8C8C8C]">
+                    <span className="text-[12px] tabular-nums text-[#8C8C8C]">
                       {project.period_start} ~ {project.period_end}
                     </span>
                   </Link>
@@ -317,7 +317,7 @@ export function DashboardView() {
                     <div className="flex items-center justify-between gap-2">
                       <Link
                         href={`/projects/${project.id}`}
-                        className="min-w-0 flex-1 truncate text-[14px] font-semibold text-[#111111] hover:underline"
+                        className="min-w-0 flex-1 truncate text-[16px] font-semibold text-[#111111] hover:underline"
                       >
                         {project.name}
                       </Link>
@@ -329,7 +329,7 @@ export function DashboardView() {
                       </StatusBadge>
                     </div>
 
-                    <div className="mt-1.5 flex items-center justify-between text-[12px] tabular-nums text-[#8C8C8C]">
+                    <div className="mt-1.5 flex items-center justify-between text-[14px] tabular-nums text-[#8C8C8C]">
                       <span>
                         {meta.total_slides_count > 0
                           ? `${meta.approved_slides_count}/${meta.total_slides_count}장 확정`
@@ -354,8 +354,8 @@ export function DashboardView() {
         ) : (
           /* Clean 7-Column Desktop Data Table */
           <div className="overflow-x-auto rounded-[12px] border border-[#E5E5E5] bg-white">
-            <table className="w-full text-left text-[13px]">
-              <thead className="border-b border-[#E5E5E5] bg-[#FAFAFA] text-xs font-semibold text-[#4A4A4A]">
+            <table className="w-full text-left text-[15px]">
+              <thead className="border-b border-[#E5E5E5] bg-[#FAFAFA] text-[14px] font-semibold text-[#4A4A4A]">
                 <tr>
                   <th className="px-4 py-3 whitespace-nowrap">문서명 · 브랜드/제품</th>
                   <th className="px-4 py-3 whitespace-nowrap">산업군 · 트랙</th>
@@ -390,26 +390,26 @@ export function DashboardView() {
                         >
                           {project.name}
                         </Link>
-                        <p className="mt-0.5 text-xs text-[#8C8C8C]">
+                        <p className="mt-0.5 text-[14px] text-[#8C8C8C]">
                           {project.brand_name} · {project.product_name}
                         </p>
                       </td>
                       <td className="px-4 py-3.5 whitespace-nowrap">
-                        <div className="text-xs font-medium text-[#111111]">
+                        <div className="text-[14px] font-medium text-[#111111]">
                           {project.industry_category}
                         </div>
-                        <div className="text-[11px] text-[#8C8C8C]">
+                        <div className="text-[13px] text-[#8C8C8C]">
                           {project.analysis_track === "REVIEW_CENTRIC"
                             ? "후기·실사용 중심"
                             : "시장·검색 지표 중심"}
                         </div>
                       </td>
-                      <td className="px-4 py-3.5 text-xs tabular-nums whitespace-nowrap text-[#4A4A4A]">
+                      <td className="px-4 py-3.5 text-[14px] tabular-nums whitespace-nowrap text-[#4A4A4A]">
                         {project.period_start} ~ {project.period_end}
                       </td>
                       <td className="px-4 py-3.5">
                         <div className="w-36 space-y-1">
-                          <div className="flex justify-between text-xs tabular-nums text-[#4A4A4A]">
+                          <div className="flex justify-between text-[14px] tabular-nums text-[#4A4A4A]">
                             <span>
                               {meta.total_slides_count > 0
                                 ? `${meta.approved_slides_count}/${meta.total_slides_count}장`
@@ -433,14 +433,14 @@ export function DashboardView() {
                           {meta.can_export ? "출력 가능" : "검토 필요"}
                         </StatusBadge>
                       </td>
-                      <td className="px-4 py-3.5 text-right text-xs tabular-nums whitespace-nowrap text-[#8C8C8C]">
+                      <td className="px-4 py-3.5 text-right text-[14px] tabular-nums whitespace-nowrap text-[#8C8C8C]">
                         {project.updated_at.slice(0, 10)}
                       </td>
                       <td className="px-4 py-3.5 text-right whitespace-nowrap">
                         <div className="inline-flex items-center gap-1.5">
                           <Link
                             href={`/projects/${project.id}`}
-                            className="inline-flex h-8 shrink-0 items-center whitespace-nowrap rounded-[8px] border border-[#D4D4D4] bg-white px-3 text-xs font-medium text-[#111111] hover:border-[#111111]"
+                            className="inline-flex h-8 shrink-0 items-center whitespace-nowrap rounded-[8px] border border-[#D4D4D4] bg-white px-3 text-[14px] font-medium text-[#111111] hover:border-[#111111]"
                           >
                             열기
                           </Link>
@@ -495,7 +495,7 @@ export function DashboardView() {
           </>
         }
       >
-        <p className="text-[14px] text-[#4A4A4A]">
+        <p className="text-[16px] text-[#4A4A4A]">
           <strong className="font-semibold text-[#111111]">
             {targetToDelete?.project.name}
           </strong>{" "}

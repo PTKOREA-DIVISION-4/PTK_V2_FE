@@ -65,24 +65,24 @@ export function SlideGenerationMonitor({
         </div>
         <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-2">
           <div className="flex min-w-0 items-center gap-2.5">
-            <span className="inline-flex shrink-0 items-center gap-1.5 rounded-[5px] border border-[#F9C8B8] bg-white px-2 py-0.5 text-[11px] font-bold text-[#E9501F]">
+            <span className="inline-flex shrink-0 items-center gap-1.5 rounded-[5px] border border-[#F9C8B8] bg-white px-2 py-0.5 text-[13px] font-bold text-[#E9501F]">
               <span className="relative flex h-2 w-2">
                 <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#E9501F] opacity-75" />
                 <span className="relative inline-flex h-2 w-2 rounded-full bg-[#E9501F]" />
               </span>
               AI 장표 실시간 생성 중
             </span>
-            <span className="text-[12px] font-bold tabular-nums text-[#111111]">
+            <span className="text-[14px] font-bold tabular-nums text-[#111111]">
               {pct}%
             </span>
-            <span className="text-[12px] text-[#737373] tabular-nums">
+            <span className="text-[14px] text-[#737373] tabular-nums">
               단계 {completedCount}/{job.subtasks.length} · 장표 {slideCount}장
             </span>
-            <span className="inline-flex items-center gap-1 font-mono text-[11px] font-semibold text-[#E9501F] tabular-nums">
+            <span className="inline-flex items-center gap-1 font-mono text-[13px] font-semibold text-[#E9501F] tabular-nums">
               <Clock className="h-3 w-3" />
               {formatElapsed(elapsedSec)}
             </span>
-            <span className="hidden truncate font-mono text-[11px] text-[#4A4A4A] xl:inline">
+            <span className="hidden truncate font-mono text-[13px] text-[#4A4A4A] xl:inline">
               {latestLog}
             </span>
           </div>
@@ -90,7 +90,7 @@ export function SlideGenerationMonitor({
           <button
             type="button"
             onClick={() => setExpanded((v) => !v)}
-            className="inline-flex shrink-0 items-center gap-1 rounded-[6px] border border-[#F9C8B8] bg-white px-2 py-1 text-[11px] font-semibold text-[#111111] hover:bg-[#FFF3EE] cursor-pointer"
+            className="inline-flex shrink-0 items-center gap-1 rounded-[6px] border border-[#F9C8B8] bg-white px-2 py-1 text-[13px] font-semibold text-[#111111] hover:bg-[#FFF3EE] cursor-pointer"
           >
             {expanded ? "단계 접기" : "단계 보기"}
             {expanded ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
@@ -107,7 +107,7 @@ export function SlideGenerationMonitor({
                 return (
                   <div
                     key={st.id}
-                    className={`rounded-[6px] border px-2.5 py-1.5 text-[11px] ${
+                    className={`rounded-[6px] border px-2.5 py-1.5 text-[13px] ${
                       done
                         ? "border-[#BBE5D0] bg-[#F2FBF6]"
                         : running
@@ -162,12 +162,12 @@ export function SlideGenerationMonitor({
                 <h2 className="text-[16px] font-bold text-[#111111]">
                   AI 팩트북 장표 실시간 생성 중 ({pct}%)
                 </h2>
-                <p className="text-[12px] text-[#4A4A4A]">
+                <p className="text-[14px] text-[#4A4A4A]">
                   표지·목차(INDEX) 골격을 먼저 구성한 뒤 8개 AI 배치가 병렬로 각 파트를 실시간 채웁니다.
                 </p>
               </div>
             </div>
-            <span className="inline-flex items-center gap-1.5 rounded-[6px] border border-[#F9C8B8] bg-[#FFF8F5] px-2.5 py-1 font-mono text-[12px] font-bold text-[#E9501F] tabular-nums">
+            <span className="inline-flex items-center gap-1.5 rounded-[6px] border border-[#F9C8B8] bg-[#FFF8F5] px-2.5 py-1 font-mono text-[14px] font-bold text-[#E9501F] tabular-nums">
               <Clock className="h-3.5 w-3.5" />
               {formatElapsed(elapsedSec)} 경과
             </span>
@@ -196,11 +196,11 @@ export function SlideGenerationMonitor({
                     ) : (
                       <span className="h-2 w-2 rounded-full bg-[#D4D4D4]" />
                     )}
-                    <span className="text-[11px] font-semibold tabular-nums text-[#737373]">
+                    <span className="text-[13px] font-semibold tabular-nums text-[#737373]">
                       {done ? "완료" : running ? "생성 중" : "대기"}
                     </span>
                   </div>
-                  <p className="mt-1.5 line-clamp-2 text-[11.5px] font-semibold leading-snug text-[#111111]">
+                  <p className="mt-1.5 line-clamp-2 text-[13.5px] font-semibold leading-snug text-[#111111]">
                     {st.label}
                   </p>
                 </div>
@@ -208,7 +208,7 @@ export function SlideGenerationMonitor({
             })}
           </div>
 
-          <div className="mt-4 rounded-[8px] border border-[#262626] bg-[#111111] px-3.5 py-2.5 font-mono text-[11px] text-[#D4D4D4]">
+          <div className="mt-4 rounded-[8px] border border-[#262626] bg-[#111111] px-3.5 py-2.5 font-mono text-[13px] text-[#D4D4D4]">
             {job.logs.slice(-4).map((line, i) => (
               <p key={i} className="truncate leading-relaxed">
                 {line}
