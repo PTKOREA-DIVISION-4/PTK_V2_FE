@@ -36,6 +36,7 @@ import {
   SnsTop5Skeleton,
   SourcesRefreshingBanner,
   SourcesTableSkeleton,
+  effectiveSubtaskStatus,
 } from "@/features/data-collection/CollectionLoadingState";
 import { useFactbookStore } from "@/lib/store";
 import {
@@ -289,8 +290,10 @@ export function DataCollectionView({
     return result.sort((a, b) => roleOrder[a.role] - roleOrder[b.role]);
   }, [collabLabel, filteredSnsPosts]);
 
+  // 끝난 작업 안에 '진행 중'으로 남은 항목도 실패로 보고 재수집 대상에 넣는다
   const failedSubtasks = bundle.last_job.subtasks.filter(
-    (st) => st.status === "FAILED"
+    (st) =>
+      effectiveSubtaskStatus(bundle.last_job.status, isCollecting, st.status) === "FAILED"
   );
 
   const allFilteredSelected =
