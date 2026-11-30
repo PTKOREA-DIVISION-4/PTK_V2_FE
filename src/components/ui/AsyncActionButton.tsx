@@ -40,9 +40,9 @@ export function AsyncActionButton({
   }[variant];
 
   const sizeCls = {
-    sm: "h-8 px-3 text-xs rounded-[8px] gap-1.5",
-    md: "h-9 px-3.5 text-[13px] rounded-[8px] gap-1.5",
-    lg: "h-10 px-4.5 text-[13px] rounded-[8px] gap-2",
+    sm: "h-8 px-3 text-[14px] rounded-[8px] gap-1.5",
+    md: "h-9 px-3.5 text-[15px] rounded-[8px] gap-1.5",
+    lg: "h-10 px-4.5 text-[15px] rounded-[8px] gap-2",
   }[size];
 
   const handleClick = async (e: React.MouseEvent<HTMLButtonElement>) => {

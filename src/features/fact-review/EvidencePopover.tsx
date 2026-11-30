@@ -249,24 +249,24 @@ export function EvidenceHoverWrap({
           >
             <div className="flex items-center justify-between gap-2 border-b border-[#F0F0F0] pb-2">
               <div className="flex min-w-0 items-center gap-1.5">
-                <span className="inline-flex shrink-0 items-center gap-1 rounded bg-[#FFF4EE] px-1.5 py-0.5 text-[10px] font-bold text-[#E9501F]">
+                <span className="inline-flex shrink-0 items-center gap-1 rounded bg-[#FFF4EE] px-1.5 py-0.5 text-[12px] font-bold text-[#E9501F]">
                   <FileText className="h-3 w-3" />
                   수집 근거
                 </span>
                 {(evidence.channel || evidence.sourceName) && (
-                  <span className="truncate text-[11px] font-semibold text-[#555555]">
+                  <span className="truncate text-[13px] font-semibold text-[#555555]">
                     {evidence.channel || evidence.sourceName}
                   </span>
                 )}
               </div>
               <div className="flex shrink-0 items-center gap-1.5">
                 {sentBadge && (
-                  <span className={`rounded border px-1.5 py-0.5 text-[10px] font-semibold ${sentBadge.cls}`}>
+                  <span className={`rounded border px-1.5 py-0.5 text-[12px] font-semibold ${sentBadge.cls}`}>
                     {sentBadge.text}
                   </span>
                 )}
                 {evidence.publishedAt && (
-                  <span className="inline-flex items-center gap-1 text-[10px] tabular-nums text-[#777777]">
+                  <span className="inline-flex items-center gap-1 text-[12px] tabular-nums text-[#777777]">
                     <Calendar className="h-2.5 w-2.5" />
                     {evidence.publishedAt}
                   </span>
@@ -275,7 +275,7 @@ export function EvidenceHoverWrap({
             </div>
 
             {evidence.title && (
-              <p className="mt-2 line-clamp-2 text-[12px] font-bold leading-snug text-[#111111]">
+              <p className="mt-2 line-clamp-2 text-[14px] font-bold leading-snug text-[#111111]">
                 {evidence.title}
               </p>
             )}
@@ -286,13 +286,13 @@ export function EvidenceHoverWrap({
                   <span className="flex h-[18px] shrink-0 items-center">
                     <Quote className="h-3 w-3 text-[#E9501F]" />
                   </span>
-                  <p className="text-[11.5px] leading-[18px] text-[#222222]">{evidence.quote}</p>
+                  <p className="text-[13.5px] leading-[18px] text-[#222222]">{evidence.quote}</p>
                 </div>
               </div>
             )}
 
             {evidence.fullContent && evidence.fullContent !== evidence.quote && (
-              <p className="mt-2 line-clamp-4 text-[11px] leading-relaxed text-[#555555]">
+              <p className="mt-2 line-clamp-4 text-[13px] leading-relaxed text-[#555555]">
                 {evidence.fullContent}
               </p>
             )}
@@ -304,7 +304,7 @@ export function EvidenceHoverWrap({
                     href={evidence.sourceUrl}
                     target="_blank"
                     rel="noreferrer"
-                    className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#E9501F] hover:underline"
+                    className="inline-flex items-center gap-1 text-[13px] font-semibold text-[#E9501F] hover:underline"
                   >
                     원문 링크 열기
                     <ExternalLink className="h-3 w-3" />
@@ -319,7 +319,7 @@ export function EvidenceHoverWrap({
                       setOpen(false);
                       onSelectFact(evidence.factId!);
                     }}
-                    className="rounded border border-[#E5E5E5] bg-[#F7F7F7] px-2 py-0.5 text-[10.5px] font-semibold text-[#222222] hover:bg-[#EEEEEE]"
+                    className="rounded border border-[#E5E5E5] bg-[#F7F7F7] px-2 py-0.5 text-[12.5px] font-semibold text-[#222222] hover:bg-[#EEEEEE]"
                   >
                     근거 원문 보기
                   </button>

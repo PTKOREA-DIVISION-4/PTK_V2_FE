@@ -41,7 +41,7 @@ export function StatusBadge({
 
   return (
     <span
-      className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-[6px] border px-2 py-1 text-[11px] leading-none font-medium ${TONE_CLASSES[tone]} ${className}`}
+      className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-[6px] border px-2 py-1 text-[13px] leading-none font-medium ${TONE_CLASSES[tone]} ${className}`}
     >
       {dot && <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${dotColor}`} />}
       {children}

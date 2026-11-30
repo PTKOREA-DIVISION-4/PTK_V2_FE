@@ -4,6 +4,8 @@
   "private": true,
   "scripts": {
     "dev": "next dev --port 3000",
+    "check:ui-type": "node scripts/check-ui-type-scale.mjs",
+    "prebuild": "npm run check:ui-type",
     "build": "next build",
     "start": "next start --port 3000",
     "lint": "next lint"

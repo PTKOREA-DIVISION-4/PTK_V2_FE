@@ -103,7 +103,7 @@ function renderInlineTokens(text: string, keyPrefix: string): React.ReactNode[] 
         return (
           <code
             key={key}
-            className="rounded-[4px] bg-[#F5F5F5] px-1.5 py-0.5 font-mono text-[12px] text-[#111111]"
+            className="rounded-[4px] bg-[#F5F5F5] px-1.5 py-0.5 font-mono text-[14px] text-[#111111]"
           >
             {part.slice(1, -1)}
           </code>
@@ -129,7 +129,7 @@ function renderInlineTokens(text: string, keyPrefix: string): React.ReactNode[] 
         return (
           <sup
             key={key}
-            className="ml-0.5 inline-flex items-center rounded-[4px] bg-[#F5F5F5] px-1 py-0 text-[10px] font-medium text-[#737373] align-super"
+            className="ml-0.5 inline-flex items-center rounded-[4px] bg-[#F5F5F5] px-1 py-0 text-[12px] font-medium text-[#737373] align-super"
           >
             {part.slice(1, -1)}
           </sup>
@@ -241,7 +241,7 @@ export function MarkdownDocument({
         blocks.push(
           <h3
             key={`h-${i}`}
-            className="mt-5 mb-2 flex items-center gap-2 border-b border-[#F0F0F0] pb-1.5 text-[14px] font-bold text-[#111111] first:mt-0"
+            className="mt-5 mb-2 flex items-center gap-2 border-b border-[#F0F0F0] pb-1.5 text-[16px] font-bold text-[#111111] first:mt-0"
           >
             <span className="h-3.5 w-1 shrink-0 rounded-full bg-[#E9501F]" />
             <span>
@@ -253,7 +253,7 @@ export function MarkdownDocument({
         blocks.push(
           <h4
             key={`h-${i}`}
-            className="mt-4 mb-1.5 text-[13px] font-semibold text-[#111111] first:mt-0"
+            className="mt-4 mb-1.5 text-[15px] font-semibold text-[#111111] first:mt-0"
           >
             <InlineMarkdown text={body} highlightQuotes={highlightQuotes} />
           </h4>
@@ -281,7 +281,7 @@ export function MarkdownDocument({
           key={`tbl-${i}`}
           className="my-3 overflow-x-auto rounded-[8px] border border-[#E5E5E5] bg-white"
         >
-          <table className="w-full text-left text-xs">
+          <table className="w-full text-left text-[14px]">
             <thead className="border-b border-[#E5E5E5] bg-[#FAFAFA] text-[#111111]">
               <tr>
                 {headers.map((h, hIdx) => (
@@ -331,7 +331,7 @@ export function MarkdownDocument({
       blocks.push(
         <blockquote
           key={`bq-${i}`}
-          className="my-3 rounded-r-[8px] border-l-[3px] border-[#111111] bg-[#FAFAFA] px-3.5 py-2.5 text-[13px] leading-relaxed text-[#262626]"
+          className="my-3 rounded-r-[8px] border-l-[3px] border-[#111111] bg-[#FAFAFA] px-3.5 py-2.5 text-[15px] leading-relaxed text-[#262626]"
         >
           <InlineMarkdown
             text={quoteLines.join(" ")}
@@ -354,7 +354,7 @@ export function MarkdownDocument({
           {listItems.map((item, idx) => (
             <li
               key={idx}
-              className="flex items-start gap-2.5 text-[13px] leading-relaxed text-[#262626]"
+              className="flex items-start gap-2.5 text-[15px] leading-relaxed text-[#262626]"
             >
               <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-[#E9501F]" />
               <span className="min-w-0 flex-1">
@@ -379,9 +379,9 @@ export function MarkdownDocument({
           {orderedItems.map((item, idx) => (
             <li
               key={idx}
-              className="flex items-start gap-2.5 text-[13px] leading-relaxed text-[#262626]"
+              className="flex items-start gap-2.5 text-[15px] leading-relaxed text-[#262626]"
             >
-              <span className="mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-[5px] bg-[#F5F5F5] font-mono text-[11px] font-semibold text-[#111111]">
+              <span className="mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-[5px] bg-[#F5F5F5] font-mono text-[13px] font-semibold text-[#111111]">
                 {idx + 1}
               </span>
               <span className="min-w-0 flex-1">
@@ -415,7 +415,7 @@ export function MarkdownDocument({
       i += 1;
     }
     blocks.push(
-      <p key={`p-${i}`} className="my-2 text-[13px] leading-7 text-[#111111] first:mt-0">
+      <p key={`p-${i}`} className="my-2 text-[15px] leading-7 text-[#111111] first:mt-0">
         <InlineMarkdown
           text={paraLines.join(" ")}
           highlightQuotes={highlightQuotes}

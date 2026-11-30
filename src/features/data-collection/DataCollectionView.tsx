@@ -459,7 +459,7 @@ export function DataCollectionView({
               key={t.key}
               type="button"
               onClick={() => setSubTab(t.key)}
-              className={`border-b-2 px-3 py-2.5 text-[13px] transition-colors cursor-pointer ${
+              className={`border-b-2 px-3 py-2.5 text-[15px] transition-colors cursor-pointer ${
                 subTab === t.key
                   ? "border-[#111111] font-semibold text-[#111111]"
                   : "border-transparent font-medium text-[#4A4A4A] hover:text-[#111111]"
@@ -470,7 +470,7 @@ export function DataCollectionView({
           ))}
         </div>
 
-        <p className="pb-2 text-xs text-[#8C8C8C]">
+        <p className="pb-2 text-[14px] text-[#8C8C8C]">
           항목을 클릭하면 우측 드로어에서 원문을 대조할 수 있으며, 제외되지 않은 수집 자료는 장표 생성에 자동 반영됩니다.
         </p>
       </div>
@@ -487,7 +487,7 @@ export function DataCollectionView({
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder="제목, 본문 인용문, 채널명 검색..."
-                  className="w-full h-9 rounded-[8px] border border-[#D4D4D4] bg-white pl-9 pr-3 text-[13px] text-[#111111] placeholder:text-[#8C8C8C] focus:border-[#111111] focus:outline-none"
+                  className="w-full h-9 rounded-[8px] border border-[#D4D4D4] bg-white pl-9 pr-3 text-[15px] text-[#111111] placeholder:text-[#8C8C8C] focus:border-[#111111] focus:outline-none"
                 />
               </div>
 
@@ -498,7 +498,7 @@ export function DataCollectionView({
                     value={channelFilter}
                     onChange={(e) => setChannelFilter(e.target.value)}
                     aria-label="채널 필터"
-                    className="text-xs"
+                    className="text-[14px]"
                   >
                     <option value="ALL">전체 채널</option>
                     {Object.entries(facets.by_channel).map(([ch, cnt]) => (
@@ -528,7 +528,7 @@ export function DataCollectionView({
                         key={st}
                         type="button"
                         onClick={() => setStatusFilter(st)}
-                        className={`h-9 shrink-0 whitespace-nowrap rounded-[8px] px-2.5 text-xs font-medium transition-colors cursor-pointer ${
+                        className={`h-9 shrink-0 whitespace-nowrap rounded-[8px] px-2.5 text-[14px] font-medium transition-colors cursor-pointer ${
                           statusFilter === st
                             ? "bg-[#111111] text-white"
                             : "border border-[#D4D4D4] bg-white text-[#4A4A4A] hover:bg-[#FAFAFA]"
@@ -546,7 +546,7 @@ export function DataCollectionView({
               <button
                 type="button"
                 onClick={() => setSectionFilter("ALL")}
-                className={`rounded-[6px] px-2.5 py-1 text-xs font-medium transition-colors cursor-pointer ${
+                className={`rounded-[6px] px-2.5 py-1 text-[14px] font-medium transition-colors cursor-pointer ${
                   sectionFilter === "ALL"
                     ? "bg-[#111111] text-white"
                     : "bg-[#F5F5F5] text-[#4A4A4A] hover:text-[#111111]"
@@ -561,7 +561,7 @@ export function DataCollectionView({
                     key={sec}
                     type="button"
                     onClick={() => setSectionFilter(sec)}
-                    className={`rounded-[6px] px-2.5 py-1 text-xs font-medium transition-colors cursor-pointer ${
+                    className={`rounded-[6px] px-2.5 py-1 text-[14px] font-medium transition-colors cursor-pointer ${
                       sectionFilter === sec
                         ? "bg-[#111111] text-white"
                         : "bg-[#F5F5F5] text-[#4A4A4A] hover:text-[#111111]"
@@ -576,7 +576,7 @@ export function DataCollectionView({
 
           {/* Bulk Action Bar */}
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-[8px] border border-[#E5E5E5] bg-white px-4 py-2.5">
-            <label className="inline-flex cursor-pointer items-center gap-2 text-xs font-medium text-[#111111]">
+            <label className="inline-flex cursor-pointer items-center gap-2 text-[14px] font-medium text-[#111111]">
               <input
                 type="checkbox"
                 checked={allFilteredSelected}
@@ -596,7 +596,7 @@ export function DataCollectionView({
                   <button
                     type="button"
                     onClick={() => handleBulkDecision("APPROVED", false)}
-                    className="inline-flex h-8 items-center gap-1 rounded-[8px] bg-[#111111] px-3 text-xs font-medium text-white hover:bg-[#262626] cursor-pointer"
+                    className="inline-flex h-8 items-center gap-1 rounded-[8px] bg-[#111111] px-3 text-[14px] font-medium text-white hover:bg-[#262626] cursor-pointer"
                   >
                     <Check className="h-3.5 w-3.5" />
                     선택 {selectedIds.length}건 승인
@@ -604,7 +604,7 @@ export function DataCollectionView({
                   <button
                     type="button"
                     onClick={() => handleBulkDecision("REJECTED", false)}
-                    className="inline-flex h-8 items-center gap-1 rounded-[8px] border border-[#FECACA] bg-white px-3 text-xs font-medium text-[#DC2626] hover:bg-[#FEF2F2] cursor-pointer"
+                    className="inline-flex h-8 items-center gap-1 rounded-[8px] border border-[#FECACA] bg-white px-3 text-[14px] font-medium text-[#DC2626] hover:bg-[#FEF2F2] cursor-pointer"
                   >
                     <X className="h-3.5 w-3.5" />
                     선택 제외
@@ -614,7 +614,7 @@ export function DataCollectionView({
                 <button
                   type="button"
                   onClick={() => handleBulkDecision("APPROVED", true)}
-                  className="inline-flex h-8 items-center gap-1.5 rounded-[8px] border border-[#D4D4D4] bg-white px-3 text-xs font-medium text-[#111111] hover:bg-[#F5F5F5] cursor-pointer"
+                  className="inline-flex h-8 items-center gap-1.5 rounded-[8px] border border-[#D4D4D4] bg-white px-3 text-[14px] font-medium text-[#111111] hover:bg-[#F5F5F5] cursor-pointer"
                 >
                   <CheckCircle2 className="h-3.5 w-3.5 text-[#1F8A5B]" />
                   현재 필터 조건 전체 승인
@@ -632,16 +632,16 @@ export function DataCollectionView({
           <div className="overflow-x-auto rounded-[12px] border border-[#E5E5E5] bg-white">
             {filteredSources.length === 0 ? (
               <div className="flex flex-col items-center justify-center py-14 text-center">
-                <p className="text-sm font-medium text-[#4A4A4A]">
+                <p className="text-[15px] font-medium text-[#4A4A4A]">
                   조건에 맞는 수집 자료가 없습니다.
                 </p>
-                <p className="mt-1 text-xs text-[#8C8C8C]">
+                <p className="mt-1 text-[14px] text-[#8C8C8C]">
                   검색어나 목차/상태 필터를 초기화해 보세요.
                 </p>
               </div>
             ) : (
-              <table className="w-full text-left text-xs">
-                <thead className="border-b border-[#E5E5E5] bg-[#FAFAFA] text-[11px] font-semibold text-[#4A4A4A]">
+              <table className="w-full text-left text-[14px]">
+                <thead className="border-b border-[#E5E5E5] bg-[#FAFAFA] text-[13px] font-semibold text-[#4A4A4A]">
                   <tr>
                     <th className="w-10 px-4 py-3 text-center">
                       <input
@@ -697,11 +697,11 @@ export function DataCollectionView({
                             onClick={() => openSourceDrawer(src)}
                             className="w-full text-left cursor-pointer"
                           >
-                            <p className="text-[13px] font-semibold text-[#111111] group-hover:underline">
+                            <p className="text-[15px] font-semibold text-[#111111] group-hover:underline">
                               {src.title}
                             </p>
                             {src.evidence_quote && (
-                              <p className="mt-1 line-clamp-1 border-l-2 border-[#111111] pl-2 text-xs text-[#4A4A4A]">
+                              <p className="mt-1 line-clamp-1 border-l-2 border-[#111111] pl-2 text-[14px] text-[#4A4A4A]">
                                 “{stripMarkdownInline(src.evidence_quote)}”
                               </p>
                             )}
@@ -729,7 +729,7 @@ export function DataCollectionView({
                                     reviewStatus: "APPROVED",
                                   })
                                 }
-                                className="h-7 shrink-0 whitespace-nowrap rounded-[6px] border border-[#BBE5D0] bg-[#F0FAF5] px-2 text-[11px] font-medium text-[#1F8A5B] hover:bg-[#E1F5EB] cursor-pointer"
+                                className="h-7 shrink-0 whitespace-nowrap rounded-[6px] border border-[#BBE5D0] bg-[#F0FAF5] px-2 text-[13px] font-medium text-[#1F8A5B] hover:bg-[#E1F5EB] cursor-pointer"
                               >
                                 승인
                               </button>
@@ -743,7 +743,7 @@ export function DataCollectionView({
                                     reviewStatus: "REJECTED",
                                   })
                                 }
-                                className="h-7 shrink-0 whitespace-nowrap rounded-[6px] border border-[#D4D4D4] bg-white px-2 text-[11px] font-medium text-[#4A4A4A] hover:bg-[#FAFAFA] cursor-pointer"
+                                className="h-7 shrink-0 whitespace-nowrap rounded-[6px] border border-[#D4D4D4] bg-white px-2 text-[13px] font-medium text-[#4A4A4A] hover:bg-[#FAFAFA] cursor-pointer"
                               >
                                 제외
                               </button>
@@ -751,7 +751,7 @@ export function DataCollectionView({
                             <button
                               type="button"
                               onClick={() => openSourceDrawer(src)}
-                              className="h-7 shrink-0 whitespace-nowrap rounded-[6px] px-2 text-[11px] font-medium text-[#111111] hover:bg-[#F5F5F5] cursor-pointer"
+                              className="h-7 shrink-0 whitespace-nowrap rounded-[6px] px-2 text-[13px] font-medium text-[#111111] hover:bg-[#F5F5F5] cursor-pointer"
                             >
                               원문
                             </button>
@@ -774,7 +774,7 @@ export function DataCollectionView({
           <DataLabSkeleton />
         ) : (
         <div className="space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-[8px] border border-[#E5E5E5] bg-[#FAFAFA] px-4 py-3 text-xs text-[#111111]">
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-[8px] border border-[#E5E5E5] bg-[#FAFAFA] px-4 py-3 text-[14px] text-[#111111]">
             <div className="flex items-start gap-2.5">
               <Info className="mt-0.5 h-4 w-4 shrink-0 text-[#111111]" />
               <div>
@@ -799,7 +799,7 @@ export function DataCollectionView({
                   key={m.key}
                   type="button"
                   onClick={() => setDatalabMetric(m.key)}
-                  className={`h-7 rounded-[6px] px-2.5 text-xs font-medium transition-colors cursor-pointer ${
+                  className={`h-7 rounded-[6px] px-2.5 text-[14px] font-medium transition-colors cursor-pointer ${
                     datalabMetric === m.key
                       ? "bg-[#111111] text-white"
                       : "text-[#4A4A4A] hover:text-[#111111]"
@@ -813,12 +813,12 @@ export function DataCollectionView({
 
           <div className="grid gap-4 lg:grid-cols-2">
             <div className="rounded-[12px] border border-[#E5E5E5] bg-white p-5">
-              <h3 className="text-[14px] font-semibold text-[#111111]">
+              <h3 className="text-[16px] font-semibold text-[#111111]">
                 {datalabMetric === "SHOPPING_INSIGHT"
                   ? "주차별 쇼핑 클릭 추이 (최댓값=100 상대지수)"
                   : "주차별 검색량 추이 (최댓값=100 상대지수)"}
               </h3>
-              <p className="mt-0.5 text-xs text-[#8C8C8C]">
+              <p className="mt-0.5 text-[14px] text-[#8C8C8C]">
                 {bundle.project.period_start} ~ {bundle.project.period_end}
               </p>
               <div className="mt-4">
@@ -827,12 +827,12 @@ export function DataCollectionView({
             </div>
 
             <div className="rounded-[12px] border border-[#E5E5E5] bg-white p-5">
-              <h3 className="text-[14px] font-semibold text-[#111111]">
+              <h3 className="text-[16px] font-semibold text-[#111111]">
                 {datalabMetric === "SHOPPING_INSIGHT"
                   ? "구간 쇼핑 관심 점유율 비교 (%)"
                   : "구간 검색 점유율 비교 (Share of Search %)"}
               </h3>
-              <p className="mt-0.5 text-xs text-[#8C8C8C]">
+              <p className="mt-0.5 text-[14px] text-[#8C8C8C]">
                 비교 그룹의 구간 상대지수 합산 대비 비중
               </p>
               <div className="mt-4">
@@ -842,7 +842,7 @@ export function DataCollectionView({
           </div>
 
           <div className="overflow-x-auto rounded-[12px] border border-[#E5E5E5] bg-white">
-            <table className="w-full text-left text-xs">
+            <table className="w-full text-left text-[14px]">
               <thead className="border-b border-[#E5E5E5] bg-[#FAFAFA] text-[#4A4A4A]">
                 <tr>
                   <th className="px-4 py-3 font-semibold">유형</th>
@@ -865,7 +865,7 @@ export function DataCollectionView({
               <tbody className="divide-y divide-[#E5E5E5]">
                 {bundle.datalab.map((row) => (
                   <tr key={row.id} className="hover:bg-[#FAFAFA]">
-                    <td className="px-4 py-3 text-[11px] font-medium text-[#4A4A4A]">
+                    <td className="px-4 py-3 text-[13px] font-medium text-[#4A4A4A]">
                       {row.metric_type === "SHOPPING_INSIGHT" ? "쇼핑 클릭" : "통합검색"}
                     </td>
                     <td className="px-4 py-3">
@@ -927,7 +927,7 @@ export function DataCollectionView({
                     key={item.key}
                     type="button"
                     onClick={() => setSnsFilter(item.key)}
-                    className={`h-8 rounded-[8px] px-3 text-xs font-medium transition-colors cursor-pointer ${
+                    className={`h-8 rounded-[8px] px-3 text-[14px] font-medium transition-colors cursor-pointer ${
                       snsFilter === item.key
                         ? "bg-[#111111] text-white"
                         : "border border-[#D4D4D4] bg-white text-[#4A4A4A] hover:bg-[#FAFAFA]"
@@ -944,7 +944,7 @@ export function DataCollectionView({
                 <button
                   type="button"
                   onClick={() => setSnsPlatformFilter("ALL")}
-                  className={`h-8 rounded-[8px] px-2.5 text-xs font-medium transition-colors cursor-pointer ${
+                  className={`h-8 rounded-[8px] px-2.5 text-[14px] font-medium transition-colors cursor-pointer ${
                     snsPlatformFilter === "ALL"
                       ? "border border-[#111111] bg-[#FAFAFA] font-semibold text-[#111111]"
                       : "border border-[#E5E5E5] bg-white text-[#737373] hover:text-[#111111]"
@@ -963,7 +963,7 @@ export function DataCollectionView({
                         key={plat}
                         type="button"
                         onClick={() => setSnsPlatformFilter(plat)}
-                        className={`inline-flex h-8 items-center gap-1.5 rounded-[8px] border px-2.5 text-xs font-medium transition-colors cursor-pointer ${
+                        className={`inline-flex h-8 items-center gap-1.5 rounded-[8px] border px-2.5 text-[14px] font-medium transition-colors cursor-pointer ${
                           active
                             ? meta.pillClass
                             : "border-[#E5E5E5] bg-white text-[#4A4A4A] hover:bg-[#FAFAFA]"
@@ -971,20 +971,20 @@ export function DataCollectionView({
                       >
                         <PlatIcon className={`h-3.5 w-3.5 ${active ? "" : meta.iconClass}`} />
                         <span>{meta.label}</span>
-                        <span className="text-[11px] opacity-75 tabular-nums">({count})</span>
+                        <span className="text-[13px] opacity-75 tabular-nums">({count})</span>
                       </button>
                     );
                   })}
               </div>
             </div>
 
-            <span className="text-[11px] text-[#8C8C8C]">
+            <span className="text-[13px] text-[#8C8C8C]">
               카드형 피드는 조회수 0을 숨기고 좋아요 · 댓글 중심으로 표시합니다.
             </span>
           </div>
 
           {groupedSnsByCompany.length === 0 ? (
-            <div className="rounded-[12px] border border-dashed border-[#D4D4D4] bg-white py-14 text-center text-sm text-[#8C8C8C]">
+            <div className="rounded-[12px] border border-dashed border-[#D4D4D4] bg-white py-14 text-center text-[15px] text-[#8C8C8C]">
               해당 조건의 SNS 인기 게시물이 없습니다.
             </div>
           ) : (
@@ -1009,7 +1009,7 @@ export function DataCollectionView({
                     >
                       <div className="flex flex-wrap items-center gap-2.5">
                         <span
-                          className={`rounded-[6px] px-2 py-0.5 text-[11px] font-bold tracking-tight ${
+                          className={`rounded-[6px] px-2 py-0.5 text-[13px] font-bold tracking-tight ${
                             isOwn
                               ? "bg-[#E9501F] text-white"
                               : isComp
@@ -1019,10 +1019,10 @@ export function DataCollectionView({
                         >
                           {company.roleLabel}
                         </span>
-                        <h3 className="text-[15px] font-bold tracking-tight text-[#111111]">
+                        <h3 className="text-[17px] font-bold tracking-tight text-[#111111]">
                           {company.brandLabel}
                         </h3>
-                        <span className="text-xs text-[#737373] tabular-nums">
+                        <span className="text-[14px] text-[#737373] tabular-nums">
                           총 {company.totalCount}건
                         </span>
                       </div>
@@ -1034,7 +1034,7 @@ export function DataCollectionView({
                           return (
                             <span
                               key={lane.platform}
-                              className={`inline-flex items-center gap-1 rounded-[6px] border px-2 py-0.5 text-[11px] font-semibold ${meta.pillClass}`}
+                              className={`inline-flex items-center gap-1 rounded-[6px] border px-2 py-0.5 text-[13px] font-semibold ${meta.pillClass}`}
                             >
                               <PlatIcon className="h-3 w-3" />
                               {meta.label} {lane.posts.length}건
@@ -1054,16 +1054,16 @@ export function DataCollectionView({
                             <div className="flex items-center justify-between gap-2">
                               <div className="flex items-center gap-2">
                                 <span
-                                  className={`inline-flex items-center gap-1.5 rounded-[6px] border px-2.5 py-1 text-xs font-bold ${platMeta.pillClass}`}
+                                  className={`inline-flex items-center gap-1.5 rounded-[6px] border px-2.5 py-1 text-[14px] font-bold ${platMeta.pillClass}`}
                                 >
                                   <ChannelGlyph channelKey={normalizeChannelKey(lane.platform)} size={14} />
                                   {platMeta.label}
                                 </span>
-                                <span className="text-[13px] font-semibold text-[#111111]">
+                                <span className="text-[15px] font-semibold text-[#111111]">
                                   {company.brandLabel} · {platMeta.label} 인기 TOP {lane.posts.length}
                                 </span>
                               </div>
-                              <span className="text-[11px] text-[#8C8C8C]">
+                              <span className="text-[13px] text-[#8C8C8C]">
                                 참여 지표 산식 정렬
                               </span>
                             </div>
@@ -1095,7 +1095,7 @@ export function DataCollectionView({
                                   <div className="flex items-center justify-between border-b border-[#F0F0F0] bg-[#FAFAFA] px-3.5 py-2">
                                     <div className="flex items-center gap-2 min-w-0">
                                       <span
-                                        className={`shrink-0 rounded-[6px] px-1.5 py-0.5 text-[11px] font-bold text-white tabular-nums ${
+                                        className={`shrink-0 rounded-[6px] px-1.5 py-0.5 text-[13px] font-bold text-white tabular-nums ${
                                           post.rank_order === 1 && isOwn
                                             ? "bg-[#E9501F]"
                                             : "bg-[#111111]"
@@ -1103,18 +1103,18 @@ export function DataCollectionView({
                                       >
                                         TOP {post.rank_order}
                                       </span>
-                                      <span className="truncate text-xs font-semibold text-[#111111]">
+                                      <span className="truncate text-[14px] font-semibold text-[#111111]">
                                         {post.brand_label}
                                       </span>
                                     </div>
                                     <div className="flex shrink-0 items-center gap-1.5">
                                       {post.is_creator_collab && (
-                                        <span className="rounded-[6px] border border-[#F9C8B8] bg-[#FFF3EE] px-1.5 py-0.5 text-[10px] font-semibold text-[#E9501F]">
+                                        <span className="rounded-[6px] border border-[#F9C8B8] bg-[#FFF3EE] px-1.5 py-0.5 text-[12px] font-semibold text-[#E9501F]">
                                           협업
                                         </span>
                                       )}
                                       <span
-                                        className={`inline-flex items-center gap-1 rounded-[6px] border px-1.5 py-0.5 text-[10px] font-semibold ${platMeta.pillClass}`}
+                                        className={`inline-flex items-center gap-1 rounded-[6px] border px-1.5 py-0.5 text-[12px] font-semibold ${platMeta.pillClass}`}
                                       >
                                         <PlatIcon className="h-2.5 w-2.5" />
                                         {platMeta.label}
@@ -1137,13 +1137,13 @@ export function DataCollectionView({
                                           />
                                         </div>
                                       )}
-                                      <p className="line-clamp-2 text-xs leading-relaxed text-[#111111]">
+                                      <p className="line-clamp-2 text-[14px] leading-relaxed text-[#111111]">
                                         {stripMarkdownInline(post.caption) || "(캡션 없음)"}
                                       </p>
                                     </div>
 
                                     {/* Metrics Footer */}
-                                    <div className="flex items-center justify-between border-t border-[#F0F0F0] pt-2.5 text-xs text-[#4A4A4A]">
+                                    <div className="flex items-center justify-between border-t border-[#F0F0F0] pt-2.5 text-[14px] text-[#4A4A4A]">
                                       <div className="flex items-center gap-2.5 tabular-nums">
                                         {post.views > 0 && (
                                           <span className="inline-flex items-center gap-1 font-semibold text-[#111111]">
@@ -1161,7 +1161,7 @@ export function DataCollectionView({
                                         </span>
                                       </div>
                                       <div className="flex items-center gap-2">
-                                        <span className="text-[11px] tabular-nums text-[#8C8C8C]">
+                                        <span className="text-[13px] tabular-nums text-[#8C8C8C]">
                                           {post.published_at}
                                         </span>
                                         {post.post_url && (
@@ -1209,7 +1209,7 @@ export function DataCollectionView({
                   {getReviewBadgeProps(liveActiveSource.review_status).label}
                 </StatusBadge>
                 {liveActiveSource.author && (
-                  <span className="text-xs text-[#8C8C8C]">
+                  <span className="text-[14px] text-[#8C8C8C]">
                     작성: {liveActiveSource.author}
                   </span>
                 )}
@@ -1227,7 +1227,7 @@ export function DataCollectionView({
                       title: "해당 자료를 제외 처리했습니다.",
                     });
                   }}
-                  className="h-8 rounded-[8px] border border-[#FECACA] bg-white px-3 text-xs font-medium text-[#DC2626] hover:bg-[#FEF2F2] cursor-pointer"
+                  className="h-8 rounded-[8px] border border-[#FECACA] bg-white px-3 text-[14px] font-medium text-[#DC2626] hover:bg-[#FEF2F2] cursor-pointer"
                 >
                   제외하기
                 </button>
@@ -1243,7 +1243,7 @@ export function DataCollectionView({
                       title: "해당 자료를 장표 근거로 승인했습니다.",
                     });
                   }}
-                  className="h-8 rounded-[8px] bg-[#111111] px-3.5 text-xs font-medium text-white hover:bg-[#262626] cursor-pointer"
+                  className="h-8 rounded-[8px] bg-[#111111] px-3.5 text-[14px] font-medium text-white hover:bg-[#262626] cursor-pointer"
                 >
                   근거로 승인
                 </button>

@@ -44,7 +44,7 @@ export function SlideOverDrawer({
               {title}
             </h3>
             {subtitle && (
-              <p className="text-xs text-[#8C8C8C] mt-0.5 truncate">{subtitle}</p>
+              <p className="text-[14px] text-[#8C8C8C] mt-0.5 truncate">{subtitle}</p>
             )}
           </div>
           <button
