@@ -310,7 +310,7 @@ export function FactbookProvider({ children }: { children: React.ReactNode }) {
 
       setLoadingProjectId(projectId);
       try {
-        const [sumRes, planRes, srcRes, dlRes, snsRes, slideRes, expRes, slideJobRes] =
+        const [sumRes, planRes, srcRes, dlRes, snsRes, slideRes, expRes, slideJobRes, collectJobRes] =
           await Promise.allSettled([
             factbookApi.getProjectSummary(projectId),
             factbookApi.getResearchPlan(projectId),
@@ -320,6 +320,7 @@ export function FactbookProvider({ children }: { children: React.ReactNode }) {
             factbookApi.listSlides(projectId),
             factbookApi.listExports(projectId),
             factbookApi.getSlideGenerationStatus(projectId),
+            factbookApi.getCollectionStatus(projectId),
           ]);
 
         if (sumRes.status !== "fulfilled") {
@@ -352,6 +353,9 @@ export function FactbookProvider({ children }: { children: React.ReactNode }) {
           slideJobRes.status === "fulfilled"
             ? slideJobRes.value
             : undefined;
+        // 새로고침·재진입 시에도 진행 중인 수집의 실제 로그를 이어서 보여준다
+        const collectJob =
+          collectJobRes.status === "fulfilled" ? collectJobRes.value : null;
 
         setBundles((prev) => {
           const prevEntry = prev.find((b) => b.project.id === projectId);
@@ -362,13 +366,17 @@ export function FactbookProvider({ children }: { children: React.ReactNode }) {
             datalab,
             sns_top_posts,
             slides,
-            last_job: deriveCompletedJobIfCollected(
-              projectId,
-              sources.length,
-              datalab.length,
-              sns_top_posts.length,
-              prevEntry?.last_job
-            ),
+            last_job:
+              prevEntry?.last_job.status === "RUNNING"
+                ? prevEntry.last_job
+                : collectJob ??
+                  deriveCompletedJobIfCollected(
+                    projectId,
+                    sources.length,
+                    datalab.length,
+                    sns_top_posts.length,
+                    prevEntry?.last_job
+                  ),
             slide_gen_job: slideGenJob ?? prevEntry?.slide_gen_job ?? null,
             exports: exportsList,
             active_comment_diffs: prevEntry?.active_comment_diffs ?? {},
@@ -387,6 +395,13 @@ export function FactbookProvider({ children }: { children: React.ReactNode }) {
           !activePollsRef.current.has(slideGenJob.id)
         ) {
           void pollSlideGenerationJob(projectId, slideGenJob.id);
+        }
+        if (
+          collectJob &&
+          !TERMINAL_JOB_STATUSES.has(collectJob.status) &&
+          !activePollsRef.current.has(collectJob.id)
+        ) {
+          void pollJobUntilDone(projectId, collectJob.id);
         }
       } finally {
         setLoadingProjectId((cur) => (cur === projectId ? null : cur));
