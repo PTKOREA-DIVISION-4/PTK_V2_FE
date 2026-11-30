@@ -615,18 +615,90 @@ export function SlideCanvas({
   styleMap?: SlideStyleMap;
 }) {
   const [isActivelyEditing, setIsActivelyEditing] = useState(false);
+
+  // 캔버스 위 모든 텍스트를 파워포인트처럼 바로 고치기 위한 공통 헬퍼
+  const editable = (opts: {
+    value: string;
+    slotKey: string;
+    label: string;
+    fontSize: number;
+    onCommit: (next: string) => void;
+    as?: "span" | "p" | "h1" | "h2" | "h3" | "div";
+    className?: string;
+    singleLine?: boolean;
+  }) => (
+    <EditableText
+      as={opts.as}
+      value={opts.value}
+      slotKey={opts.slotKey}
+      label={opts.label}
+      defaultFontSize={opts.fontSize}
+      isEditMode={isEditMode}
+      selectedSlotKey={selectedSlotKey}
+      styleOverride={styleMap[opts.slotKey]}
+      onSelectSlot={onSelectSlot}
+      onEditingChange={setIsActivelyEditing}
+      singleLine={opts.singleLine}
+      onCommit={opts.onCommit}
+      className={opts.className}
+    />
+  );
+
+  const commitTableCell = (rIdx: number, col: number, next: string) => {
+    if (!slide.table) return;
+    const rows = slide.table.rows.map((r, ri) => {
+      if (ri !== rIdx) return [...r];
+      const copy = [...r];
+      while (copy.length <= col) copy.push("");
+      copy[col] = next;
+      return copy;
+    });
+    onPatchSlide?.({ table: { headers: slide.table.headers, rows } });
+  };
+
+  const commitBullet = (idx: number, next: string) => {
+    onPatchSlide?.({
+      bullets: slide.bullets.map((b, i) => (i === idx ? { ...b, claim: next } : b)),
+    });
+  };
+
+  // visual_assets 메타데이터 안의 텍스트(케이스 보드·스크린 주석 등)를 고친다
+  const patchAssetMetadata = (
+    asset: SlideVisualAsset,
+    mutate: (meta: Record<string, unknown>) => Record<string, unknown>
+  ) => {
+    const idx = slide.visual_assets.indexOf(asset);
+    if (idx < 0) return;
+    const nextAssets = slide.visual_assets.map((a, i) =>
+      i === idx ? { ...a, metadata: mutate({ ...((a.metadata ?? {}) as Record<string, unknown>) }) } : a
+    );
+    onPatchSlide?.({ visual_assets: nextAssets });
+  };
+
+  const patchAsset = (asset: SlideVisualAsset, fields: Partial<SlideVisualAsset>) => {
+    const idx = slide.visual_assets.indexOf(asset);
+    if (idx < 0) return;
+    onPatchSlide?.({
+      visual_assets: slide.visual_assets.map((a, i) => (i === idx ? { ...a, ...fields } : a)),
+    });
+  };
+
+  const replaceAt = <T,>(list: T[] | undefined, idx: number, value: T): T[] =>
+    (list ?? []).map((v, i) => (i === idx ? value : v));
   const statusBadge = getSlideStatusBadge(slide.review_status);
 
   const collabLabel = `${bundle.project.brand_name} 협업`;
   const snsAssets = slide.visual_assets.filter((a) => a.asset_type === "SNS_TOP5_CARD");
-  const readingGuide = React.useMemo(() => {
+  const readingGuideRef = React.useMemo(() => {
     for (const ast of slide.visual_assets) {
       const rg = ast.metadata?.reading_guide;
-      if (typeof rg === "string" && rg.trim()) return rg.trim();
-      if (ast.asset_type === "READING_GUIDE" && ast.caption?.trim()) return ast.caption.trim();
+      if (typeof rg === "string" && rg.trim()) return { asset: ast, text: rg.trim(), inMeta: true };
+      if (ast.asset_type === "READING_GUIDE" && ast.caption?.trim())
+        return { asset: ast, text: ast.caption.trim(), inMeta: false };
     }
     return null;
   }, [slide.visual_assets]);
+  const readingGuide = readingGuideRef?.text ?? null;
   const chartAssets = slide.visual_assets.filter(
     (a) =>
       a.asset_type !== "SNS_TOP5_CARD" &&
@@ -891,9 +963,15 @@ export function SlideCanvas({
               <p className="mt-5 text-[17px] font-bold text-[#111111]">
                 {bundle.project.brand_name} · {bundle.project.product_name}
               </p>
-              <p className="mt-1.5 text-[14px] font-medium text-[#737373] tabular-nums">
-                {slide.headcopy}
-              </p>
+              {editable({
+                as: "p",
+                value: slide.headcopy,
+                slotKey: "headcopy",
+                label: "목차 부제",
+                fontSize: 14,
+                onCommit: (val) => onPatchSlide?.({ headcopy: val }),
+                className: "mt-1.5 text-[14px] font-medium text-[#737373] tabular-nums",
+              })}
             </div>
 
             {/* Right Clean Hairline List */}
@@ -913,14 +991,20 @@ export function SlideCanvas({
                       s.slide_type !== "INDEX"
                   ) ?? bundle.slides.find((s) => s.section_code === targetSec);
 
+                // 편집 모드에서는 버튼 안에 편집 영역을 두지 않도록 div로 그린다
+                const RowTag = isEditMode ? "div" : "button";
                 return (
-                  <button
+                  <RowTag
                     key={idx}
-                    type="button"
-                    disabled={!targetSlide || !onSelectSlide}
-                    onClick={() => targetSlide && onSelectSlide?.(targetSlide.id)}
+                    {...(isEditMode
+                      ? {}
+                      : {
+                          type: "button" as const,
+                          disabled: !targetSlide || !onSelectSlide,
+                          onClick: () => targetSlide && onSelectSlide?.(targetSlide.id),
+                        })}
                     className={`flex w-full items-center justify-between gap-6 py-5 text-left transition-colors ${
-                      targetSlide && onSelectSlide
+                      targetSlide && onSelectSlide && !isEditMode
                         ? "hover:bg-[#FAFAFA] cursor-pointer px-2 -mx-2 rounded-[6px]"
                         : ""
                     }`}
@@ -929,9 +1013,15 @@ export function SlideCanvas({
                       <span className="w-9 shrink-0 font-mono text-[19px] font-extrabold text-[#E9501F] tabular-nums">
                         {numCode}
                       </span>
-                      <span className="truncate text-[19px] font-bold text-[#111111]">
-                        {areaLabel}
-                      </span>
+                      {editable({
+                        value: areaLabel,
+                        slotKey: `index.${idx}.area`,
+                        label: `목차 ${idx + 1} 파트명`,
+                        fontSize: 19,
+                        singleLine: true,
+                        onCommit: (val) => commitTableCell(idx, 1, val),
+                        className: "truncate text-[19px] font-bold text-[#111111]",
+                      })}
                     </div>
                     <div className="flex shrink-0 items-center gap-3 tabular-nums">
                       <span className="font-mono text-[15px] font-bold text-[#111111]">
@@ -943,17 +1033,23 @@ export function SlideCanvas({
                         </span>
                       )}
                     </div>
-                  </button>
+                  </RowTag>
                 );
               })}
             </div>
           </div>
 
           <div className="flex items-center justify-between border-t border-[#E5E5E5] pt-3 text-[12px] text-[#737373]">
-            <span>
-              {slide.footnote ??
-                `${bundle.project.brand_name} · ${bundle.project.product_name} (${bundle.project.period_start} ~ ${bundle.project.period_end})`}
-            </span>
+            {editable({
+              value:
+                slide.footnote ??
+                `${bundle.project.brand_name} · ${bundle.project.product_name} (${bundle.project.period_start} ~ ${bundle.project.period_end})`,
+              slotKey: "footnote",
+              label: "하단 출처",
+              fontSize: 12,
+              singleLine: true,
+              onCommit: (val) => onPatchSlide?.({ footnote: val }),
+            })}
             <span className="font-mono tabular-nums">
               {String(slide.slide_order).padStart(2, "0")} / {String(bundle.slides.length).padStart(2, "0")}
             </span>
@@ -1302,9 +1398,15 @@ export function SlideCanvas({
             {String(idx + 1).padStart(2, "0")}
           </span>
           <div className="min-w-0 space-y-1">
-            <p className={`break-keep font-semibold text-[#111111] ${claimCls}`}>
-              {bullet.claim}
-            </p>
+            {editable({
+              as: "p",
+              value: bullet.claim,
+              slotKey: `bullet.${idx}.claim`,
+              label: `인사이트 ${idx + 1}`,
+              fontSize: sizeMode === "full" ? 18 : sizeMode === "panel" ? 15.5 : 14,
+              onCommit: (val) => commitBullet(idx, val),
+              className: `break-keep font-semibold text-[#111111] ${claimCls}`,
+            })}
             {bullet.evidence_quote &&
               !bullet.claim.includes(bullet.evidence_quote) && (
                 <p className={`break-keep text-[#737373] ${quoteCls}`}>
@@ -1484,7 +1586,22 @@ export function SlideCanvas({
           <div className="mt-2 flex shrink-0 items-center gap-2 border-l-[3px] border-l-[#111111] bg-[#F7F7F8] px-3 py-1.5 text-[12.5px]">
             <span className="shrink-0 font-extrabold text-[#E9501F]">읽는 법</span>
             <span className="text-[#D4D4D4]">|</span>
-            <span className="truncate font-medium text-[#4A4A4A]">{readingGuide}</span>
+            {editable({
+              value: readingGuide,
+              slotKey: "reading_guide",
+              label: "읽는 법",
+              fontSize: 12.5,
+              singleLine: true,
+              onCommit: (val) => {
+                if (!readingGuideRef) return;
+                if (readingGuideRef.inMeta) {
+                  patchAssetMetadata(readingGuideRef.asset, (m) => ({ ...m, reading_guide: val }));
+                } else {
+                  patchAsset(readingGuideRef.asset, { caption: val });
+                }
+              },
+              className: "truncate font-medium text-[#4A4A4A]",
+            })}
           </div>
         )}
 
@@ -1506,9 +1623,15 @@ export function SlideCanvas({
                         <span className="flex h-[21px] shrink-0 items-center font-mono text-[14px] font-extrabold text-[#E9501F] tabular-nums">
                           {String(i + 1).padStart(2, "0")}
                         </span>
-                        <p className="break-keep text-[15px] font-bold leading-[21px] text-[#111111]">
-                          {b.claim}
-                        </p>
+                        {editable({
+                          as: "p",
+                          value: b.claim,
+                          slotKey: `bullet.${i}.claim`,
+                          label: `SNS 인사이트 ${i + 1}`,
+                          fontSize: 15,
+                          onCommit: (val) => commitBullet(i, val),
+                          className: "break-keep text-[15px] font-bold leading-[21px] text-[#111111]",
+                        })}
                       </div>
                     </div>
                   ))}
@@ -1543,7 +1666,14 @@ export function SlideCanvas({
                             idx === 0 ? "text-[#E9501F]" : "text-[#111111]"
                           }`}
                         >
-                          {asset.title}
+                          {editable({
+                            value: asset.title,
+                            slotKey: `sns.${idx}.title`,
+                            label: `SNS ${idx + 1} 제목`,
+                            fontSize: 14,
+                            singleLine: true,
+                            onCommit: (val) => patchAsset(asset, { title: val }),
+                          })}
                         </span>
                         {Boolean(asset.metadata?.is_collab) && (
                           <span className="shrink-0 text-[12px] font-semibold text-[#737373]">
@@ -1568,14 +1698,26 @@ export function SlideCanvas({
                         )}
                       </div>
                       <div className="mt-2 shrink-0 space-y-1">
-                        <p className="text-[14px] font-bold leading-tight text-[#111111] tabular-nums">
-                          {asset.caption}
-                        </p>
-                        {asset.annotation_text && (
-                          <p className="line-clamp-2 break-keep text-[13px] leading-snug text-[#4A4A4A]">
-                            {asset.annotation_text}
-                          </p>
-                        )}
+                        {editable({
+                          as: "p",
+                          value: asset.caption ?? "",
+                          slotKey: `sns.${idx}.caption`,
+                          label: `SNS ${idx + 1} 지표`,
+                          fontSize: 14,
+                          singleLine: true,
+                          onCommit: (val) => patchAsset(asset, { caption: val }),
+                          className: "text-[14px] font-bold leading-tight text-[#111111] tabular-nums",
+                        })}
+                        {asset.annotation_text &&
+                          editable({
+                            as: "p",
+                            value: asset.annotation_text,
+                            slotKey: `sns.${idx}.annotation`,
+                            label: `SNS ${idx + 1} 설명`,
+                            fontSize: 13,
+                            onCommit: (val) => patchAsset(asset, { annotation_text: val }),
+                            className: "line-clamp-2 break-keep text-[13px] leading-snug text-[#4A4A4A]",
+                          })}
                       </div>
                     </div>
                   );
@@ -1885,7 +2027,13 @@ export function SlideCanvas({
                                 수집 원문 제목 · 비주얼
                               </span>
                               <h3 className="mt-1 break-keep text-[16px] font-extrabold leading-snug text-[#111111]">
-                                {meta.screen_title ?? screenAsset.title}
+                                {editable({
+                                  value: meta.screen_title ?? screenAsset.title,
+                                  slotKey: "screen.title",
+                                  label: "원문 제목",
+                                  fontSize: 16,
+                                  onCommit: (val) => patchAssetMetadata(screenAsset, (m) => ({ ...m, screen_title: val })),
+                                })}
                               </h3>
                             </div>
                           </div>
@@ -1918,7 +2066,15 @@ export function SlideCanvas({
                         {/* Zone ③: Excerpt / Caption Evidence */}
                         <div className="flex shrink-0 items-start gap-3 rounded-lg border border-dashed border-[#D4D4D4] bg-white px-3.5 py-3">
                           <p className="line-clamp-3 min-w-0 flex-1 break-keep text-[13.5px] leading-relaxed text-[#333333]">
-                            &ldquo;{meta.screen_snippet ?? screenAsset.caption}&rdquo;
+                            &ldquo;
+                            {editable({
+                              value: meta.screen_snippet ?? screenAsset.caption ?? "",
+                              slotKey: "screen.snippet",
+                              label: "원문 발췌",
+                              fontSize: 13.5,
+                              onCommit: (val) => patchAssetMetadata(screenAsset, (m) => ({ ...m, screen_snippet: val })),
+                            })}
+                            &rdquo;
                           </p>
                         </div>
                       </div>
@@ -1940,10 +2096,31 @@ export function SlideCanvas({
                         </span>
                         <div className="min-w-0 flex-1">
                           <p className="truncate text-[15.5px] font-extrabold text-[#111111]">
-                            {ann.label ?? `포인트 ${aIdx + 1}`}
+                            {editable({
+                              value: ann.label ?? `포인트 ${aIdx + 1}`,
+                              slotKey: `screen.ann.${aIdx}.label`,
+                              label: `포인트 ${aIdx + 1} 제목`,
+                              fontSize: 15.5,
+                              singleLine: true,
+                              onCommit: (val) =>
+                                patchAssetMetadata(screenAsset, (m) => ({
+                                  ...m,
+                                  annotations: replaceAt(meta.annotations, aIdx, { ...ann, label: val }),
+                                })),
+                            })}
                           </p>
                           <p className="mt-1 break-keep text-[14px] leading-relaxed text-[#4A4A4A]">
-                            {ann.detail ?? ""}
+                            {editable({
+                              value: ann.detail ?? "",
+                              slotKey: `screen.ann.${aIdx}.detail`,
+                              label: `포인트 ${aIdx + 1} 설명`,
+                              fontSize: 14,
+                              onCommit: (val) =>
+                                patchAssetMetadata(screenAsset, (m) => ({
+                                  ...m,
+                                  annotations: replaceAt(meta.annotations, aIdx, { ...ann, detail: val }),
+                                })),
+                            })}
                           </p>
                         </div>
                       </div>
@@ -1994,10 +2171,10 @@ export function SlideCanvas({
             >
               {slide.table.rows.slice(0, 3).map((row, idx) => {
                 const cell = (i: number) => String(row[i] ?? "").trim();
-                const parts: Array<{ label: string; text: string; cls: string }> = [
-                  { label: "제약", text: cell(1), cls: "text-[#4A4A4A]" },
-                  { label: "득 (Gain)", text: cell(2), cls: "text-[#1F8A5B]" },
-                  { label: "실 (Trade-off)", text: cell(3), cls: "text-[#DC2626]" },
+                const parts: Array<{ label: string; text: string; cls: string; col: number }> = [
+                  { label: "제약", text: cell(1), cls: "text-[#4A4A4A]", col: 1 },
+                  { label: "득 (Gain)", text: cell(2), cls: "text-[#1F8A5B]", col: 2 },
+                  { label: "실 (Trade-off)", text: cell(3), cls: "text-[#DC2626]", col: 3 },
                 ].filter((p) => p.text && p.text !== "-");
                 return (
                   <div
@@ -2006,13 +2183,28 @@ export function SlideCanvas({
                       idx === 0 ? "border-[#E9501F]" : "border-[#EAEAEA]"
                     }`}
                   >
-                    <p className={`break-keep text-[18px] font-extrabold ${idx === 0 ? "text-[#E9501F]" : "text-[#111111]"}`}>
-                      {cell(0)}
-                    </p>
+                    {editable({
+                      as: "p",
+                      value: cell(0),
+                      slotKey: `scenario.${idx}.0`,
+                      label: `시나리오 ${idx + 1} 이름`,
+                      fontSize: 18,
+                      singleLine: true,
+                      onCommit: (val) => commitTableCell(idx, 0, val),
+                      className: `break-keep text-[18px] font-extrabold ${idx === 0 ? "text-[#E9501F]" : "text-[#111111]"}`,
+                    })}
                     {parts.map((p) => (
                       <div key={p.label}>
                         <p className={`text-[13px] font-bold ${p.cls}`}>{p.label}</p>
-                        <p className="mt-0.5 break-keep text-[15px] leading-snug text-[#111111]">{p.text}</p>
+                        {editable({
+                          as: "p",
+                          value: p.text,
+                          slotKey: `scenario.${idx}.${p.col}`,
+                          label: `시나리오 ${idx + 1} ${p.label}`,
+                          fontSize: 15,
+                          onCommit: (val) => commitTableCell(idx, p.col, val),
+                          className: "mt-0.5 break-keep text-[15px] leading-snug text-[#111111]",
+                        })}
                       </div>
                     ))}
                   </div>
@@ -2079,11 +2271,32 @@ export function SlideCanvas({
                               {fr.tag ?? `CUT 0${idx + 1}`}
                             </span>
                             <p className="line-clamp-2 break-keep text-[13.5px] font-extrabold leading-snug text-[#111111]">
-                              {fr.title ?? "-"}
+                              {editable({
+                                value: fr.title ?? "-",
+                                slotKey: `case.frame.${idx}.title`,
+                                label: `컷 ${idx + 1} 제목`,
+                                fontSize: 13.5,
+                                onCommit: (val) =>
+                                  patchAssetMetadata(caseAsset, (m) => ({
+                                    ...m,
+                                    frames: replaceAt(meta.frames, idx, { ...fr, title: val }),
+                                  })),
+                              })}
                             </p>
                             {fr.caption && (
                               <p className="truncate text-[12px] font-medium text-[#737373]">
-                                {fr.caption}
+                                {editable({
+                                  value: fr.caption,
+                                  slotKey: `case.frame.${idx}.caption`,
+                                  label: `컷 ${idx + 1} 캡션`,
+                                  fontSize: 12,
+                                  singleLine: true,
+                                  onCommit: (val) =>
+                                    patchAssetMetadata(caseAsset, (m) => ({
+                                      ...m,
+                                      frames: replaceAt(meta.frames, idx, { ...fr, caption: val }),
+                                    })),
+                                })}
                               </p>
                             )}
                           </div>
@@ -2099,11 +2312,25 @@ export function SlideCanvas({
                       {heroValue && (
                       <div className="shrink-0 rounded-xl border border-[#E9501F]/40 bg-[#FFF4EE] px-4 py-3">
                         <p className="text-[26px] font-extrabold leading-tight tracking-tight text-[#E9501F] tabular-nums">
-                          {heroValue}
+                          {editable({
+                            value: heroValue,
+                            slotKey: "case.hero.value",
+                            label: "핵심 수치",
+                            fontSize: 26,
+                            singleLine: true,
+                            onCommit: (val) => patchAssetMetadata(caseAsset, (m) => ({ ...m, hero_metric_value: val })),
+                          })}
                         </p>
                         {meta.hero_metric_label && (
                         <p className="mt-0.5 truncate text-[12.5px] font-bold text-[#4A4A4A]">
-                          {meta.hero_metric_label}
+                          {editable({
+                            value: meta.hero_metric_label,
+                            slotKey: "case.hero.label",
+                            label: "핵심 수치 설명",
+                            fontSize: 12.5,
+                            singleLine: true,
+                            onCommit: (val) => patchAssetMetadata(caseAsset, (m) => ({ ...m, hero_metric_label: val })),
+                          })}
                         </p>
                         )}
                       </div>
@@ -2122,7 +2349,17 @@ export function SlideCanvas({
                               <span className="mr-1.5 font-mono font-bold text-[#E9501F]">
                                 {pIdx + 1}.
                               </span>
-                              {pt}
+                              {editable({
+                                value: pt,
+                                slotKey: `case.exec.${pIdx}`,
+                                label: `진행 방식 ${pIdx + 1}`,
+                                fontSize: 13,
+                                onCommit: (val) =>
+                                  patchAssetMetadata(caseAsset, (m) => ({
+                                    ...m,
+                                    execution_points: replaceAt(meta.execution_points, pIdx, val),
+                                  })),
+                              })}
                             </li>
                           ))}
                         </ul>
@@ -2167,7 +2404,19 @@ export function SlideCanvas({
                                   {bub.source ?? "소비자 반응"}
                                 </p>
                                 <p className="mt-0.5 break-keep text-[13.5px] leading-snug text-[#111111]">
-                                  &ldquo;{bub.quote ?? ""}&rdquo;
+                                  &ldquo;
+                                  {editable({
+                                    value: bub.quote ?? "",
+                                    slotKey: `case.voc.${bIdx}`,
+                                    label: `소비자 반응 ${bIdx + 1}`,
+                                    fontSize: 13.5,
+                                    onCommit: (val) =>
+                                      patchAssetMetadata(caseAsset, (m) => ({
+                                        ...m,
+                                        voc_bubbles: replaceAt(meta.voc_bubbles, bIdx, { ...bub, quote: val }),
+                                      })),
+                                  })}
+                                  &rdquo;
                                 </p>
                               </div>
                             </EvidenceHoverWrap>
@@ -2194,32 +2443,39 @@ export function SlideCanvas({
                 headers.length === 2 &&
                 (/긍정|이유/.test(headers[0] ?? "") && /부정|이탈|우려|허들/.test(headers[1] ?? ""));
 
-              const parseBracketSrc = (raw: string, fallbackSrc: string) => {
+              // 편집 결과를 원래 표 칸에 되돌려 쓰도록 행·열 위치와 [출처] 접두 여부를 함께 기억한다
+              type VocQuote = { src: string; text: string; row: number; col: number; bracketed: boolean };
+              const parseBracketSrc = (
+                raw: string,
+                fallbackSrc: string,
+                row: number,
+                col: number
+              ): VocQuote => {
                 const trimmed = raw.trim();
                 const m = trimmed.match(/^\[([^\]]{1,24})\]\s*(.+)$/);
-                if (m) return { src: m[1].trim(), text: m[2].trim() };
-                return { src: fallbackSrc, text: trimmed };
+                if (m) return { src: m[1].trim(), text: m[2].trim(), row, col, bracketed: true };
+                return { src: fallbackSrc, text: trimmed, row, col, bracketed: false };
               };
 
-              const posQuotes: Array<{ src: string; text: string }> = [];
-              const negQuotes: Array<{ src: string; text: string }> = [];
+              const posQuotes: VocQuote[] = [];
+              const negQuotes: VocQuote[] = [];
 
               if (isTwoColContrast) {
-                for (const row of slide.table.rows) {
+                slide.table.rows.forEach((row, rowIdx) => {
                   const rawP = String(row[0] ?? "").trim();
                   const rawN = String(row[1] ?? "").trim();
                   if (rawP && rawP !== "-" && !rawP.includes("추가 긍정 원문")) {
-                    posQuotes.push(parseBracketSrc(rawP, "긍정 실사용"));
+                    posQuotes.push(parseBracketSrc(rawP, "긍정 실사용", rowIdx, 0));
                   }
                   if (rawN && rawN !== "-" && !rawN.includes("보완 수집 필요")) {
-                    negQuotes.push(parseBracketSrc(rawN, "부정·우려"));
+                    negQuotes.push(parseBracketSrc(rawN, "부정·우려", rowIdx, 1));
                   }
-                }
+                });
               } else {
                 const sentIdx = headers.findIndex((h) => /감성|긍\/부정|구분|유형/.test(h));
                 const srcIdx = headers.findIndex((h) => /채널|출처|키워드/.test(h));
                 const quoteIdx = headers.findIndex((h) => /발화|내용|요약|코멘트/.test(h));
-                for (const row of slide.table.rows) {
+                slide.table.rows.forEach((row, rowIdx) => {
                   const sent = sentIdx >= 0 ? String(row[sentIdx] ?? "") : "";
                   const src =
                     (srcIdx >= 0 ? String(row[srcIdx] ?? "") : String(row[0] ?? "")).trim() ||
@@ -2231,10 +2487,13 @@ export function SlideCanvas({
                           .map((c) => String(c ?? "").trim())
                           .filter(Boolean)
                           .join(" · ");
-                  if (!text || text === "-") continue;
+                  if (!text || text === "-") return;
                   const isNeg = /부정|불만|우려|이슈|허들|-/.test(sent);
-                  (isNeg ? negQuotes : posQuotes).push(parseBracketSrc(text, src));
-                }
+                  // 발화 열이 없으면 여러 칸을 이어 붙인 문장이라 원래 칸으로 되돌릴 수 없다 (col = -1)
+                  (isNeg ? negQuotes : posQuotes).push(
+                    parseBracketSrc(text, src, rowIdx, quoteIdx >= 0 ? quoteIdx : -1)
+                  );
+                });
               }
 
               if (posQuotes.length === 0 && negQuotes.length === 0) {
@@ -2286,36 +2545,25 @@ export function SlideCanvas({
                                     <p className="truncate text-[12px] font-bold text-[#737373]">
                                       {item.src}
                                     </p>
-                                    {isTwoColContrast ? (
-                                      <EditableText
-                                        as="p"
-                                        value={item.text}
-                                        slotKey={vKey}
-                                        label={`VOC 발화 (${cIdx === 0 ? "긍정" : "부정"} ${qIdx + 1})`}
-                                        defaultFontSize={14}
-                                        isEditMode={isEditMode}
-                                        selectedSlotKey={selectedSlotKey}
-                                        styleOverride={styleMap[vKey]}
-                                        onSelectSlot={onSelectSlot}
-                                        onEditingChange={setIsActivelyEditing}
-                                        onCommit={(val) => {
-                                          if (!slide.table) return;
-                                          const colIdx = cIdx;
-                                          const nextRows = slide.table.rows.map((r, ri) =>
-                                            ri === qIdx
-                                              ? r.map((cell, ci) =>
-                                                  ci === colIdx
-                                                    ? `[${item.src}] ${val.replace(/^["“]|["”]$/g, "")}`
-                                                    : cell
-                                                )
-                                              : [...r]
-                                          );
-                                          onPatchSlide?.({
-                                            table: { headers: slide.table.headers, rows: nextRows },
-                                          });
-                                        }}
-                                        className="mt-0.5 break-keep text-[14px] leading-snug text-[#111111]"
-                                      />
+                                    {item.col >= 0 ? (
+                                      <p className="mt-0.5 break-keep text-[14px] leading-snug text-[#111111]">
+                                        {isTwoColContrast ? null : <>&ldquo;</>}
+                                        {editable({
+                                          value: item.text,
+                                          slotKey: vKey,
+                                          label: `VOC 발화 (${cIdx === 0 ? "긍정" : "부정"} ${qIdx + 1})`,
+                                          fontSize: 14,
+                                          onCommit: (val) => {
+                                            const clean = val.replace(/^["“]|["”]$/g, "");
+                                            commitTableCell(
+                                              item.row,
+                                              item.col,
+                                              item.bracketed ? `[${item.src}] ${clean}` : clean
+                                            );
+                                          },
+                                        })}
+                                        {isTwoColContrast ? null : <>&rdquo;</>}
+                                      </p>
                                     ) : (
                                       <p className="mt-0.5 break-keep text-[14px] leading-snug text-[#111111]">
                                         &ldquo;{item.text}&rdquo;
@@ -2352,9 +2600,15 @@ export function SlideCanvas({
                         }`}
                       >
                         <div className="flex items-center justify-between gap-2 border-b border-[#EAEAEA] pb-1.5">
-                          <span className={`truncate text-[15px] font-extrabold ${isOwn ? "text-[#E9501F]" : "text-[#111111]"}`}>
-                            {brandName}
-                          </span>
+                          {editable({
+                            value: brandName,
+                            slotKey: `brand.${rIdx}.0`,
+                            label: `브랜드 ${rIdx + 1} 이름`,
+                            fontSize: 15,
+                            singleLine: true,
+                            onCommit: (val) => commitTableCell(rIdx, 0, val),
+                            className: `truncate text-[15px] font-extrabold ${isOwn ? "text-[#E9501F]" : "text-[#111111]"}`,
+                          })}
                           {isOwn && (
                             <span className="shrink-0 rounded bg-[#E9501F] px-1.5 py-0.5 text-[10.5px] font-bold text-white">
                               자사
@@ -2368,7 +2622,14 @@ export function SlideCanvas({
                             onSelectFact={onSelectFact}
                             className="rounded border border-[#1F8A5B]/30 bg-[#F2FBF6] px-2.5 py-1.5 text-[12.5px] font-semibold text-[#1F8A5B]"
                           >
-                            긍정: {posChip}
+                            긍정:{" "}
+                            {editable({
+                              value: posChip,
+                              slotKey: `brand.${rIdx}.1`,
+                              label: `브랜드 ${rIdx + 1} 긍정`,
+                              fontSize: 12.5,
+                              onCommit: (val) => commitTableCell(rIdx, 1, val),
+                            })}
                           </EvidenceHoverWrap>
                           <EvidenceHoverWrap
                             evidence={findEvidenceForText(`${brandName} ${negChip}`, slide, bundle)}
@@ -2376,13 +2637,26 @@ export function SlideCanvas({
                             onSelectFact={onSelectFact}
                             className="rounded border border-[#DC2626]/30 bg-[#FDF3F3] px-2.5 py-1.5 text-[12.5px] font-semibold text-[#DC2626]"
                           >
-                            우려: {negChip}
+                            우려:{" "}
+                            {editable({
+                              value: negChip,
+                              slotKey: `brand.${rIdx}.2`,
+                              label: `브랜드 ${rIdx + 1} 우려`,
+                              fontSize: 12.5,
+                              onCommit: (val) => commitTableCell(rIdx, 2, val),
+                            })}
                           </EvidenceHoverWrap>
                         </div>
                         {note && note !== "-" && (
-                          <p className="mt-2 truncate text-[12px] font-medium text-[#4A4A4A]">
-                            {note}
-                          </p>
+                          editable({
+                            as: "p",
+                            value: note,
+                            slotKey: `brand.${rIdx}.3`,
+                            label: `브랜드 ${rIdx + 1} 메모`,
+                            fontSize: 12,
+                            onCommit: (val) => commitTableCell(rIdx, 3, val),
+                            className: "mt-2 truncate text-[12px] font-medium text-[#4A4A4A]",
+                          })
                         )}
                       </div>
                     );
@@ -2418,9 +2692,9 @@ export function SlideCanvas({
                     .slice(1)
                     .map((hdr, hIdx) => {
                       const val = String(row[hIdx + 1] ?? "").trim();
-                      return val && val !== "-" ? { hdr, val } : null;
+                      return val && val !== "-" ? { hdr, val, col: hIdx + 1 } : null;
                     })
-                    .filter((x): x is { hdr: string; val: string } => Boolean(x));
+                    .filter((x): x is { hdr: string; val: string; col: number } => Boolean(x));
                   return (
                     <div
                       key={rIdx}
@@ -2436,7 +2710,14 @@ export function SlideCanvas({
                             isPrimary ? "text-[#E9501F]" : "text-[#111111]"
                           }`}
                         >
-                          {title}
+                          {editable({
+                            value: title,
+                            slotKey: `comp.${rIdx}.0`,
+                            label: `경쟁사 ${rIdx + 1} 이름`,
+                            fontSize: 14.5,
+                            singleLine: true,
+                            onCommit: (val) => commitTableCell(rIdx, 0, val),
+                          })}
                         </span>
                         {isPrimary && (
                           <span className="shrink-0 rounded bg-[#E9501F] px-1.5 py-0.5 text-[10.5px] font-bold text-white">
@@ -2454,7 +2735,15 @@ export function SlideCanvas({
                               {d.hdr}
                             </span>
                             <span className="truncate text-right font-medium text-[#111111]">
-                              {renderFormattedTableCell(d.val, d.hdr)}
+                              {isEditMode
+                                ? editable({
+                                    value: d.val,
+                                    slotKey: `comp.${rIdx}.${d.col}`,
+                                    label: `경쟁사 ${rIdx + 1} ${d.hdr}`,
+                                    fontSize: 12.5,
+                                    onCommit: (val) => commitTableCell(rIdx, d.col, val),
+                                  })
+                                : renderFormattedTableCell(d.val, d.hdr)}
                             </span>
                           </li>
                         ))}
