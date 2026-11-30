@@ -2,7 +2,7 @@
 
 import React, { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { Calendar, ExternalLink, FileText, Quote } from "lucide-react";
+import { Calendar, ExternalLink, FileText } from "lucide-react";
 import type { ProjectBundle, SlideDraft } from "@/lib/types";
 
 export interface EvidenceInfo {
@@ -281,13 +281,10 @@ export function EvidenceHoverWrap({
             )}
 
             {evidence.quote && (
-              <div className="mt-2 rounded-lg border-l-[3px] border-[#E9501F] bg-[#FAFAFA] px-2.5 py-2">
-                <div className="flex items-start gap-1.5">
-                  <span className="flex h-[18px] shrink-0 items-center">
-                    <Quote className="h-3 w-3 text-[#E9501F]" />
-                  </span>
-                  <p className="text-[13.5px] leading-[18px] text-[#222222]">{evidence.quote}</p>
-                </div>
+              <div className="mt-2 flex gap-2.5 rounded-lg bg-[#FAFAFA] px-3 py-2.5">
+                {/* 둥근 박스에 border-l 을 쓰면 테두리가 모서리를 따라 휘므로, 세로 막대를 따로 둔다 */}
+                <span className="w-[3px] shrink-0 rounded-full bg-[#E9501F]" />
+                <p className="min-w-0 text-[14px] leading-[21px] text-[#222222]">{evidence.quote}</p>
               </div>
             )}
 
