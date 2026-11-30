@@ -256,7 +256,7 @@ export function DataLabSosBarChart({
             />
             <Bar
               dataKey="searchSos"
-              name="통합검색 SoS (%)"
+              name="통합검색 점유율 (%)"
               fill="#111111"
               radius={[0, 4, 4, 0]}
               barSize={fillHeight ? 16 : compact ? 9 : 11}
@@ -908,7 +908,7 @@ export function PositioningMap2x2Chart({
           fillHeight ? "h-full min-h-[220px]" : "h-[240px]"
         } flex items-center justify-center rounded-lg border border-dashed border-[#D4D4D4] bg-[#FAFAFA] text-xs text-[#737373]`}
       >
-        2x2 포지셔닝 맵 렌더링을 위한 비교 브랜드 검색 데이터가 부족합니다.
+        2x2 위치 비교도를 그리기 위한 비교 브랜드 검색 데이터가 부족합니다.
       </div>
     );
   }
@@ -937,7 +937,7 @@ export function PositioningMap2x2Chart({
           <XAxis
             type="number"
             dataKey="sos"
-            name="검색 점유율(SoS)"
+            name="검색 점유율"
             unit="%"
             domain={[0, Math.ceil(maxSos * 1.2)]}
             tick={{ fontSize: 11, fill: "#4A4A4A" }}
@@ -980,7 +980,7 @@ export function PositioningMap2x2Chart({
               String(payload?.[0]?.payload?.label ?? "")
             }
           />
-          <Scatter data={points} name="브랜드 포지션">
+          <Scatter data={points} name="브랜드 위치">
             {points.map((entry, idx) => (
               <Cell
                 key={`pos-${idx}`}

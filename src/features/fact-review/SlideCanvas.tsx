@@ -805,7 +805,7 @@ export function SlideCanvas({
           <div className="flex items-start justify-between gap-2">
             <div>
               <p className="text-[18px] font-extrabold tracking-tight text-[#111111]">
-                INDEX
+                목차
               </p>
               <div className="mt-1 h-0.5 w-6 bg-[#E9501F]" />
             </div>
@@ -863,7 +863,7 @@ export function SlideCanvas({
         <div className="space-y-1.5">
           <div className="flex items-center justify-between gap-2">
             <span className="text-[12px] font-bold tracking-wide text-[#E9501F]">
-              {isIndex ? "INDEX 목차" : SECTION_LABELS[slide.section_code]}
+              {isIndex ? "목차" : SECTION_LABELS[slide.section_code]}
             </span>
             <StatusBadge tone={statusBadge.tone}>{statusBadge.label}</StatusBadge>
           </div>
@@ -877,7 +877,7 @@ export function SlideCanvas({
 
         <div className="flex items-center justify-between border-t border-[#E5E5E5] pt-1.5 text-[12px] text-[#8C8C8C] tabular-nums">
           <span>
-            KPI {slide.kpi_cards.length} · 근거 {slide.bullets.length}
+            핵심 지표 {slide.kpi_cards.length} · 근거 {slide.bullets.length}
           </span>
           {slide.qc_flag && (
             <span className="font-semibold text-[#C26B00]">{slide.qc_flag}</span>
@@ -978,7 +978,7 @@ export function SlideCanvas({
             {/* Left Minimal Anchor */}
             <div className="pt-2">
               <h2 className="text-[52px] font-extrabold leading-none tracking-tight text-[#111111]">
-                INDEX
+                목차
               </h2>
               <div className="mt-4 h-1 w-12 bg-[#E9501F]" />
               <p className="mt-5 text-[17px] font-bold text-[#111111]">
@@ -1423,7 +1423,7 @@ export function SlideCanvas({
               as: "p",
               value: bullet.claim,
               slotKey: `bullet.${idx}.claim`,
-              label: `인사이트 ${idx + 1}`,
+              label: `핵심 발견 ${idx + 1}`,
               fontSize: sizeMode === "full" ? 18 : sizeMode === "panel" ? 15.5 : 14,
               onCommit: (val) => commitBullet(idx, val),
               className: `break-keep font-semibold text-[#111111] ${claimCls}`,
@@ -1451,7 +1451,7 @@ export function SlideCanvas({
           <div className="flex items-center justify-between gap-2 text-[13px]">
             <div className="flex min-w-0 items-center gap-2">
               <span className="shrink-0 font-bold text-[#E9501F]">
-                {isIndex ? "00. INDEX" : SECTION_LABELS[slide.section_code]}
+                {isIndex ? "00. 목차" : SECTION_LABELS[slide.section_code]}
               </span>
               <span className="text-[#D4D4D4]">·</span>
               <EditableText
@@ -1531,7 +1531,7 @@ export function SlideCanvas({
                     as="p"
                     value={kpi.label}
                     slotKey={`kpi.${kIdx}.label`}
-                    label={`KPI ${kIdx + 1} 라벨`}
+                    label={`핵심 지표 ${kIdx + 1} 이름`}
                     defaultFontSize={13}
                     isEditMode={isEditMode}
                     selectedSlotKey={selectedSlotKey}
@@ -1551,7 +1551,7 @@ export function SlideCanvas({
                     <EditableText
                       value={kpi.value}
                       slotKey={`kpi.${kIdx}.value`}
-                      label={`KPI ${kIdx + 1} 수치`}
+                      label={`핵심 지표 ${kIdx + 1} 수치`}
                       defaultFontSize={28}
                       isEditMode={isEditMode}
                       selectedSlotKey={selectedSlotKey}
@@ -1573,7 +1573,7 @@ export function SlideCanvas({
                       <EditableText
                         value={kpi.delta}
                         slotKey={`kpi.${kIdx}.delta`}
-                        label={`KPI ${kIdx + 1} 보조`}
+                        label={`핵심 지표 ${kIdx + 1} 보조`}
                         defaultFontSize={13}
                         isEditMode={isEditMode}
                         selectedSlotKey={selectedSlotKey}
@@ -1648,7 +1648,7 @@ export function SlideCanvas({
                           as: "p",
                           value: b.claim,
                           slotKey: `bullet.${i}.claim`,
-                          label: `SNS 인사이트 ${i + 1}`,
+                          label: `SNS 발견 ${i + 1}`,
                           fontSize: 15,
                           onCommit: (val) => commitBullet(i, val),
                           className: "break-keep text-[15px] font-bold leading-[21px] text-[#111111]",
@@ -1750,7 +1750,7 @@ export function SlideCanvas({
             <div className="grid h-full grid-cols-3 divide-x divide-[#EAEAEA]">
               <div className="flex flex-col border-t-[3px] border-t-[#737373] pr-6 pt-3">
                 <span className="shrink-0 text-[17px] font-extrabold text-[#4A4A4A]">
-                  AS-IS (현재 진단)
+                  현재 진단
                 </span>
                 <ul className="mt-4 flex flex-1 flex-col justify-evenly overflow-auto">
                   {slide.as_is_to_be.as_is_points.map((pt, idx) => (
@@ -1759,7 +1759,7 @@ export function SlideCanvas({
                       <EditableText
                         value={pt}
                         slotKey={`asis.${idx}`}
-                        label={`AS-IS ${idx + 1}`}
+                        label={`현재 진단 ${idx + 1}`}
                         defaultFontSize={16}
                         isEditMode={isEditMode}
                         selectedSlotKey={selectedSlotKey}
@@ -1784,7 +1784,7 @@ export function SlideCanvas({
 
               <div className="flex flex-col border-t-[3px] border-t-[#E9501F] px-6 pt-3">
                 <span className="shrink-0 text-[17px] font-extrabold text-[#E9501F]">
-                  KEY ISSUE (핵심 과제)
+                  핵심 과제
                 </span>
                 <ul className="mt-4 flex flex-1 flex-col justify-evenly overflow-auto">
                   {slide.as_is_to_be.key_issues.map((pt, idx) => (
@@ -1793,7 +1793,7 @@ export function SlideCanvas({
                       <EditableText
                         value={pt}
                         slotKey={`keyissue.${idx}`}
-                        label={`KEY ISSUE ${idx + 1}`}
+                        label={`핵심 과제 ${idx + 1}`}
                         defaultFontSize={16}
                         isEditMode={isEditMode}
                         selectedSlotKey={selectedSlotKey}
@@ -1818,7 +1818,7 @@ export function SlideCanvas({
 
               <div className="flex flex-col border-t-[3px] border-t-[#111111] pl-6 pt-3">
                 <span className="shrink-0 text-[17px] font-extrabold text-[#111111]">
-                  TO-BE (전략 방향)
+                  개선 방향
                 </span>
                 <ul className="mt-4 flex flex-1 flex-col justify-evenly overflow-auto">
                   {slide.as_is_to_be.to_be_directions.map((pt, idx) => (
@@ -1827,7 +1827,7 @@ export function SlideCanvas({
                       <EditableText
                         value={pt}
                         slotKey={`tobe.${idx}`}
-                        label={`TO-BE ${idx + 1}`}
+                        label={`개선 방향 ${idx + 1}`}
                         defaultFontSize={16}
                         isEditMode={isEditMode}
                         selectedSlotKey={selectedSlotKey}
@@ -1898,7 +1898,7 @@ export function SlideCanvas({
                         .filter((p) => !HOLLOW_MARKERS.has(p.toLowerCase()))
                         .join(" / ");
                     const sideItems = [
-                      { label: "타깃 · 포지션", col: 2, text: dropHollowParts(row[2]) },
+                      { label: "주요 고객 · 위치", col: 2, text: dropHollowParts(row[2]) },
                       { label: "출시 시기 · 가격대", col: 3, text: dropHollowParts(row[3]) },
                     ].filter((it) => it.text);
                     const cardEv = findEvidenceForText(`${prodName} ${String(row[1] ?? "")}`, slide, bundle);
@@ -1972,7 +1972,7 @@ export function SlideCanvas({
                           <span
                             className={`text-[12px] font-extrabold ${isPrimary ? "text-[#E9501F]" : "text-[#4A4A4A]"}`}
                           >
-                            핵심 스펙 · USP
+                            핵심 스펙 · 차별점
                           </span>
                           <ul className={compactRows ? "mt-1 flex flex-wrap gap-x-4 gap-y-0.5" : "mt-1.5 space-y-1"}>
                             {(specs.length > 0 ? specs : ["-"]).map((spec, sIdx) => (
@@ -2382,8 +2382,8 @@ export function SlideCanvas({
                 const cell = (i: number) => String(row[i] ?? "").trim();
                 const parts: Array<{ label: string; text: string; cls: string; col: number }> = [
                   { label: "제약", text: cell(1), cls: "text-[#4A4A4A]", col: 1 },
-                  { label: "득 (Gain)", text: cell(2), cls: "text-[#1F8A5B]", col: 2 },
-                  { label: "실 (Trade-off)", text: cell(3), cls: "text-[#DC2626]", col: 3 },
+                  { label: "얻는 것", text: cell(2), cls: "text-[#1F8A5B]", col: 2 },
+                  { label: "잃는 것", text: cell(3), cls: "text-[#DC2626]", col: 3 },
                 ].filter((p) => p.text && p.text !== "-");
                 return (
                   <div
@@ -2610,7 +2610,11 @@ export function SlideCanvas({
                               <span className={`w-1 shrink-0 rounded-full ${barCls}`} />
                               <div className="min-w-0 flex-1">
                                 <p className={`truncate text-[11.5px] font-bold ${txtCls}`}>
-                                  {bub.source ?? "소비자 반응"}
+                                  {bub.source
+                                    ? /^[a-z_]+$/.test(bub.source) // 채널 키(news_press 등)만 사람이 읽는 이름으로
+                                      ? CHANNEL_META[normalizeChannelKey(bub.source)].label
+                                      : bub.source
+                                    : "소비자 반응"}
                                 </p>
                                 <p className="mt-0.5 break-keep text-[13.5px] leading-snug text-[#111111]">
                                   &ldquo;
