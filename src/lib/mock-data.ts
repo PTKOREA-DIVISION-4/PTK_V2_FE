@@ -121,36 +121,36 @@ export function buildDefaultPlanItems(
 
 const SULWHASOO_SOURCES: SourceItemDetail[] = (() => {
   const c1 =
-    "설화수 윤조에센스 6세대는 세안 직후 첫 단계에 사용하는 퍼스트 안티에이징 에센스로, 독자 인삼 과학(림파낙스)과 피부 장벽·수분 순환 케어를 결합해 '어떠한 시간에도 단단한 윤빛 피부'를 구현하는 제품으로 포지셔닝됩니다. 주요 판매가는 90ml 기획세트 기준 140,000원대이며 백화점·면세·네이버 공식 브랜드스토어를 중심으로 유통됩니다.";
-  const q1 = "세안 직후 첫 단계에 사용하는 퍼스트 안티에이징 에센스로, 독자 인삼 과학(림파낙스)과 피부 장벽·수분 순환 케어를 결합";
+    "알파브랜드 알파에센스 6세대는 세안 직후 첫 단계에 사용하는 퍼스트 안티에이징 에센스로, 독자 인삼 과학(독자 성분)과 피부 장벽·수분 순환 케어를 결합해 '어떠한 시간에도 단단한 윤빛 피부'를 구현하는 제품으로 포지셔닝됩니다. 주요 판매가는 90ml 기획세트 기준 140,000원대이며 백화점·면세·네이버 공식 브랜드스토어를 중심으로 유통됩니다.";
+  const q1 = "세안 직후 첫 단계에 사용하는 퍼스트 안티에이징 에센스로, 독자 인삼 과학(독자 성분)과 피부 장벽·수분 순환 케어를 결합";
 
   const c2 =
     "한국 뷰티·화장품 시장은 내수 소비의 점진적 회복과 더불어 북미·일본·동남아 중심의 K-뷰티 수출 호조가 전체 성장을 견인하고 있습니다. 특히 스킨케어 카테고리에서는 기능성 인증·성분 투명성 및 표시·광고 심의 기준이 강화되면서 실사용 리뷰 기반의 효능 입증이 핵심 경쟁력으로 부상했습니다.";
   const q2 = "기능성 인증·성분 투명성 및 표시·광고 심의 기준이 강화되면서 실사용 리뷰 기반의 효능 입증이 핵심 경쟁력으로 부상";
 
   const c3 =
-    "한국 공식 채널 기준 비교 시, 설화수 윤조에센스 6세대는 '퍼스트 안티에이징·피부 능력 활성화', 라네즈 워터뱅크 블루 히알루로닉 크림은 '2030 타겟 장벽 중심 수분 보습', 헤라 시그니아 세럼은 '하이엔드 안티에이징·리프팅 및 광채'로 포지셔닝이 분화되어 있습니다.";
-  const q3 = "설화수 윤조에센스 6세대는 '퍼스트 안티에이징·피부 능력 활성화', 라네즈 워터뱅크 블루 히알루로닉 크림은 '2030 타겟 장벽 중심 수분 보습'";
+    "한국 공식 채널 기준 비교 시, 알파브랜드 알파에센스 6세대는 '퍼스트 안티에이징·피부 능력 활성화', 베타브랜드 베타뱅크 블루 히알루로닉 크림은 '2030 타겟 장벽 중심 수분 보습', 감마브랜드 리페어 세럼은 '하이엔드 안티에이징·리프팅 및 광채'로 포지셔닝이 분화되어 있습니다.";
+  const q3 = "알파브랜드 알파에센스 6세대는 '퍼스트 안티에이징·피부 능력 활성화', 베타브랜드 베타뱅크 블루 히알루로닉 크림은 '2030 타겟 장벽 중심 수분 보습'";
 
   const c4 =
-    "아모레몰에서 산 윤조에센스 6세대 기프트박스 드디어 도착했어요! 30ml 본품에 15ml 추가 증정까지 3.5만 원대에 첫구매 혜택 받고 샀는데, 환절기마다 속건조로 들뜨던 피부가 세안 직후 3초 루틴으로 바로 촉촉하게 잡히네요.";
+    "알파 공식몰에서 산 알파에센스 6세대 기프트박스 드디어 도착했어요! 30ml 본품에 15ml 추가 증정까지 3.5만 원대에 첫구매 혜택 받고 샀는데, 환절기마다 속건조로 들뜨던 피부가 세안 직후 3초 루틴으로 바로 촉촉하게 잡히네요.";
   const q4 = "환절기마다 속건조로 들뜨던 피부가 세안 직후 3초 루틴으로 바로 촉촉하게 잡히네요.";
 
   const c5 =
-    "설화수 6세대 윤조에센스 90ml 내돈내산 2병째 재구매 후기입니다. 예전 세대보다 발림성이 훨씬 산뜻해지고 끈적임이 전혀 느껴지지 않아서 다음 단계 크림 흡수가 편안합니다. 다만 정가 14만 원대는 선물용 기획세트가 아니면 단독 구매하기에 가격 부담이 있는 편이라 체험 샘플링이나 백화점/LF몰 증정 프로모션을 기다리게 됩니다.";
+    "알파브랜드 6세대 알파에센스 90ml 내돈내산 2병째 재구매 후기입니다. 예전 세대보다 발림성이 훨씬 산뜻해지고 끈적임이 전혀 느껴지지 않아서 다음 단계 크림 흡수가 편안합니다. 다만 정가 14만 원대는 선물용 기획세트가 아니면 단독 구매하기에 가격 부담이 있는 편이라 체험 샘플링이나 백화점/종합몰 증정 프로모션을 기다리게 됩니다.";
   const q5 = "발림성이 훨씬 산뜻해지고 끈적임이 전혀 느껴지지 않아서 다음 단계 크림 흡수가 편안합니다.";
 
   const c6 =
-    "(품절) 설화수 윤조에센스 6세대 15ml 3,000원 체험 특가 딜 오픈 10분 만에 마감. 댓글 반응: '입문용으로 15ml 너무 좋다', '향 은은하고 속당김 잡혀서 본품 고민 중'.";
+    "(품절) 알파브랜드 알파에센스 6세대 15ml 3,000원 체험 특가 딜 오픈 10분 만에 마감. 댓글 반응: '입문용으로 15ml 너무 좋다', '향 은은하고 속당김 잡혀서 본품 고민 중'.";
   const q6 = "입문용으로 15ml 너무 좋다', '향 은은하고 속당김 잡혀서 본품 고민 중";
 
   const c7 =
-    "[LF몰 핫딜] 설화수 윤조에센스 90ml 단품기획세트 + 샘플 6종 증정 체감가 108,000원. 정가 대비 증정 구성이 핵심 구매 포인트로 언급됨.";
+    "[종합몰 핫딜] 알파브랜드 알파에센스 90ml 단품기획세트 + 샘플 6종 증정 체감가 108,000원. 정가 대비 증정 구성이 핵심 구매 포인트로 언급됨.";
   const q7 = "정가 대비 증정 구성이 핵심 구매 포인트로 언급됨.";
 
   const c8 =
-    "가을철 건성 피부 수분 크림 비교 글: 라네즈 워터뱅크 크림은 3~4만 원대 가성비와 100시간 보습·핑크/블루 패키지 비주얼로 20대 입문 장벽이 낮고 SNS 숏폼 바이럴이 강함.";
-  const q8 = "라네즈 워터뱅크 크림은 3~4만 원대 가성비와 100시간 보습";
+    "가을철 건성 피부 수분 크림 비교 글: 베타브랜드 베타뱅크 크림은 3~4만 원대 가성비와 100시간 보습·핑크/블루 패키지 비주얼로 20대 입문 장벽이 낮고 SNS 숏폼 바이럴이 강함.";
+  const q8 = "베타브랜드 베타뱅크 크림은 3~4만 원대 가성비와 100시간 보습";
 
   const c9 =
     "[무관 노이즈 예시] 어제 뉴스 보다가 연예인 화보 기사 밑에 스킨케어 협찬 태그만 달린 홍보성 글. 제품 실사용 평가와 무관.";
@@ -161,7 +161,7 @@ const SULWHASOO_SOURCES: SourceItemDetail[] = (() => {
       section_code: "1_OWN",
       provider: "PERPLEXITY",
       channel: "perplexity_research",
-      title: "설화수 윤조에센스 6세대 공식 포지셔닝·핵심 USP·가격 구조",
+      title: "알파브랜드 알파에센스 6세대 공식 포지셔닝·핵심 USP·가격 구조",
       content: c1,
       source_url: "https://membership.sulwhasoo.com/kr/ko/about-sulwhasoo/brand-news/",
       author: "Perplexity Research",
@@ -193,7 +193,7 @@ const SULWHASOO_SOURCES: SourceItemDetail[] = (() => {
       section_code: "3_COMPETITOR",
       provider: "PERPLEXITY",
       channel: "perplexity_research",
-      title: "윤조에센스 6세대 vs 라네즈 워터뱅크·헤라 시그니아 포지셔닝 비교",
+      title: "알파에센스 6세대 vs 베타브랜드 베타뱅크·감마브랜드 리페어 포지셔닝 비교",
       content: c3,
       source_url: "https://www.amorepacific.com/kr/ko/brands/",
       author: "Perplexity Research",
@@ -209,7 +209,7 @@ const SULWHASOO_SOURCES: SourceItemDetail[] = (() => {
       section_code: "4_CONSUMER",
       provider: "APIFY",
       channel: "theqoo",
-      title: "아모레몰에서 산 윤조에센스 6세대 첫구매 기프트박스 후기",
+      title: "알파 공식몰에서 산 알파에센스 6세대 첫구매 기프트박스 후기",
       content: c4,
       source_url: "https://theqoo.net/beauty/4023381053",
       author: "무명의 더쿠",
@@ -225,7 +225,7 @@ const SULWHASOO_SOURCES: SourceItemDetail[] = (() => {
       section_code: "4_CONSUMER",
       provider: "APIFY",
       channel: "naver_blog",
-      title: "설화수 윤조에센스 6세대 90ml 내돈내산 2병째 재구매 솔직 리뷰",
+      title: "알파브랜드 알파에센스 6세대 90ml 내돈내산 2병째 재구매 솔직 리뷰",
       content: c5,
       source_url: "https://blog.naver.com/gold_yull/223079181087",
       author: "뷰티블로거 금율",
@@ -241,7 +241,7 @@ const SULWHASOO_SOURCES: SourceItemDetail[] = (() => {
       section_code: "4_CONSUMER",
       provider: "APIFY",
       channel: "theqoo",
-      title: "(품절) 설화수 윤조에센스 6세대 15ml 3,000원 체험 딜 반응",
+      title: "(품절) 알파브랜드 알파에센스 6세대 15ml 3,000원 체험 딜 반응",
       content: c6,
       source_url: "https://theqoo.net/beauty/4014256708",
       author: "더쿠 뷰티방",
@@ -257,7 +257,7 @@ const SULWHASOO_SOURCES: SourceItemDetail[] = (() => {
       section_code: "4_CONSUMER",
       provider: "APIFY",
       channel: "fmkorea",
-      title: "[LF몰] 설화수 윤조에센스 90ml 단품기획세트 + 6종 증정 딜",
+      title: "[종합몰] 알파브랜드 알파에센스 90ml 단품기획세트 + 6종 증정 딜",
       content: c7,
       source_url: "https://www.fmkorea.com/9934443209",
       author: "에펨코리아 핫딜",
@@ -273,7 +273,7 @@ const SULWHASOO_SOURCES: SourceItemDetail[] = (() => {
       section_code: "3_COMPETITOR",
       provider: "APIFY",
       channel: "naver_blog",
-      title: "라네즈 워터뱅크 블루 히알루로닉 크림 2030 보습 비교 리뷰",
+      title: "베타브랜드 베타뱅크 블루 히알루로닉 크림 2030 보습 비교 리뷰",
       content: c8,
       source_url: "https://blog.naver.com/beauty_pick/224109822",
       author: "스킨케어 노트",
@@ -307,7 +307,7 @@ const SULWHASOO_DATALAB: DataLabSeries[] = [
   {
     id: "dl-own",
     metric_type: "SEARCH_TREND",
-    group_label: "설화수 윤조에센스 6세대",
+    group_label: "알파브랜드 알파에센스 6세대",
     owner_type: "OWN",
     period_start: "2026-06-01",
     period_end: "2026-11-25",
@@ -337,7 +337,7 @@ const SULWHASOO_DATALAB: DataLabSeries[] = [
   {
     id: "dl-hera",
     metric_type: "SEARCH_TREND",
-    group_label: "헤라 시그니아 세럼",
+    group_label: "감마브랜드 리페어 세럼",
     owner_type: "COMPETITOR",
     period_start: "2026-06-01",
     period_end: "2026-11-25",
@@ -367,7 +367,7 @@ const SULWHASOO_DATALAB: DataLabSeries[] = [
   {
     id: "dl-laneige",
     metric_type: "SEARCH_TREND",
-    group_label: "라네즈 워터뱅크 크림",
+    group_label: "베타브랜드 베타뱅크 크림",
     owner_type: "COMPETITOR",
     period_start: "2026-06-01",
     period_end: "2026-11-25",
@@ -400,10 +400,10 @@ const SULWHASOO_SNS: SnsTopPost[] = [
   {
     id: "sns-o1",
     owner_type: "OWN",
-    brand_label: "설화수",
+    brand_label: "알파브랜드",
     platform: "INSTAGRAM",
     post_url: "https://www.instagram.com/p/DfGkRdjI7Xh/",
-    caption: "기다림마저 설렘이 되는 홀리데이, 북촌 설화수의 정원이 펼쳐집니다. Dazzling Holiday",
+    caption: "기다림마저 설렘이 되는 홀리데이, 북촌 알파브랜드의 정원이 펼쳐집니다. Dazzling Holiday",
     published_at: "2026-10-30",
     views: 0,
     likes: 550,
@@ -417,7 +417,7 @@ const SULWHASOO_SNS: SnsTopPost[] = [
   {
     id: "sns-o2",
     owner_type: "OWN",
-    brand_label: "설화수",
+    brand_label: "알파브랜드",
     platform: "INSTAGRAM",
     post_url: "https://www.instagram.com/p/Df2Klm9I8Qa/",
     caption: "컬러는 더 선명하게, 윤기는 더 깊이 있게. 자음단™과 인삼씨 오일이 전하는 깊은 보습.",
@@ -434,10 +434,10 @@ const SULWHASOO_SNS: SnsTopPost[] = [
   {
     id: "sns-o3",
     owner_type: "OWN",
-    brand_label: "설화수",
+    brand_label: "알파브랜드",
     platform: "INSTAGRAM",
     post_url: "https://www.instagram.com/p/Df0LmP2I2Bc/",
-    caption: "북촌 설화수의 집, 고요한 겨울 정원에 홀리데이의 마법이 피어납니다.",
+    caption: "북촌 알파브랜드의 집, 고요한 겨울 정원에 홀리데이의 마법이 피어납니다.",
     published_at: "2026-11-06",
     views: 0,
     likes: 430,
@@ -451,7 +451,7 @@ const SULWHASOO_SNS: SnsTopPost[] = [
   {
     id: "sns-o4",
     owner_type: "OWN",
-    brand_label: "설화수",
+    brand_label: "알파브랜드",
     platform: "INSTAGRAM",
     post_url: "https://www.instagram.com/p/Dg1SympI9Xy/",
     caption: "세계 각국 연구진이 서울에서 나눈 피부 노화 연구 심포지엄 Sulwhasoo Longevity Symposium.",
@@ -468,10 +468,10 @@ const SULWHASOO_SNS: SnsTopPost[] = [
   {
     id: "sns-o5",
     owner_type: "OWN",
-    brand_label: "설화수",
+    brand_label: "알파브랜드",
     platform: "INSTAGRAM",
     post_url: "https://www.instagram.com/p/Df8DetlI4Zw/",
-    caption: "홀리데이를 더욱 특별하게 만드는 작은 디테일. 설화수와 함께하는 연말 무드.",
+    caption: "홀리데이를 더욱 특별하게 만드는 작은 디테일. 알파브랜드와 함께하는 연말 무드.",
     published_at: "2026-11-11",
     views: 0,
     likes: 349,
@@ -485,7 +485,7 @@ const SULWHASOO_SNS: SnsTopPost[] = [
   {
     id: "sns-c1",
     owner_type: "COMPETITOR",
-    brand_label: "라네즈",
+    brand_label: "베타브랜드",
     platform: "INSTAGRAM",
     post_url: "https://www.instagram.com/p/DgLaneige01/",
     caption: "닿자마자 시원하게 밀착되는 하이드로겔 아이패치! 아침 붓기 컷 루틴",
@@ -502,7 +502,7 @@ const SULWHASOO_SNS: SnsTopPost[] = [
   {
     id: "sns-c2",
     owner_type: "COMPETITOR",
-    brand_label: "라네즈",
+    brand_label: "베타브랜드",
     platform: "INSTAGRAM",
     post_url: "https://www.instagram.com/p/DgLaneige02/",
     caption: "EVENT 밀크 사우나 키트 받고 싶은 사람? 댓글 참여형 기프트 이벤트!",
@@ -519,7 +519,7 @@ const SULWHASOO_SNS: SnsTopPost[] = [
   {
     id: "sns-c3",
     owner_type: "COMPETITOR",
-    brand_label: "라네즈",
+    brand_label: "베타브랜드",
     platform: "INSTAGRAM",
     post_url: "https://www.instagram.com/p/DgLaneige03/",
     caption: "PDRN 언더아이 패치 디퍼프·브라이트닝·탄력 케어 한눈에 보기",
@@ -539,7 +539,7 @@ const SULWHASOO_SNS: SnsTopPost[] = [
     brand_label: "크리에이터 협업",
     platform: "YOUTUBE",
     post_url: "https://www.youtube.com/watch?v=sulwhasoo-routine",
-    caption: "#유료광고 환절기 속건조 잡는 세안 직후 3초 첫 에센스 루틴 (윤조에센스 6세대 2주 사용기)",
+    caption: "#유료광고 환절기 속건조 잡는 세안 직후 3초 첫 에센스 루틴 (알파에센스 6세대 2주 사용기)",
     published_at: "2026-10-18",
     views: 84200,
     likes: 2340,
@@ -562,22 +562,22 @@ export function buildSulwhasooSlides(splitMode: "SPLIT_2" | "SPLIT_4"): SlideDra
       slide_type: "OVERVIEW",
       title: "0. 분석 개요 및 조사 범위",
       headcopy:
-        "윤조에센스 6세대는 검색 점유율 61.2%로 카테고리 관심을 선점했으나, 경쟁군의 성장 속도가 더 빠른 국면이다",
+        "알파에센스 6세대는 검색 점유율 61.2%로 카테고리 관심을 선점했으나, 경쟁군의 성장 속도가 더 빠른 국면이다",
       kpi_cards: [
-        { label: "분석 대상 (단일)", value: "설화수 윤조에센스 6세대", delta: "뷰티/화장품", basis: "Track A 리뷰 중심" },
-        { label: "비교 경쟁군", value: "2개 제품", delta: "라네즈 · 헤라", basis: "1:1 동일 카테고리" },
+        { label: "분석 대상 (단일)", value: "알파브랜드 알파에센스 6세대", delta: "뷰티/화장품", basis: "Track A 리뷰 중심" },
+        { label: "비교 경쟁군", value: "2개 제품", delta: "베타브랜드 · 감마브랜드", basis: "1:1 동일 카테고리" },
         { label: "검증 원천 자료", value: "36건", delta: "채택 6건 / 보류 2건 / 제외 1건", basis: "Perplexity·SNS·커뮤니티" },
         { label: "정량 시계열·TOP 5", value: "DL 3종 / SNS 9건", delta: "2026.06~11", basis: "네이버 데이터랩 & SC" },
       ],
       bullets: [
         {
           claim: "자사 키워드는 경쟁 2종 합산(38.8%)보다 높은 61.2% 검색 점유율로 인지 단계 우위를 확보함",
-          evidence_quote: "설화수 윤조에센스 6세대 검색 점유율 61.2%, 성장률 +29.2%",
+          evidence_quote: "알파브랜드 알파에센스 6세대 검색 점유율 61.2%, 성장률 +29.2%",
           source_name: "네이버 데이터랩",
           fact_id: "src-1",
         },
         {
-          claim: "단일 브랜드·단일 주력 제품 원칙에 따라 '윤조에센스 6세대' 실사용 후기와 직접 경쟁 제품 담론만 정밀 분리",
+          claim: "단일 브랜드·단일 주력 제품 원칙에 따라 '알파에센스 6세대' 실사용 후기와 직접 경쟁 제품 담론만 정밀 분리",
           evidence_quote: "무관 노이즈(연예인 화보 스팸) 필터링 제외 완료",
           source_name: "범위 검수",
           fact_id: "src-9",
@@ -601,7 +601,7 @@ export function buildSulwhasooSlides(splitMode: "SPLIT_2" | "SPLIT_4"): SlideDra
       slide_type: "OWN_PROFILE",
       title: "1. 자사 분석 — 제품 포지셔닝 및 검색 관심도 추이",
       headcopy:
-        "인삼 기술력과 자연 숙성을 앞세운 퍼스트 케어 정체성이 윤조에센스 6세대의 차별화 축이다",
+        "인삼 기술력과 자연 숙성을 앞세운 퍼스트 케어 정체성이 알파에센스 6세대의 차별화 축이다",
       kpi_cards: [
         { label: "자사 검색 점유율(SoS)", value: "61.2%", delta: "후반기 +29.2%", basis: "네이버 데이터랩 구간 합산" },
         { label: "공식 SNS TOP 5", value: "5건", delta: "최고 좋아요 550건", basis: "기간 내 인스타 게시물" },
@@ -610,7 +610,7 @@ export function buildSulwhasooSlides(splitMode: "SPLIT_2" | "SPLIT_4"): SlideDra
         {
           claim: "공식 포지셔닝은 세안 직후 피부 장벽·수분 순환을 돕는 '퍼스트 안티에이징 에센스'로 효능 서사가 선명함",
           evidence_quote: "세안 직후 첫 단계에 사용하는 퍼스트 안티에이징 에센스",
-          source_name: "설화수 공식 아카이브",
+          source_name: "알파브랜드 공식 아카이브",
           source_url: "https://membership.sulwhasoo.com/kr/ko/about-sulwhasoo/brand-news/",
           fact_id: "src-1",
         },
@@ -640,7 +640,7 @@ export function buildSulwhasooSlides(splitMode: "SPLIT_2" | "SPLIT_4"): SlideDra
       slide_type: "OWN_SNS_TOP5",
       title: "1-2. 자사 공식 SNS 기간 내 인기 게시물 TOP 5",
       headcopy:
-        "자사 인스타그램은 홀리데이 무드와 연구 권위 콘텐츠에 집중되어 있고, 윤조에센스 제품 직접 소구는 상위권에 없다",
+        "자사 인스타그램은 홀리데이 무드와 연구 권위 콘텐츠에 집중되어 있고, 알파에센스 제품 직접 소구는 상위권에 없다",
       kpi_cards: [
         { label: "TOP 1 (INSTAGRAM)", value: "좋아요 550", delta: "댓글 10", basis: "2026-10-30" },
         { label: "TOP 2 (INSTAGRAM)", value: "좋아요 462", delta: "댓글 5", basis: "2026-11-13" },
@@ -650,7 +650,7 @@ export function buildSulwhasooSlides(splitMode: "SPLIT_2" | "SPLIT_4"): SlideDra
       bullets: [
         {
           claim: "상위 5개 중 4개가 홀리데이 정원·디테일 무드, 1개가 학술 심포지엄으로 제품 실사용 효능 콘텐츠가 부재함",
-          evidence_quote: "북촌 설화수의 집 홀리데이 무드 · Longevity Symposium",
+          evidence_quote: "북촌 알파브랜드의 집 홀리데이 무드 · Longevity Symposium",
           source_name: "ScrapeCreators",
         },
       ],
@@ -714,21 +714,21 @@ export function buildSulwhasooSlides(splitMode: "SPLIT_2" | "SPLIT_4"): SlideDra
       slide_type: "COMPETITOR_MATRIX",
       title: "3. 경쟁사 분석 — 검색 점유율(SoS) 및 포지셔닝 비교",
       headcopy:
-        "윤조는 안티에이징 첫 단계, 라네즈는 장벽 수분, 헤라는 리프팅으로 역할이 갈려 직접 충돌보다 성장 속도 격차가 핵심이다",
+        "알파에센스는 안티에이징 첫 단계, 베타브랜드는 장벽 수분, 감마브랜드는 리프팅으로 역할이 갈려 직접 충돌보다 성장 속도 격차가 핵심이다",
       kpi_cards: [
-        { label: "설화수 윤조 6세대", value: "61.2%", delta: "+29.2%", basis: "검색 점유율(SoS)" },
-        { label: "헤라 시그니아 세럼", value: "22.0%", delta: "+37.6%", basis: "검색 점유율(SoS)" },
-        { label: "라네즈 워터뱅크", value: "16.8%", delta: "+109.0%", basis: "10월 급등 추격" },
+        { label: "알파브랜드 알파에센스 6세대", value: "61.2%", delta: "+29.2%", basis: "검색 점유율(SoS)" },
+        { label: "감마브랜드 리페어 세럼", value: "22.0%", delta: "+37.6%", basis: "검색 점유율(SoS)" },
+        { label: "베타브랜드 베타뱅크", value: "16.8%", delta: "+109.0%", basis: "10월 급등 추격" },
       ],
       bullets: [
         {
-          claim: "라네즈 워터뱅크 크림은 후반기 검색 성장률 +109.0%(10월 피크 90.6)로 가을철 보습 수요를 빠르게 흡수 중",
-          evidence_quote: "라네즈 3~4만 원대 가성비와 2030 장벽 수분 입문 강점",
+          claim: "베타브랜드 베타뱅크 크림은 후반기 검색 성장률 +109.0%(10월 피크 90.6)로 가을철 보습 수요를 빠르게 흡수 중",
+          evidence_quote: "베타브랜드 3~4만 원대 가성비와 2030 장벽 수분 입문 강점",
           source_name: "네이버 데이터랩 · 블로그",
           fact_id: "src-8",
         },
         {
-          claim: "설화수는 총량 점유율(61.2%)은 압도적이나 경쟁 2종 대비 성장 탄력(+29.2%) 보완이 필요함",
+          claim: "알파브랜드는 총량 점유율(61.2%)은 압도적이나 경쟁 2종 대비 성장 탄력(+29.2%) 보완이 필요함",
           evidence_quote: "퍼스트 안티에이징 vs 장벽 수분 vs 프리미엄 리프팅 분화",
           source_name: "포지셔닝 비교",
           fact_id: "src-3",
@@ -737,9 +737,9 @@ export function buildSulwhasooSlides(splitMode: "SPLIT_2" | "SPLIT_4"): SlideDra
       table: {
         headers: ["브랜드/제품", "구분", "검색 점유율(SoS)", "전기 대비 증감", "피크 시점(지수)"],
         rows: [
-          ["설화수 윤조에센스 6세대", "자사", "61.2%", "+29.2%", "2026-09-21 (100)"],
-          ["헤라 시그니아 세럼", "경쟁사", "22.0%", "+37.6%", "2026-09-07 (33)"],
-          ["라네즈 워터뱅크 크림", "경쟁사", "16.8%", "+109.0%", "2026-10-12 (91)"],
+          ["알파브랜드 알파에센스 6세대", "자사", "61.2%", "+29.2%", "2026-09-21 (100)"],
+          ["감마브랜드 리페어 세럼", "경쟁사", "22.0%", "+37.6%", "2026-09-07 (33)"],
+          ["베타브랜드 베타뱅크 크림", "경쟁사", "16.8%", "+109.0%", "2026-10-12 (91)"],
         ],
       },
       visual_assets: [
@@ -761,15 +761,15 @@ export function buildSulwhasooSlides(splitMode: "SPLIT_2" | "SPLIT_4"): SlideDra
       slide_type: "COMPETITOR_SNS_TOP5",
       title: "3-2. 경쟁사 SNS 인기 콘텐츠 & 크리에이터 레퍼런스",
       headcopy:
-        "라네즈는 즉각 효능 소구·참여형 댓글 이벤트·시즌 기획을 병행하며 인스타 댓글 참여도에서 자사를 크게 앞서고 있다",
+        "베타브랜드는 즉각 효능 소구·참여형 댓글 이벤트·시즌 기획을 병행하며 인스타 댓글 참여도에서 자사를 크게 앞서고 있다",
       kpi_cards: [
-        { label: "라네즈 TOP 1", value: "좋아요 712", delta: "댓글 38", basis: "아침 붓기 컷 루틴" },
-        { label: "라네즈 TOP 2", value: "좋아요 627", delta: "댓글 452", basis: "참여형 키트 이벤트" },
+        { label: "베타브랜드 TOP 1", value: "좋아요 712", delta: "댓글 38", basis: "아침 붓기 컷 루틴" },
+        { label: "베타브랜드 TOP 2", value: "좋아요 627", delta: "댓글 452", basis: "참여형 키트 이벤트" },
         { label: "크리에이터 협업", value: "조회 8.4만", delta: "좋아요 2,340", basis: "유튜브 2주 사용기" },
       ],
       bullets: [
         {
-          claim: "라네즈는 '아침 붓기' 같은 구체적 사용 상황과 댓글 이벤트를 결합해 단일 게시물 댓글 452건을 유도함",
+          claim: "베타브랜드는 '아침 붓기' 같은 구체적 사용 상황과 댓글 이벤트를 결합해 단일 게시물 댓글 452건을 유도함",
           evidence_quote: "참여형 댓글 이벤트로 높은 확산(댓글 452건)",
           source_name: "Instagram",
         },
@@ -816,7 +816,7 @@ export function buildSulwhasooSlides(splitMode: "SPLIT_2" | "SPLIT_4"): SlideDra
           fact_id: "src-6",
         },
         {
-          claim: "단품 정가(14만 원대)는 단독 구매 부담으로 작용해 LF몰·백화점 샘플 증정 기획세트에 의존하는 경향",
+          claim: "단품 정가(14만 원대)는 단독 구매 부담으로 작용해 종합몰·백화점 샘플 증정 기획세트에 의존하는 경향",
           evidence_quote: "정가 대비 증정 구성이 핵심 구매 포인트로 언급됨",
           source_name: "에펨코리아 핫딜",
           source_url: "https://www.fmkorea.com/9934443209",
@@ -851,7 +851,7 @@ export function buildSulwhasooSlides(splitMode: "SPLIT_2" | "SPLIT_4"): SlideDra
             kpi_cards: [],
             bullets: [
               { claim: "네이버 검색 점유율 61.2%(+29.2%)로 카테고리 인지 기반 선점", evidence_quote: "9월 피크 100 이후 안정적 유지", source_name: "1. 자사 분석" },
-              { claim: "공식 인스타 TOP 5는 홀리데이 무드·심포지엄 중심 — 윤조 6세대 루틴 소구 공백", evidence_quote: "유튜브 크리에이터 사용기(8.4만)와 대비", source_name: "1-2. 자사 SNS" },
+              { claim: "공식 인스타 TOP 5는 홀리데이 무드·심포지엄 중심 — 알파에센스 6세대 루틴 소구 공백", evidence_quote: "유튜브 크리에이터 사용기(8.4만)와 대비", source_name: "1-2. 자사 SNS" },
             ],
             visual_assets: [],
             footnote: "현황 요약 4장 분할 (1/4: 자사)",
@@ -883,10 +883,10 @@ export function buildSulwhasooSlides(splitMode: "SPLIT_2" | "SPLIT_4"): SlideDra
             slide_order: 10,
             slide_type: "SUMMARY_PART",
             title: "5-3. 현황 요약 (3/4) — 경쟁 구도 및 점유율 핵심 진단",
-            headcopy: "라네즈의 가파른 검색 성장(+109%)과 댓글 참여형 SNS 포맷이 젊은 타겟 접점에서 실질적 추격 요인으로 작용",
+            headcopy: "베타브랜드의 가파른 검색 성장(+109%)과 댓글 참여형 SNS 포맷이 젊은 타겟 접점에서 실질적 추격 요인으로 작용",
             kpi_cards: [],
             bullets: [
-              { claim: "라네즈 워터뱅크 크림(+109.0%)이 10월 피크로 2030 보습 니즈 흡수", evidence_quote: "검색 점유율 16.8%, 후반기 급등", source_name: "3. 경쟁사 분석" },
+              { claim: "베타브랜드 베타뱅크 크림(+109.0%)이 10월 피크로 2030 보습 니즈 흡수", evidence_quote: "검색 점유율 16.8%, 후반기 급등", source_name: "3. 경쟁사 분석" },
               { claim: "경쟁사는 '아침 붓기' 등 직관적 TPO와 이벤트 결합으로 댓글 452건 확보", evidence_quote: "자사 인스타 평균 댓글(2~10건) 대비 높은 참여", source_name: "3-2. 경쟁 SNS" },
             ],
             visual_assets: [],
@@ -926,8 +926,8 @@ export function buildSulwhasooSlides(splitMode: "SPLIT_2" | "SPLIT_4"): SlideDra
             kpi_cards: [],
             bullets: [
               {
-                claim: "윤조에센스 6세대는 검색 점유율 61.2%로 카테고리 인지 단계의 압도적 기반을 확보",
-                evidence_quote: "설화수 윤조에센스 6세대 검색 점유율 61.2%, 성장률 +29.2%",
+                claim: "알파에센스 6세대는 검색 점유율 61.2%로 카테고리 인지 단계의 압도적 기반을 확보",
+                evidence_quote: "알파브랜드 알파에센스 6세대 검색 점유율 61.2%, 성장률 +29.2%",
                 source_name: "1. 자사 분석",
               },
               {
@@ -954,11 +954,11 @@ export function buildSulwhasooSlides(splitMode: "SPLIT_2" | "SPLIT_4"): SlideDra
             slide_type: "SUMMARY_PART",
             title: "5-2. 현황 요약 (2/2) — 경쟁 구도 및 소비자 인식 핵심 진단",
             headcopy:
-              "경쟁과 소비자 관점: 라네즈의 급성장(+109%)이 추격 요인이며, 소비자는 사용감을 호평하되 소용량 체험과 증정 혜택으로 진입한다",
+              "경쟁과 소비자 관점: 베타브랜드의 급성장(+109%)이 추격 요인이며, 소비자는 사용감을 호평하되 소용량 체험과 증정 혜택으로 진입한다",
             kpi_cards: [],
             bullets: [
               {
-                claim: "라네즈 워터뱅크 크림(+109.0%)이 10월 피크와 참여형 SNS(댓글 452건)로 젊은 층을 빠르게 흡수",
+                claim: "베타브랜드 베타뱅크 크림(+109.0%)이 10월 피크와 참여형 SNS(댓글 452건)로 젊은 층을 빠르게 흡수",
                 evidence_quote: "즉각 사용 상황(아침 붓기) + 이벤트 결합 포맷",
                 source_name: "3. 경쟁사 분석",
               },
@@ -988,7 +988,7 @@ export function buildSulwhasooSlides(splitMode: "SPLIT_2" | "SPLIT_4"): SlideDra
     slide_type: "CONCLUSION_ASIS_TOBE",
     title: "5-결론. 전략적 시사점 및 과제 방향 (AS-IS → TO-BE)",
     headcopy:
-      "검색 관심도 우위(61.2%)를 체험 진입과 실사용 SNS 확산으로 전환하는 것이 윤조에센스 6세대의 핵심 과제다",
+      "검색 관심도 우위(61.2%)를 체험 진입과 실사용 SNS 확산으로 전환하는 것이 알파에센스 6세대의 핵심 과제다",
     kpi_cards: [],
     bullets: [],
     visual_assets: [],
@@ -999,7 +999,7 @@ export function buildSulwhasooSlides(splitMode: "SPLIT_2" | "SPLIT_4"): SlideDra
         "커뮤니티 대화가 기획세트 가격과 샘플링 혜택에 집중되어 정가 단독 구매 허들 존재",
       ],
       key_issues: [
-        "라네즈(+109.0%)가 가을 보습 수요와 참여형 SNS 이벤트로 신규 유입을 빠르게 선점 중",
+        "베타브랜드(+109.0%)가 가을 보습 수요와 참여형 SNS 이벤트로 신규 유입을 빠르게 선점 중",
         "공식 채널 메시지(프리미엄·학술)와 소비자 실사용 언어(3초 흡수·속건조) 간 간극 해소 필요",
         "사용감 호평과 재구매 신호를 입문 체험 고객의 본품 전환 루프로 연결하는 설계 부재",
       ],
@@ -1022,9 +1022,9 @@ export const INITIAL_PROJECT_BUNDLES: ProjectBundle[] = [
   {
     project: {
       id: "proj-sulwhasoo",
-      name: "2026 하반기 설화수 윤조에센스 팩트북",
-      brand_name: "설화수",
-      product_name: "윤조에센스 6세대",
+      name: "2026 하반기 알파브랜드 알파에센스 팩트북",
+      brand_name: "알파브랜드",
+      product_name: "알파에센스 6세대",
       industry_category: "뷰티/화장품",
       analysis_track: "REVIEW_CENTRIC",
       period_start: "2026-06-01",
@@ -1032,16 +1032,16 @@ export const INITIAL_PROJECT_BUNDLES: ProjectBundle[] = [
       current_stage: "REVIEW",
       summary_split_mode: "SPLIT_2",
       naver_shopping_category_id: "50000002",
-      brief_note: "리뷰·실사용 VOC 중심, 경쟁 제품(라네즈·헤라) 대비 2030 신규 입문 포인트 도출",
+      brief_note: "리뷰·실사용 VOC 중심, 경쟁 제품(베타브랜드·감마브랜드) 대비 2030 신규 입문 포인트 도출",
       competitors: [
-        { id: "c1", brand_name: "라네즈", product_name: "워터뱅크 크림", display_order: 0 },
-        { id: "c2", brand_name: "헤라", product_name: "시그니아 세럼", display_order: 1 },
+        { id: "c1", brand_name: "베타브랜드", product_name: "베타뱅크 크림", display_order: 0 },
+        { id: "c2", brand_name: "감마브랜드", product_name: "리페어 세럼", display_order: 1 },
       ],
       sns_accounts: [
         {
           id: "s1",
           owner_type: "OWN",
-          brand_label: "설화수",
+          brand_label: "알파브랜드",
           platform: "INSTAGRAM",
           account_url: "https://www.instagram.com/sulwhasoo.official/",
           handle: "sulwhasoo.official",
@@ -1049,7 +1049,7 @@ export const INITIAL_PROJECT_BUNDLES: ProjectBundle[] = [
         {
           id: "s2",
           owner_type: "COMPETITOR",
-          brand_label: "라네즈",
+          brand_label: "베타브랜드",
           platform: "INSTAGRAM",
           account_url: "https://www.instagram.com/laneige_kr/",
           handle: "laneige_kr",
@@ -1059,16 +1059,16 @@ export const INITIAL_PROJECT_BUNDLES: ProjectBundle[] = [
         {
           id: "k1",
           group_type: "OWN",
-          label: "설화수 윤조에센스 6세대",
-          keywords: ["설화수", "윤조에센스", "윤조에센스 6세대"],
-          hashtags: ["#설화수", "#윤조에센스"],
+          label: "알파브랜드 알파에센스 6세대",
+          keywords: ["알파브랜드", "알파에센스", "알파에센스 6세대"],
+          hashtags: ["#알파브랜드", "#알파에센스"],
         },
         {
           id: "k2",
           group_type: "COMPETITOR",
           label: "경쟁사 비교 키워드",
-          keywords: ["라네즈 워터뱅크", "헤라 시그니아 세럼"],
-          hashtags: ["#워터뱅크", "#시그니아세럼"],
+          keywords: ["베타브랜드 베타뱅크", "감마브랜드 리페어 세럼"],
+          hashtags: ["#베타뱅크", "#리페어세럼"],
         },
         {
           id: "k3",
@@ -1088,7 +1088,7 @@ export const INITIAL_PROJECT_BUNDLES: ProjectBundle[] = [
       is_confirmed: true,
       target_communities: ["theqoo", "dcinside", "fmkorea", "naver_blog", "naver_cafe"],
       estimated_duration_seconds: 108,
-      items: buildDefaultPlanItems("설화수", "윤조에센스 6세대", "REVIEW_CENTRIC"),
+      items: buildDefaultPlanItems("알파브랜드", "알파에센스 6세대", "REVIEW_CENTRIC"),
     },
     sources: SULWHASOO_SOURCES,
     datalab: SULWHASOO_DATALAB,
@@ -1124,7 +1124,7 @@ export const INITIAL_PROJECT_BUNDLES: ProjectBundle[] = [
         summary_split_mode: "SPLIT_2",
         slide_count: 11,
         file_size_bytes: 3474810,
-        download_filename: "Factbook_설화수_윤조에센스6세대_v1.pptx",
+        download_filename: "Factbook_알파브랜드_알파에센스6세대_v1.pptx",
         created_at: "2026-11-26T00:37:00",
       },
     ],
@@ -1330,8 +1330,8 @@ export const INITIAL_PROJECT_BUNDLES: ProjectBundle[] = [
       id: `b-${s.id}`,
       project_id: "proj-bespoke",
       review_status: "APPROVED",
-      title: s.title.replace("설화수", "삼성전자").replace("윤조에센스 6세대", "비스포크 AI 콤보"),
-      headcopy: s.headcopy.replace("윤조에센스 6세대", "비스포크 AI 콤보").replace("라네즈", "LG 트롬 워시콤보"),
+      title: s.title.replace("알파브랜드", "삼성전자").replace("알파에센스 6세대", "비스포크 AI 콤보"),
+      headcopy: s.headcopy.replace("알파에센스 6세대", "비스포크 AI 콤보").replace("베타브랜드", "LG 트롬 워시콤보"),
     })),
     last_job: {
       id: "job-bespoke-1",
