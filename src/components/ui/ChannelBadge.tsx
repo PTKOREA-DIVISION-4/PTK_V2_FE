@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { Globe, Newspaper } from "lucide-react";
+import { BarChart3, Globe, Newspaper } from "lucide-react";
 
 export type ChannelKey =
   | "instagram"
@@ -15,6 +15,7 @@ export type ChannelKey =
   | "clien"
   | "news_press"
   | "perplexity_research"
+  | "kosis_stats"
   | "official";
 
 interface ChannelMeta {
@@ -114,6 +115,13 @@ export const CHANNEL_META: Record<ChannelKey, ChannelMeta> = {
     text: "#0E7490",
     iconSrc: "/icons/channels/perplexity_research.png",
   },
+  kosis_stats: {
+    key: "kosis_stats",
+    label: "통계청 KOSIS",
+    bg: "#EFF6FF",
+    border: "#BFDBFE",
+    text: "#1E3A8A",
+  },
   official: {
     key: "official",
     label: "공식 채널",
@@ -125,6 +133,7 @@ export const CHANNEL_META: Record<ChannelKey, ChannelMeta> = {
 
 export function normalizeChannelKey(raw?: string | null): ChannelKey {
   const v = (raw ?? "").trim().toLowerCase();
+  if (v.includes("kosis") || v.includes("통계청")) return "kosis_stats";
   if (v.includes("insta") || v === "ig" || v.includes("인스타")) return "instagram";
   if (v.includes("youtube") || v === "yt" || v.includes("shorts") || v.includes("유튜브") || v.includes("쇼츠")) return "youtube";
   if (v.includes("blog") || v.includes("블로그")) return "naver_blog";
@@ -153,6 +162,9 @@ export function ChannelGlyph({ channelKey, size = 16 }: { channelKey: ChannelKey
         className="shrink-0 rounded-[4px] object-contain"
       />
     );
+  }
+  if (channelKey === "kosis_stats") {
+    return <BarChart3 style={{ width: size, height: size }} className="shrink-0 text-[#1E3A8A]" aria-hidden="true" />;
   }
   if (channelKey === "news_press") {
     return <Newspaper style={{ width: size, height: size }} className="shrink-0 text-[#111111]" aria-hidden="true" />;

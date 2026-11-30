@@ -140,6 +140,7 @@ function makeIdleJob(projectId: string): JobStatusResponse {
       { id: "st-4", subtask_key: "creator_collab", label: "크리에이터 협업 콘텐츠 및 시딩 레퍼런스 수집", status: "PENDING", progress_pct: 0, collected_count: 0 },
       { id: "st-5", subtask_key: "community_voc", label: "국내 커뮤니티·블로그·카페·리뷰 실소비자 VOC 수집", status: "PENDING", progress_pct: 0, collected_count: 0 },
       { id: "st-6", subtask_key: "news_press", label: "자사·경쟁사 언론 보도 기사 및 월별·주제별 PR 동향 수집", status: "PENDING", progress_pct: 0, collected_count: 0 },
+      { id: "st-8", subtask_key: "kosis_stats", label: "통계청 KOSIS 산업 통계 수집", status: "PENDING", progress_pct: 0, collected_count: 0 },
       { id: "st-7", subtask_key: "media_archiving", label: "참조 이미지·영상 주요 장면 스크린샷 로컬 아카이빙", status: "PENDING", progress_pct: 0, collected_count: 0 },
     ],
   };
