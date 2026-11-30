@@ -1718,7 +1718,8 @@ export function SlideCanvas({
                           </div>
                         )}
                       </div>
-                      <div className="mt-2 shrink-0 space-y-1">
+                      {/* 글 영역 높이를 고정(지표 1줄 + 설명 최대 2줄)해야 카드마다 썸네일 높이가 같아진다 */}
+                      <div className="mt-2 h-[58px] shrink-0 space-y-1 overflow-hidden">
                         {editable({
                           as: "p",
                           value: asset.caption ?? "",
@@ -1727,7 +1728,7 @@ export function SlideCanvas({
                           fontSize: 14,
                           singleLine: true,
                           onCommit: (val) => patchAsset(asset, { caption: val }),
-                          className: "text-[14px] font-bold leading-tight text-[#111111] tabular-nums",
+                          className: "truncate text-[14px] font-bold leading-tight text-[#111111] tabular-nums",
                         })}
                         {asset.annotation_text &&
                           editable({
