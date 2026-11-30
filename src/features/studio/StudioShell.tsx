@@ -3,6 +3,7 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { ArrowLeft, LayoutGrid } from "lucide-react";
+import { ApiCostChip } from "@/features/studio/ApiCostChip";
 import { DataCollectionView } from "@/features/data-collection/DataCollectionView";
 import { FactReviewStudio } from "@/features/fact-review/FactReviewStudio";
 import { OverviewGrid } from "@/features/fact-review/OverviewGrid";
@@ -144,12 +145,18 @@ export function StudioShell({ projectId }: { projectId: string }) {
             </p>
           </div>
 
-          <div className="hidden shrink-0 items-center gap-2 text-[13px] text-[#8C8C8C] md:flex">
-            <span>{bundle.project.brand_name}</span>
-            <span>·</span>
-            <span className="tabular-nums">
-              {bundle.project.period_start} ~ {bundle.project.period_end}
-            </span>
+          <div className="flex shrink-0 items-center gap-3">
+            <div className="hidden items-center gap-2 text-[13px] text-[#8C8C8C] md:flex">
+              <span>{bundle.project.brand_name}</span>
+              <span>·</span>
+              <span className="tabular-nums">
+                {bundle.project.period_start} ~ {bundle.project.period_end}
+              </span>
+            </div>
+            <ApiCostChip
+              projectId={projectId}
+              refreshKey={`${bundle.last_job.id}:${bundle.last_job.status}:${bundle.slide_gen_job?.id ?? ""}:${bundle.slide_gen_job?.status ?? ""}`}
+            />
           </div>
         </div>
 

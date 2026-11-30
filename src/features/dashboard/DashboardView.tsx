@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import {
   LayoutGrid,
@@ -17,7 +17,9 @@ import { AsyncActionButton } from "@/components/ui/AsyncActionButton";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { StyledSelect } from "@/components/ui/StyledSelect";
 import { useToast } from "@/components/ui/ToastProvider";
-import type { AnalysisTrack } from "@/lib/types";
+import { factbookApi } from "@/lib/api";
+import { formatKrw } from "@/features/studio/ApiCostChip";
+import type { AnalysisTrack, ProjectApiCostTotal } from "@/lib/types";
 
 type StatusTab = "ALL" | "IN_PROGRESS" | "READY";
 type TrackFilter = "ALL" | AnalysisTrack;
@@ -33,6 +35,23 @@ export function DashboardView() {
   const [trackFilter, setTrackFilter] = useState<TrackFilter>("ALL");
   const [searchQuery, setSearchQuery] = useState("");
   const [deleteTargetId, setDeleteTargetId] = useState<string | null>(null);
+  const [apiCosts, setApiCosts] = useState<Record<string, ProjectApiCostTotal> | null>(null);
+
+  useEffect(() => {
+    factbookApi
+      .listApiCostTotals()
+      .then(setApiCosts)
+      .catch(() => setApiCosts(null));
+  }, [bundles.length]);
+
+  // 비용 기록 기능 이전에 만든 팩트북은 호출 기록이 없으므로 '기록 없음'
+  const costLabel = (projectId: string) => {
+    if (!apiCosts) return "API 비용 확인 못 함";
+    const c = apiCosts[projectId];
+    if (!c) return "API 비용 기록 없음";
+    if (c.calls > 0 && c.unknown_calls === c.calls) return "API 비용 확인 못 함";
+    return `API ${formatKrw(c.cost_krw)}`;
+  };
 
   const tabCounts = useMemo(() => {
     let ready = 0;
@@ -336,6 +355,8 @@ export function DashboardView() {
                           : `원문 ${meta.total_sources_count}건`}
                         {" · "}
                         {project.updated_at.slice(5, 10).replace("-", ".")}
+                        {" · "}
+                        {costLabel(project.id)}
                       </span>
                       <button
                         type="button"
@@ -352,7 +373,7 @@ export function DashboardView() {
             })}
           </div>
         ) : (
-          /* Clean 7-Column Desktop Data Table */
+          /* Clean 8-Column Desktop Data Table */
           <div className="overflow-x-auto rounded-[12px] border border-[#E5E5E5] bg-white">
             <table className="w-full text-left text-[15px]">
               <thead className="border-b border-[#E5E5E5] bg-[#FAFAFA] text-[14px] font-semibold text-[#4A4A4A]">
@@ -362,6 +383,7 @@ export function DashboardView() {
                   <th className="px-4 py-3 whitespace-nowrap">분석 기간</th>
                   <th className="px-4 py-3 whitespace-nowrap">진행 현황</th>
                   <th className="px-4 py-3 whitespace-nowrap">QC 상태</th>
+                  <th className="px-4 py-3 text-right whitespace-nowrap">API 비용</th>
                   <th className="px-4 py-3 text-right whitespace-nowrap">최근 수정</th>
                   <th className="px-4 py-3 text-right whitespace-nowrap">작업</th>
                 </tr>
@@ -432,6 +454,9 @@ export function DashboardView() {
                         >
                           {meta.can_export ? "출력 가능" : "검토 필요"}
                         </StatusBadge>
+                      </td>
+                      <td className="px-4 py-3.5 text-right text-[14px] tabular-nums whitespace-nowrap text-[#4A4A4A]">
+                        {costLabel(project.id).replace(/^API /, "")}
                       </td>
                       <td className="px-4 py-3.5 text-right text-[14px] tabular-nums whitespace-nowrap text-[#8C8C8C]">
                         {project.updated_at.slice(0, 10)}
