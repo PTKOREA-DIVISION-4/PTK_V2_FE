@@ -359,3 +359,81 @@ export interface ProjectApiCostTotal {
   calls: number;
   unknown_calls: number;
 }
+
+// ---- 운영 모니터링 (백엔드 /admin/monitor, 관리자 토큰 필요) ----
+export interface MonitorCostBucket {
+  cost_krw: number;
+  calls: number;
+  unknown_calls: number;
+}
+
+export interface MonitorJobBase {
+  id: string;
+  project_id: string;
+  project_name: string;
+  job_type: string;
+  job_label: string;
+  status: string;
+}
+
+export interface MonitorOverview {
+  generated_at: string;
+  server: {
+    commit: string | null;
+    app_env: string;
+    started_at: string;
+    uptime_seconds: number;
+    disk: { total_bytes: number; free_bytes: number; used_pct: number | null };
+    memory: { total_bytes: number; available_bytes: number; used_pct: number } | null;
+    load_avg: number[] | null;
+    db: { ok: boolean; latency_ms: number | null; error: string | null };
+    api_keys: Record<string, boolean>;
+  };
+  jobs: {
+    counts_24h: Record<string, number>;
+    counts_7d: Record<string, number>;
+    running: (MonitorJobBase & {
+      progress_pct: number;
+      started_at: string | null;
+      elapsed_seconds: number | null;
+      last_log: string | null;
+      stalled: boolean;
+    })[];
+    recent_failures: (MonitorJobBase & {
+      error_message: string | null;
+      failed_subtasks: { key: string; label: string; error_message: string | null }[];
+      finished_at: string | null;
+      duration_seconds: number | null;
+    })[];
+    daily_14d: {
+      date: string;
+      COMPLETED: number;
+      PARTIAL_SUCCESS: number;
+      FAILED: number;
+      CANCELLED: number;
+    }[];
+    avg_duration_seconds_7d: Record<string, number>;
+  };
+  costs: {
+    today: MonitorCostBucket;
+    month: MonitorCostBucket;
+    by_provider_month: (MonitorCostBucket & { provider: string; label: string })[];
+    top_projects_month: (MonitorCostBucket & { project_id: string; project_name: string })[];
+    daily_14d: { date: string; cost_krw: number; by_provider: Record<string, number> }[];
+    provider_labels: Record<string, string>;
+  };
+}
+
+export interface MonitorConnectivity {
+  checked_at: string;
+  results: {
+    key: string;
+    label: string;
+    url: string;
+    ok: boolean;
+    status_code: number | null;
+    latency_ms: number;
+    error: string | null;
+  }[];
+  history: { checked_at: string; latency_ms: Record<string, number | null> }[];
+}

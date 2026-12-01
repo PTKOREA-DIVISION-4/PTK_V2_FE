@@ -3,6 +3,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import {
+  Activity,
   LayoutGrid,
   List,
   Plus,
@@ -159,6 +160,15 @@ export function DashboardView() {
                 className="h-9 w-full rounded-[8px] border border-[#D4D4D4] bg-[#FAFAFA] pl-9 pr-3 text-[15px] text-[#111111] placeholder:text-[#8C8C8C] focus:border-[#111111] focus:bg-white focus:outline-none"
               />
             </div>
+
+            <Link
+              href="/admin/monitor"
+              title="운영 모니터링"
+              className="hidden sm:inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-[8px] px-3 text-[15px] font-medium text-[#4A4A4A] hover:bg-[#F5F5F5] hover:text-[#111111] transition-colors"
+            >
+              <Activity className="h-3.5 w-3.5 shrink-0" />
+              운영
+            </Link>
 
             <button
               type="button"
