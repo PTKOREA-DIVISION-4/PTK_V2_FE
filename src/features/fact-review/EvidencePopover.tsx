@@ -4,6 +4,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Calendar, ExternalLink, FileText } from "lucide-react";
 import type { ProjectBundle, SlideDraft } from "@/lib/types";
+import { channelDisplayName } from "@/components/ui/ChannelBadge";
 
 export interface EvidenceInfo {
   title?: string;
@@ -255,7 +256,7 @@ export function EvidenceHoverWrap({
                 </span>
                 {(evidence.channel || evidence.sourceName) && (
                   <span className="truncate text-[13px] font-semibold text-[#555555]">
-                    {evidence.channel || evidence.sourceName}
+                    {channelDisplayName(evidence.channel || evidence.sourceName)}
                   </span>
                 )}
               </div>

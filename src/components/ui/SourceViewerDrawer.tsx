@@ -2,7 +2,7 @@
 
 import React from "react";
 import { ExternalLink } from "lucide-react";
-import { ChannelBadge } from "@/components/ui/ChannelBadge";
+import { ChannelBadge, channelDisplayName } from "@/components/ui/ChannelBadge";
 import {
   InlineMarkdown,
   MarkdownDocument,
@@ -26,7 +26,7 @@ export function SourceViewerDrawer({
       title={source?.title ?? ""}
       subtitle={
         source
-          ? `${SECTION_LABELS[source.section_code]} · ${source.channel} (${source.provider})`
+          ? `${SECTION_LABELS[source.section_code]} · ${channelDisplayName(source.channel)} (${source.provider})`
           : undefined
       }
       footer={footer}

@@ -16,6 +16,10 @@ export type ChannelKey =
   | "news_press"
   | "perplexity_research"
   | "kosis_stats"
+  | "naver_kin"
+  | "web_blog"
+  | "web_community"
+  | "web_document"
   | "official";
 
 interface ChannelMeta {
@@ -122,6 +126,34 @@ export const CHANNEL_META: Record<ChannelKey, ChannelMeta> = {
     border: "#BFDBFE",
     text: "#1E3A8A",
   },
+  naver_kin: {
+    key: "naver_kin",
+    label: "네이버 지식iN",
+    bg: "#ECFDF5",
+    border: "#A7F3D0",
+    text: "#047857",
+  },
+  web_blog: {
+    key: "web_blog",
+    label: "블로그",
+    bg: "#FFFBEB",
+    border: "#FDE68A",
+    text: "#B45309",
+  },
+  web_community: {
+    key: "web_community",
+    label: "해외·SNS 커뮤니티",
+    bg: "#F1F5F9",
+    border: "#CBD5E1",
+    text: "#334155",
+  },
+  web_document: {
+    key: "web_document",
+    label: "웹 문서",
+    bg: "#F8FAFC",
+    border: "#E2E8F0",
+    text: "#475569",
+  },
   official: {
     key: "official",
     label: "공식 채널",
@@ -131,12 +163,15 @@ export const CHANNEL_META: Record<ChannelKey, ChannelMeta> = {
   },
 };
 
+/** 채널 키·한글 채널 이름 → 배지 키. 모르는 값은 "웹 문서" (공식 채널로 가정하지 않는다). */
 export function normalizeChannelKey(raw?: string | null): ChannelKey {
   const v = (raw ?? "").trim().toLowerCase();
   if (v.includes("kosis") || v.includes("통계청")) return "kosis_stats";
   if (v.includes("insta") || v === "ig" || v.includes("인스타")) return "instagram";
   if (v.includes("youtube") || v === "yt" || v.includes("shorts") || v.includes("유튜브") || v.includes("쇼츠")) return "youtube";
-  if (v.includes("blog") || v.includes("블로그")) return "naver_blog";
+  if (v.includes("naver_kin") || v.includes("지식in") || v.includes("kin.naver")) return "naver_kin";
+  if (v.includes("naver_blog") || v.includes("네이버 블로그") || v.includes("blog.naver")) return "naver_blog";
+  if (v.includes("blog") || v.includes("블로그") || v.includes("tistory") || v.includes("brunch") || v.includes("velog")) return "web_blog";
   if (v.includes("cafe") || v.includes("카페")) return "naver_cafe";
   if (v.includes("datalab") || v.includes("데이터랩") || v === "naver") return "naver_datalab";
   if (v.includes("dcinside") || v.includes("디시")) return "dcinside";
@@ -145,7 +180,16 @@ export function normalizeChannelKey(raw?: string | null): ChannelKey {
   if (v.includes("clien") || v.includes("클리앙")) return "clien";
   if (v.includes("news") || v.includes("press") || v.includes("언론") || v.includes("보도")) return "news_press";
   if (v.includes("perplexity") || v.includes("research") || v.includes("리서치")) return "perplexity_research";
-  return "official";
+  if (v.includes("web_community") || v.includes("커뮤니티") || v.includes("reddit") || v.includes("facebook")) return "web_community";
+  if (v === "official" || v.includes("공식")) return "official";
+  return "web_document";
+}
+
+/** 내부 채널 키(naver_blog 등)면 한글 이름으로, 이미 사람이 읽는 이름이면 그대로. */
+export function channelDisplayName(raw?: string | null): string {
+  const v = (raw ?? "").trim();
+  if (!v) return "";
+  return /^[a-z0-9_]+$/.test(v) ? CHANNEL_META[normalizeChannelKey(v)].label : v;
 }
 
 export function ChannelGlyph({ channelKey, size = 16 }: { channelKey: ChannelKey; size?: number }) {
@@ -169,7 +213,13 @@ export function ChannelGlyph({ channelKey, size = 16 }: { channelKey: ChannelKey
   if (channelKey === "news_press") {
     return <Newspaper style={{ width: size, height: size }} className="shrink-0 text-[#111111]" aria-hidden="true" />;
   }
-  return <Globe style={{ width: size, height: size }} className="shrink-0 text-[#E9501F]" aria-hidden="true" />;
+  return (
+    <Globe
+      style={{ width: size, height: size, color: channelKey === "official" ? "#E9501F" : meta.text }}
+      className="shrink-0"
+      aria-hidden="true"
+    />
+  );
 }
 
 export function ChannelBadge({

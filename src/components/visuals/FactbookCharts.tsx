@@ -434,7 +434,7 @@ export function VocSentimentChart({
     sample_size?: number;
     low_sample?: boolean;
   }>;
-  /** 채널별 수집 건수 — 감성 막대 아래 가로 막대로 함께 표시 (4-2). */
+  /** 채널별 소비자 발화 수 — 감성 막대 아래 가로 막대로 함께 표시 (4-2). */
   channels?: Array<{ label: string; value: number; share_pct?: number }>;
   compact?: boolean;
   fillHeight?: boolean;
@@ -442,17 +442,15 @@ export function VocSentimentChart({
   const sourceRows =
     brands && brands.length > 0
       ? brands.filter((b) => b.positive + b.neutral + b.negative > 0)
-      : [{ brand: "전체 표본", positive, neutral, negative, is_own: true }];
+      : [{ brand: "전체", positive, neutral, negative, is_own: true }];
 
-  const rows = (sourceRows.length > 0 ? sourceRows : [{ brand: "전체 표본", positive: 1, neutral: 0, negative: 0 }]).map((b) => {
+  const rows = (sourceRows.length > 0 ? sourceRows : [{ brand: "전체", positive: 1, neutral: 0, negative: 0 }]).map((b) => {
     const tot = Math.max(1, b.positive + b.neutral + b.negative);
     const posPct = Math.round((b.positive / tot) * 1000) / 10;
     const negPct = Math.round((b.negative / tot) * 1000) / 10;
     const neuPct = Math.max(0, Math.round((100 - posPct - negPct) * 10) / 10);
-    const n = b.positive + b.neutral + b.negative;
-    const withN = brands && brands.length > 0;
     return {
-      brand: withN ? `${b.brand} (n=${n})${n > 0 && n < 5 ? " · 표본 부족" : ""}` : b.brand,
+      brand: b.brand,
       posPct,
       neuPct,
       negPct,
@@ -532,7 +530,7 @@ export function VocSentimentChart({
     <div className={`flex flex-col gap-3 ${fillHeight ? "h-full min-h-[260px] w-full" : "h-72 w-full"}`}>
       <div className="min-h-[120px] flex-[1.1]">{sentimentChart}</div>
       <div className="flex-1">
-        <p className="mb-1.5 text-[13px] font-bold text-[#111111]">채널별 수집 건수</p>
+        <p className="mb-1.5 text-[13px] font-bold text-[#111111]">채널별 소비자 발화 수</p>
         <ul className="flex flex-col gap-1.5">
           {channelRows.map((c) => (
             <li key={c.label} className="flex items-center gap-2 text-[12.5px]">
