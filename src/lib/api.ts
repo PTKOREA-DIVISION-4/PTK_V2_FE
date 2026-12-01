@@ -7,6 +7,8 @@ import type {
   ExportRecord,
   JobStatusResponse,
   KeywordGroup,
+  MonitorConnectivity,
+  MonitorOverview,
   Project,
   QcReport,
   ResearchPlan,
@@ -180,6 +182,16 @@ export interface BackendSnsPostItem {
 }
 
 export const factbookApi = {
+  getMonitorOverview: (adminToken: string) =>
+    apiFetch<MonitorOverview>("/api/v1/admin/monitor/overview", {
+      headers: { "X-Admin-Token": adminToken },
+    }),
+
+  getMonitorConnectivity: (adminToken: string) =>
+    apiFetch<MonitorConnectivity>("/api/v1/admin/monitor/connectivity", {
+      headers: { "X-Admin-Token": adminToken },
+    }),
+
   health: () =>
     apiFetch<{ status: string; api_readiness: Record<string, boolean> }>("/health"),
 
