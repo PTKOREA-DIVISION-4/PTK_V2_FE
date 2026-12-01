@@ -1216,8 +1216,11 @@ export function SlideCanvas({
   const visibleKpiCards = slide.kpi_cards.filter((k) => !isEmptyKpiValue(k.value)).slice(0, 4);
 
   // UX 1-②: 75% 본문 시각 자료 vs 하단 15% 핵심 발견 3단 띠 고정 (COVER/INDEX/SECTION_DIVIDER/ASIS/SNS/부록 제외)
+  // 표·차트·화면 자료가 없으면 본문이 곧 bullet 목록이므로 같은 문장을 하단 띠에 다시 쓰지 않는다.
+  const bodyIsBullets =
+    !hasSns && !isAsIsToBe && !screenAsset && !caseAsset && !isHashtag3Way && !hasChart && !hasTable;
   const showBottomInsightStrip =
-    slide.bullets.length > 0 && !hasSns && !isAsIsToBe && !isAppendix && !isDataGap;
+    slide.bullets.length > 0 && !hasSns && !isAsIsToBe && !isAppendix && !isDataGap && !bodyIsBullets;
 
   const renderTable = (tbl: NonNullable<SlideDraft["table"]>) => {
     let origColIndices = tbl.headers.map((_, idx) => idx);
