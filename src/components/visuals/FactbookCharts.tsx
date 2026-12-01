@@ -910,7 +910,7 @@ export function MarketingHeatmapChart({
   };
 
   return (
-    <div className={fillHeight ? "h-full overflow-x-auto" : "overflow-x-auto"}>
+    <div className={fillHeight ? "h-full" : "overflow-x-auto"}>
       <table className={`w-full border-collapse ${fillHeight ? "h-full text-[13.5px]" : "text-[12px]"}`}>
         <thead>
           <tr className="border-b border-[#E5E5E5]">
