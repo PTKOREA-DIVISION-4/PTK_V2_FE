@@ -14,6 +14,7 @@ import {
   InlineMarkdown,
   stripMarkdownInline,
 } from "@/components/ui/MarkdownContent";
+import { channelDisplayName } from "@/components/ui/ChannelBadge";
 import { SourceViewerDrawer } from "@/components/ui/SourceViewerDrawer";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { useToast } from "@/components/ui/ToastProvider";
@@ -190,7 +191,7 @@ export function RightInspector({
                     >
                       <div className="flex items-center justify-between gap-2">
                         <span className="text-[13px] font-medium text-[#4A4A4A]">
-                          {src.channel}
+                          {channelDisplayName(src.channel)}
                         </span>
                         <StatusBadge
                           tone={

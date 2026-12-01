@@ -601,7 +601,7 @@ function renderChartAsset(asset: SlideVisualAsset, bundle: ProjectBundle) {
                         </div>
                         <div className="flex-1 space-y-1.5 p-3">
                           {col.tags.length === 0 ? (
-                            <p className="text-[12.5px] text-[#8C8C8C]">수집 표본 내 태그 부족</p>
+                            <p className="text-[12.5px] text-[#8C8C8C]">-</p>
                           ) : (
                             col.tags.slice(0, 6).map((t, tIdx) => (
                               <div
@@ -630,7 +630,7 @@ function renderChartAsset(asset: SlideVisualAsset, bundle: ProjectBundle) {
                       자사 채널 포맷 일치율 {(h3.owned_format_alignment_pct ?? 0).toFixed(1)}%
                     </span>
                     <span className="break-keep font-medium text-[#111111]">
-                      {h3.format_gap_diagnosis ?? "소비자 행동 트렌드 대비 자사 포맷 점검 필요"}
+                      {h3.format_gap_diagnosis || "소비자 행동 트렌드와 자사 콘텐츠 포맷 비교"}
                     </span>
                   </div>
                 </div>
@@ -2777,7 +2777,7 @@ export function SlideCanvas({
                         </div>
                         {col.items.length === 0 ? (
                           <div className="flex flex-1 items-center justify-center rounded-lg border border-dashed border-[#D4D4D4] bg-[#F7F7F8] text-[13.5px] text-[#737373]">
-                            수집 표본 내 해당 발화 없음
+                            -
                           </div>
                         ) : (
                           <div className="flex min-h-0 flex-1 flex-col justify-start gap-2.5">
