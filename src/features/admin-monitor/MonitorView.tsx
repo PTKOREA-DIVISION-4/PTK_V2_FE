@@ -4,38 +4,50 @@ import React, { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import {
   AlertTriangle,
-  ArrowLeft,
+  CheckCircle2,
   ChevronDown,
   ChevronRight,
   KeyRound,
   LogOut,
   RotateCcw,
+  XCircle,
 } from "lucide-react";
+import {
+  Bar,
+  BarChart,
+  CartesianGrid,
+  Legend,
+  Line,
+  LineChart,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from "recharts";
 import { ApiError, factbookApi } from "@/lib/api";
-import { StatusBadge } from "@/components/ui/StatusBadge";
 import { formatKrw } from "@/features/studio/ApiCostChip";
 import type { MonitorConnectivity, MonitorCostBucket, MonitorOverview } from "@/lib/types";
 
 const TOKEN_KEY = "ptk-admin-token";
-const REFRESH_MS = 30_000;
+const OVERVIEW_REFRESH_MS = 30_000;
+const CONNECTIVITY_REFRESH_MS = 60_000;
 
-const STATUS_LABEL: Record<string, string> = {
-  PENDING: "대기",
-  RUNNING: "진행 중",
-  COMPLETED: "완료",
-  PARTIAL_SUCCESS: "일부 실패",
-  FAILED: "실패",
-  CANCELLED: "취소",
+// 상태 색 (good / warning / critical / neutral) — 상태 표시에만 쓴다
+const STATUS = { good: "#1F8A5B", warn: "#C26B00", bad: "#DC2626", neutral: "#A3A3A3" } as const;
+type Level = keyof typeof STATUS;
+
+// 제공사 색: 순서 고정(검증한 범주형 팔레트), 순위가 아니라 제공사에 붙는다
+const PROVIDER_COLORS: Record<string, string> = {
+  anthropic: "#2a78d6",
+  perplexity: "#eb6834",
+  apify: "#1baf7a",
+  scrapecreators: "#eda100",
+  naver_datalab: "#e87ba4",
+  kosis: "#008300",
 };
 
-const KEY_LABEL: Record<string, string> = {
-  perplexity: "Perplexity",
-  anthropic: "Claude",
-  scrapecreators: "ScrapeCreators",
-  apify: "Apify",
-  naver_datalab: "네이버",
-  kosis: "KOSIS",
-};
+const GRID = "#EDEDED";
+const AXIS = "#8C8C8C";
 
 function readToken(): string {
   try {
@@ -58,14 +70,13 @@ function asUtc(iso: string): Date {
   return new Date(/([zZ]|[+-]\d{2}:?\d{2})$/.test(iso) ? iso : `${iso}Z`);
 }
 
-function kstDateTime(iso: string | null | undefined): string {
+function kst(iso: string | null | undefined, withDate = true): string {
   if (!iso) return "-";
   const d = asUtc(iso);
   if (Number.isNaN(d.getTime())) return iso;
   return new Intl.DateTimeFormat("ko-KR", {
     timeZone: "Asia/Seoul",
-    month: "2-digit",
-    day: "2-digit",
+    ...(withDate ? { month: "2-digit", day: "2-digit" } : {}),
     hour: "2-digit",
     minute: "2-digit",
     hour12: false,
@@ -77,7 +88,7 @@ function duration(seconds: number | null | undefined): string {
   const s = Math.max(0, Math.round(seconds));
   if (s < 60) return `${s}초`;
   const m = Math.floor(s / 60);
-  if (m < 60) return `${m}분 ${s % 60}초`;
+  if (m < 60) return `${m}분`;
   const h = Math.floor(m / 60);
   if (h < 48) return `${h}시간 ${m % 60}분`;
   return `${Math.floor(h / 24)}일 ${h % 24}시간`;
@@ -89,7 +100,7 @@ function bytes(n: number): string {
 }
 
 function costText(b: MonitorCostBucket): string {
-  if (b.calls > 0 && b.unknown_calls === b.calls) return "금액 확인 못 함";
+  if (b.calls > 0 && b.unknown_calls === b.calls) return "-";
   return formatKrw(b.cost_krw);
 }
 
@@ -97,121 +108,208 @@ function sum(record: Record<string, number>, keys: string[]): number {
   return keys.reduce((acc, k) => acc + (record[k] || 0), 0);
 }
 
-// ---------------------------------------------------------------- 작은 부품
+function shortDate(d: string): string {
+  return d.slice(5).replace("-", "/");
+}
 
-function Section({
+// ---------------------------------------------------------------- 패널 부품
+
+function Panel({
   title,
   aside,
+  className = "",
   children,
 }: {
   title: string;
   aside?: React.ReactNode;
+  className?: string;
   children: React.ReactNode;
 }) {
   return (
-    <section className="border-t border-[#E5E5E5] pt-5">
-      <div className="mb-3 flex items-center justify-between gap-3">
-        <h2 className="text-[17px] font-bold tracking-tight text-[#111111]">{title}</h2>
-        {aside}
-      </div>
-      {children}
+    <section className={`flex min-w-0 flex-col rounded-[8px] border border-[#E5E5E5] bg-white ${className}`}>
+      <header className="flex h-10 shrink-0 items-center justify-between gap-3 border-b border-[#F0F0F0] px-4">
+        <h2 className="truncate text-[14px] font-semibold text-[#111111]">{title}</h2>
+        {aside && <div className="shrink-0 text-[12px] text-[#8C8C8C]">{aside}</div>}
+      </header>
+      <div className="min-h-0 flex-1 p-4">{children}</div>
     </section>
   );
 }
 
-function Meter({ pct }: { pct: number | null | undefined }) {
-  const v = Math.max(0, Math.min(100, pct ?? 0));
-  const color = v >= 90 ? "bg-[#DC2626]" : v >= 75 ? "bg-[#C26B00]" : "bg-[#111111]";
+function LevelTag({ level, children }: { level: Level; children: React.ReactNode }) {
+  const Icon = level === "good" ? CheckCircle2 : level === "neutral" ? null : level === "warn" ? AlertTriangle : XCircle;
   return (
-    <div className="h-1.5 w-full overflow-hidden rounded-full bg-[#F0F0F0]">
-      <div className={`h-full ${color}`} style={{ width: `${v}%` }} />
-    </div>
-  );
-}
-
-function Row({ label, children }: { label: string; children: React.ReactNode }) {
-  return (
-    <div className="flex items-start justify-between gap-4 py-2 text-[14px]">
-      <span className="shrink-0 text-[#6B6B6B]">{label}</span>
-      <span className="min-w-0 text-right text-[#111111]">{children}</span>
-    </div>
-  );
-}
-
-function Th({ children, right = false }: { children: React.ReactNode; right?: boolean }) {
-  return (
-    <th
-      className={`whitespace-nowrap border-b border-[#E5E5E5] px-3 py-2 text-[13px] font-medium text-[#6B6B6B] ${
-        right ? "text-right" : "text-left"
-      }`}
-    >
+    <span className="inline-flex items-center gap-1 text-[13px] font-medium" style={{ color: STATUS[level] }}>
+      {Icon && <Icon className="h-3.5 w-3.5" />}
       {children}
-    </th>
+    </span>
   );
 }
 
-function Td({
-  children,
-  right = false,
-  className = "",
+function Stat({
+  title,
+  value,
+  level,
+  note,
+  spark,
 }: {
-  children: React.ReactNode;
-  right?: boolean;
-  className?: string;
+  title: string;
+  value: string;
+  level: Level;
+  note: string;
+  spark?: number[];
 }) {
   return (
-    <td
-      className={`border-b border-[#F0F0F0] px-3 py-2.5 align-top text-[14px] text-[#111111] ${
-        right ? "text-right tabular-nums" : ""
-      } ${className}`}
-    >
-      {children}
-    </td>
+    <section className="relative overflow-hidden rounded-[8px] border border-[#E5E5E5] bg-white">
+      <div className="h-[3px] w-full" style={{ background: STATUS[level] }} />
+      <div className="px-4 pb-3 pt-2.5">
+        <div className="text-[13px] font-medium text-[#6B6B6B]">{title}</div>
+        <div className="mt-1 text-[28px] font-bold leading-tight tracking-tight tabular-nums text-[#111111]">
+          {value}
+        </div>
+        <div className="mt-0.5">
+          <LevelTag level={level}>{note}</LevelTag>
+        </div>
+      </div>
+      {spark && spark.some((v) => v > 0) && (
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-[36px] opacity-60">
+          <ResponsiveContainer width="100%" height="100%">
+            <LineChart data={spark.map((v, i) => ({ i, v }))} margin={{ top: 2, right: 0, bottom: 0, left: 0 }}>
+              <Line type="monotone" dataKey="v" stroke="#111111" strokeWidth={1.5} dot={false} isAnimationActive={false} />
+            </LineChart>
+          </ResponsiveContainer>
+        </div>
+      )}
+    </section>
+  );
+}
+
+function Gauge({ label, pct, detail }: { label: string; pct: number | null; detail: string }) {
+  const v = Math.max(0, Math.min(100, pct ?? 0));
+  const level: Level = pct == null ? "neutral" : v >= 90 ? "bad" : v >= 75 ? "warn" : "good";
+  // 반원 게이지: 180° 호 길이 = πr
+  const r = 52;
+  const arc = Math.PI * r;
+  return (
+    <div className="flex flex-col items-center">
+      <svg viewBox="0 0 128 74" className="w-full max-w-[160px]" role="img" aria-label={`${label} ${pct ?? "-"}%`}>
+        <path d="M 12 66 A 52 52 0 0 1 116 66" fill="none" stroke="#F0F0F0" strokeWidth="10" strokeLinecap="round" />
+        <path
+          d="M 12 66 A 52 52 0 0 1 116 66"
+          fill="none"
+          stroke={STATUS[level]}
+          strokeWidth="10"
+          strokeLinecap="round"
+          strokeDasharray={`${(arc * v) / 100} ${arc}`}
+        />
+        <text x="64" y="62" textAnchor="middle" className="fill-[#111111]" style={{ fontSize: 20, fontWeight: 700 }}>
+          {pct == null ? "-" : `${Math.round(v)}%`}
+        </text>
+      </svg>
+      <div className="mt-1 text-[13px] font-medium text-[#111111]">{label}</div>
+      <div className="text-[12px] text-[#8C8C8C]">{detail}</div>
+    </div>
+  );
+}
+
+function KV({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <div className="flex items-baseline justify-between gap-3 border-b border-[#F5F5F5] py-1.5 text-[13px] last:border-b-0">
+      <span className="text-[#6B6B6B]">{label}</span>
+      <span className="min-w-0 truncate text-right tabular-nums text-[#111111]">{children}</span>
+    </div>
+  );
+}
+
+function BarGauge({
+  rows,
+}: {
+  rows: { key: string; label: string; value: number; display: string; color?: string; href?: string }[];
+}) {
+  const max = Math.max(1, ...rows.map((r) => r.value));
+  if (rows.length === 0) return <Empty>이번 달 기록이 없습니다.</Empty>;
+  return (
+    <div className="space-y-2.5">
+      {rows.map((r) => (
+        <div key={r.key}>
+          <div className="mb-1 flex items-baseline justify-between gap-3 text-[13px]">
+            {r.href ? (
+              <Link href={r.href} className="truncate text-[#111111] hover:underline">
+                {r.label}
+              </Link>
+            ) : (
+              <span className="truncate text-[#111111]">{r.label}</span>
+            )}
+            <span className="shrink-0 tabular-nums text-[#111111]">{r.display}</span>
+          </div>
+          <div className="h-2 w-full overflow-hidden rounded-[3px] bg-[#F5F5F5]">
+            <div
+              className="h-full rounded-[3px]"
+              style={{ width: `${(r.value / max) * 100}%`, background: r.color ?? "#111111" }}
+            />
+          </div>
+        </div>
+      ))}
+    </div>
   );
 }
 
 function Empty({ children }: { children: React.ReactNode }) {
-  return <p className="py-6 text-center text-[14px] text-[#8C8C8C]">{children}</p>;
+  return <p className="flex h-full min-h-[80px] items-center justify-center text-[13px] text-[#8C8C8C]">{children}</p>;
 }
+
+const tooltipStyle = {
+  contentStyle: {
+    borderRadius: 8,
+    border: "1px solid #E5E5E5",
+    fontSize: 13,
+    boxShadow: "0 4px 12px rgba(0,0,0,0.06)",
+  },
+  labelStyle: { color: "#111111", fontWeight: 600, marginBottom: 4 },
+  itemStyle: { color: "#4A4A4A", padding: 0 },
+  cursor: { fill: "rgba(17,17,17,0.04)" },
+};
 
 // ---------------------------------------------------------------- 토큰 입력
 
 function TokenGate({ message, onSubmit }: { message: string | null; onSubmit: (t: string) => void }) {
   const [value, setValue] = useState("");
   return (
-    <div className="mx-auto mt-24 w-full max-w-[420px] px-6">
-      <div className="mb-5 flex items-center gap-2">
-        <KeyRound className="h-5 w-5 text-[#111111]" />
-        <h1 className="text-[20px] font-bold tracking-tight">운영 모니터링</h1>
-      </div>
-      <p className="mb-4 text-[14px] leading-relaxed text-[#4A4A4A]">
-        서버 <code className="rounded-[4px] bg-[#F5F5F5] px-1">.env</code> 의 관리자 토큰(
-        <code className="rounded-[4px] bg-[#F5F5F5] px-1">ADMIN_TOKEN</code>)을 입력하세요. 이 브라우저에만
-        저장됩니다.
-      </p>
-      <form
-        onSubmit={(e) => {
-          e.preventDefault();
-          if (value.trim()) onSubmit(value.trim());
-        }}
-        className="flex gap-2"
-      >
-        <input
-          type="password"
-          autoFocus
-          value={value}
-          onChange={(e) => setValue(e.target.value)}
-          placeholder="관리자 토큰"
-          className="h-10 min-w-0 flex-1 rounded-[8px] border border-[#D4D4D4] bg-[#FAFAFA] px-3 text-[15px] focus:border-[#111111] focus:bg-white focus:outline-none"
-        />
-        <button
-          type="submit"
-          className="h-10 shrink-0 cursor-pointer rounded-[8px] bg-[#111111] px-4 text-[15px] font-medium text-white hover:bg-[#262626]"
+    <div className="flex min-h-screen items-start justify-center bg-[#FAFAFA] pt-32">
+      <div className="w-full max-w-[420px] rounded-[12px] border border-[#E5E5E5] bg-white p-6">
+        <div className="mb-4 flex items-center gap-2">
+          <KeyRound className="h-5 w-5 text-[#111111]" />
+          <h1 className="text-[18px] font-bold tracking-tight">운영 모니터링</h1>
+        </div>
+        <p className="mb-4 text-[14px] leading-relaxed text-[#4A4A4A]">
+          서버 <code className="rounded-[4px] bg-[#F5F5F5] px-1">.env</code> 의 관리자 토큰(
+          <code className="rounded-[4px] bg-[#F5F5F5] px-1">ADMIN_TOKEN</code>)을 입력하세요. 이 브라우저에만
+          저장됩니다.
+        </p>
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (value.trim()) onSubmit(value.trim());
+          }}
+          className="flex gap-2"
         >
-          확인
-        </button>
-      </form>
-      {message && <p className="mt-3 text-[14px] text-[#DC2626]">{message}</p>}
+          <input
+            type="password"
+            autoFocus
+            value={value}
+            onChange={(e) => setValue(e.target.value)}
+            placeholder="관리자 토큰"
+            className="h-10 min-w-0 flex-1 rounded-[8px] border border-[#D4D4D4] bg-[#FAFAFA] px-3 text-[15px] focus:border-[#111111] focus:bg-white focus:outline-none"
+          />
+          <button
+            type="submit"
+            className="h-10 shrink-0 cursor-pointer rounded-[8px] bg-[#111111] px-4 text-[15px] font-medium text-white hover:bg-[#262626]"
+          >
+            확인
+          </button>
+        </form>
+        {message && <p className="mt-3 text-[14px] text-[#DC2626]">{message}</p>}
+      </div>
     </div>
   );
 }
@@ -230,8 +328,7 @@ export function MonitorView() {
   const tokenRef = useRef<string | null>(null);
 
   useEffect(() => {
-    const saved = readToken();
-    setToken(saved || "");
+    setToken(readToken());
   }, []);
 
   const handleAuthError = useCallback((err: unknown): boolean => {
@@ -281,8 +378,12 @@ export function MonitorView() {
     if (!token) return;
     void loadOverview();
     void loadConnectivity();
-    const id = window.setInterval(() => void loadOverview(), REFRESH_MS);
-    return () => window.clearInterval(id);
+    const a = window.setInterval(() => void loadOverview(), OVERVIEW_REFRESH_MS);
+    const b = window.setInterval(() => void loadConnectivity(), CONNECTIVITY_REFRESH_MS);
+    return () => {
+      window.clearInterval(a);
+      window.clearInterval(b);
+    };
   }, [token, loadOverview, loadConnectivity]);
 
   if (token === null) return null;
@@ -299,31 +400,54 @@ export function MonitorView() {
     );
   }
 
+  const server = overview?.server;
+  const jobs = overview?.jobs;
+  const costs = overview?.costs;
   const conn = connectivity?.results ?? [];
   const connBad = conn.filter((r) => !r.ok);
-  const jobs = overview?.jobs;
   const failed24h = jobs ? sum(jobs.counts_24h, ["FAILED", "PARTIAL_SUCCESS"]) : 0;
   const stalled = jobs?.running.filter((r) => r.stalled) ?? [];
-  const maxDaily = Math.max(1, ...(overview?.costs.daily_14d.map((d) => d.cost_krw) ?? [0]));
+  const missingKeys = server ? Object.entries(server.api_keys).filter(([, ok]) => !ok).map(([k]) => k) : [];
+
+  const jobSeries = (jobs?.daily_14d ?? []).map((d) => ({
+    date: shortDate(d.date),
+    완료: d.COMPLETED,
+    "일부 실패": d.PARTIAL_SUCCESS,
+    실패: d.FAILED,
+    취소: d.CANCELLED,
+  }));
+  const providers = Object.keys(PROVIDER_COLORS).filter((p) =>
+    costs?.daily_14d.some((d) => (d.by_provider[p] ?? 0) > 0)
+  );
+  const costSeries = (costs?.daily_14d ?? []).map((d) => ({
+    date: shortDate(d.date),
+    ...Object.fromEntries(providers.map((p) => [p, d.by_provider[p] ?? 0])),
+  }));
+  const providerLabel = (p: string) => costs?.provider_labels[p]?.split(" (")[0] ?? p;
+  const history = connectivity?.history ?? [];
 
   return (
-    <div className="flex min-h-screen flex-col bg-white text-[#111111]">
+    <div className="flex min-h-screen flex-col bg-[#FAFAFA] text-[#111111]">
       <div className="h-[2px] w-full shrink-0 bg-[#E9501F]" />
-      <header className="sticky top-0 z-30 h-[60px] border-b border-[#E5E5E5] bg-white">
-        <div className="mx-auto flex h-full max-w-[1440px] items-center justify-between gap-6 px-6 lg:px-10">
-          <div className="flex min-w-0 items-center gap-4">
-            <Link
-              href="/"
-              className="flex shrink-0 items-center gap-2 text-[16px] font-bold tracking-tight text-[#111111]"
-            >
+      <header className="sticky top-0 z-30 h-[52px] border-b border-[#E5E5E5] bg-white">
+        <div className="flex h-full items-center justify-between gap-6 px-5">
+          <div className="flex min-w-0 items-center gap-3">
+            <Link href="/" className="flex shrink-0 items-center gap-2 text-[15px] font-bold tracking-tight">
               Division 4
               <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#E9501F]" />
             </Link>
-            <span className="text-[15px] font-medium text-[#4A4A4A]">운영 모니터링</span>
+            <span className="text-[#D4D4D4]">/</span>
+            <span className="text-[15px] font-medium">운영 모니터링</span>
+            {server?.commit && (
+              <code className="rounded-[4px] bg-[#F5F5F5] px-1.5 py-0.5 text-[12px] text-[#4A4A4A]">
+                {server.commit.slice(0, 7)}
+              </code>
+            )}
           </div>
-          <div className="flex shrink-0 items-center gap-2">
-            <span className="hidden text-[13px] text-[#8C8C8C] sm:inline">
-              {overview ? `${kstDateTime(overview.generated_at)} 기준 · 30초마다 갱신` : "불러오는 중"}
+          <div className="flex shrink-0 items-center gap-1">
+            <span className="mr-2 hidden items-center gap-1.5 text-[13px] text-[#6B6B6B] sm:inline-flex">
+              <span className={`h-1.5 w-1.5 rounded-full ${loading || checking ? "bg-[#C26B00]" : "bg-[#1F8A5B]"}`} />
+              {overview ? `${kst(overview.generated_at)} · 30초마다 갱신` : "불러오는 중"}
             </span>
             <button
               type="button"
@@ -332,7 +456,7 @@ export function MonitorView() {
                 void loadConnectivity();
               }}
               disabled={loading || checking}
-              className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-[8px] px-3 text-[15px] font-medium text-[#4A4A4A] hover:bg-[#F5F5F5] hover:text-[#111111] disabled:cursor-default disabled:opacity-50"
+              className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-[6px] border border-[#E5E5E5] bg-white px-2.5 text-[13px] font-medium text-[#4A4A4A] hover:text-[#111111] disabled:cursor-default disabled:opacity-50"
             >
               <RotateCcw className={`h-3.5 w-3.5 ${loading || checking ? "animate-spin" : ""}`} />
               새로고침
@@ -345,301 +469,338 @@ export function MonitorView() {
                 setConnectivity(null);
                 setToken("");
               }}
-              className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-[8px] px-3 text-[15px] font-medium text-[#4A4A4A] hover:bg-[#F5F5F5] hover:text-[#111111]"
+              title="토큰 지우기"
+              aria-label="토큰 지우기"
+              className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-[6px] text-[#6B6B6B] hover:bg-[#F0F0F0] hover:text-[#111111]"
             >
               <LogOut className="h-3.5 w-3.5" />
-              토큰 지우기
             </button>
           </div>
         </div>
       </header>
 
-      <main className="mx-auto w-full max-w-[1440px] flex-1 px-6 py-8 lg:px-10">
-        <div className="mb-6 flex items-center gap-3">
-          <Link href="/" className="text-[#8C8C8C] hover:text-[#111111]" aria-label="문서 목록으로">
-            <ArrowLeft className="h-4 w-4" />
-          </Link>
-          <h1 className="text-[22px] font-bold tracking-tight">운영 모니터링</h1>
-        </div>
-
+      <main className="flex-1 space-y-3 p-3 lg:p-4">
         {overviewError && (
-          <div className="mb-6 flex items-center gap-2 rounded-[8px] border border-[#FECACA] bg-[#FEF2F2] px-4 py-3 text-[14px] text-[#DC2626]">
+          <div className="flex items-center gap-2 rounded-[8px] border border-[#FECACA] bg-[#FEF2F2] px-4 py-2.5 text-[14px] text-[#DC2626]">
             <AlertTriangle className="h-4 w-4 shrink-0" />
             {overviewError}
           </div>
         )}
 
-        {/* 한 줄 요약 */}
-        <div className="mb-8 grid grid-cols-2 divide-[#E5E5E5] rounded-[12px] border border-[#E5E5E5] md:grid-cols-5 md:divide-x">
-          {[
-            {
-              label: "서버",
-              value: overview ? (overview.server.db.ok ? "정상" : "DB 연결 실패") : "-",
-              tone: overview && !overview.server.db.ok ? "text-[#DC2626]" : "",
-              sub: overview ? `가동 ${duration(overview.server.uptime_seconds)}` : "",
-            },
-            {
-              label: "외부 API 연결",
-              value: connectivity ? (connBad.length ? `${connBad.length}곳 실패` : "모두 정상") : checking ? "점검 중" : "-",
-              tone: connBad.length ? "text-[#DC2626]" : "",
-              sub: connectivity ? `${conn.length}곳 점검` : "",
-            },
-            {
-              label: "진행 중 작업",
-              value: jobs ? `${jobs.running.length}건` : "-",
-              tone: stalled.length ? "text-[#C26B00]" : "",
-              sub: stalled.length ? `${stalled.length}건 10분 넘게 멈춤` : "",
-            },
-            {
-              label: "24시간 실패",
-              value: jobs ? `${failed24h}건` : "-",
-              tone: failed24h ? "text-[#DC2626]" : "",
-              sub: jobs ? `전체 ${sum(jobs.counts_24h, Object.keys(jobs.counts_24h))}건 중` : "",
-            },
-            {
-              label: "오늘 API 비용",
-              value: overview ? costText(overview.costs.today) : "-",
-              tone: "",
-              sub: overview ? `이번 달 ${costText(overview.costs.month)}` : "",
-            },
-          ].map((item) => (
-            <div key={item.label} className="px-5 py-4">
-              <div className="text-[13px] text-[#6B6B6B]">{item.label}</div>
-              <div className={`mt-1 text-[20px] font-bold tracking-tight tabular-nums ${item.tone}`}>
-                {item.value}
-              </div>
-              <div className="mt-0.5 h-[18px] text-[13px] text-[#8C8C8C]">{item.sub}</div>
-            </div>
-          ))}
+        {/* 1행: 핵심 숫자 */}
+        <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
+          <Stat
+            title="서버"
+            value={server ? (server.db.ok ? "UP" : "DB 오류") : "-"}
+            level={!server ? "neutral" : server.db.ok ? "good" : "bad"}
+            note={server ? `가동 ${duration(server.uptime_seconds)}` : "확인 중"}
+          />
+          <Stat
+            title="외부 API 연결"
+            value={connectivity ? `${conn.length - connBad.length} / ${conn.length}` : "-"}
+            level={!connectivity ? "neutral" : connBad.length ? "bad" : "good"}
+            note={!connectivity ? "점검 중" : connBad.length ? `${connBad.map((r) => r.label.split(" (")[0]).join(", ")} 실패` : "모두 연결됨"}
+          />
+          <Stat
+            title="진행 중 작업"
+            value={jobs ? String(jobs.running.length) : "-"}
+            level={!jobs ? "neutral" : stalled.length ? "warn" : "good"}
+            note={stalled.length ? `${stalled.length}건 10분 넘게 멈춤` : "멈춘 작업 없음"}
+          />
+          <Stat
+            title="24시간 실패"
+            value={jobs ? String(failed24h) : "-"}
+            level={!jobs ? "neutral" : failed24h ? "bad" : "good"}
+            note={jobs ? `전체 ${sum(jobs.counts_24h, Object.keys(jobs.counts_24h))}건 중` : "확인 중"}
+          />
+          <Stat
+            title="오늘 API 비용"
+            value={costs ? costText(costs.today) : "-"}
+            level="neutral"
+            note={costs ? `${costs.today.calls.toLocaleString("ko-KR")}회 호출` : ""}
+            spark={costs?.daily_14d.map((d) => d.cost_krw)}
+          />
+          <Stat
+            title="이번 달 API 비용"
+            value={costs ? costText(costs.month) : "-"}
+            level="neutral"
+            note={costs ? `${costs.month.calls.toLocaleString("ko-KR")}회 호출` : ""}
+          />
         </div>
 
-        <div className="grid gap-10 lg:grid-cols-[1.2fr_1fr]">
-          <Section
-            title="외부 API 연결"
+        {/* 2행: 추이 */}
+        <div className="grid gap-3 xl:grid-cols-2">
+          <Panel title="작업 실행 (최근 14일)" aside="끝난 작업 수 · 날짜별">
+            <div className="h-[220px]">
+              {jobSeries.length === 0 ? (
+                <Empty>불러오는 중</Empty>
+              ) : (
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart data={jobSeries} margin={{ top: 4, right: 4, bottom: 0, left: -20 }} barCategoryGap="28%">
+                    <CartesianGrid stroke={GRID} vertical={false} />
+                    <XAxis dataKey="date" tick={{ fontSize: 12, fill: AXIS }} tickLine={false} axisLine={{ stroke: GRID }} />
+                    <YAxis allowDecimals={false} tick={{ fontSize: 12, fill: AXIS }} tickLine={false} axisLine={false} />
+                    <Tooltip {...tooltipStyle} />
+                    <Legend iconType="square" iconSize={10} wrapperStyle={{ fontSize: 12, color: "#4A4A4A" }} />
+                    <Bar dataKey="완료" stackId="s" fill={STATUS.good} stroke="#fff" strokeWidth={1} />
+                    <Bar dataKey="일부 실패" stackId="s" fill={STATUS.warn} stroke="#fff" strokeWidth={1} />
+                    <Bar dataKey="실패" stackId="s" fill={STATUS.bad} stroke="#fff" strokeWidth={1} />
+                    <Bar dataKey="취소" stackId="s" fill={STATUS.neutral} stroke="#fff" strokeWidth={1} radius={[3, 3, 0, 0]} />
+                  </BarChart>
+                </ResponsiveContainer>
+              )}
+            </div>
+          </Panel>
+
+          <Panel title="API 비용 (최근 14일)" aside="원화 · 서비스별">
+            <div className="h-[220px]">
+              {providers.length === 0 ? (
+                <Empty>최근 14일 비용 기록이 없습니다.</Empty>
+              ) : (
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart data={costSeries} margin={{ top: 4, right: 4, bottom: 0, left: 4 }} barCategoryGap="28%">
+                    <CartesianGrid stroke={GRID} vertical={false} />
+                    <XAxis dataKey="date" tick={{ fontSize: 12, fill: AXIS }} tickLine={false} axisLine={{ stroke: GRID }} />
+                    <YAxis
+                      tick={{ fontSize: 12, fill: AXIS }}
+                      tickLine={false}
+                      axisLine={false}
+                      tickFormatter={(v: number) =>
+                        v >= 1000 ? `${Number((v / 1000).toFixed(1)).toLocaleString("ko-KR")}천` : String(v)
+                      }
+                    />
+                    <Tooltip {...tooltipStyle} formatter={(v: number, name: string) => [formatKrw(v), providerLabel(name)]} />
+                    <Legend
+                      iconType="square"
+                      iconSize={10}
+                      wrapperStyle={{ fontSize: 12, color: "#4A4A4A" }}
+                      formatter={(name: string) => providerLabel(name)}
+                    />
+                    {providers.map((p, i) => (
+                      <Bar
+                        key={p}
+                        dataKey={p}
+                        stackId="c"
+                        fill={PROVIDER_COLORS[p]}
+                        stroke="#fff"
+                        strokeWidth={1}
+                        radius={i === providers.length - 1 ? [3, 3, 0, 0] : undefined}
+                      />
+                    ))}
+                  </BarChart>
+                </ResponsiveContainer>
+              )}
+            </div>
+          </Panel>
+        </div>
+
+        {/* 3행: 외부 연결 · 서버 */}
+        <div className="grid gap-3 xl:grid-cols-[1.6fr_1fr]">
+          <Panel
+            title="외부 API 응답 시간"
             aside={
               <button
                 type="button"
                 onClick={() => void loadConnectivity()}
                 disabled={checking}
-                className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-[8px] border border-[#D4D4D4] px-3 text-[14px] font-medium hover:bg-[#F5F5F5] disabled:cursor-default disabled:opacity-50"
+                className="inline-flex cursor-pointer items-center gap-1 text-[12px] text-[#6B6B6B] hover:text-[#111111] disabled:cursor-default"
               >
-                <RotateCcw className={`h-3.5 w-3.5 ${checking ? "animate-spin" : ""}`} />
-                {checking ? "점검 중" : "다시 점검"}
+                <RotateCcw className={`h-3 w-3 ${checking ? "animate-spin" : ""}`} />
+                {checking ? "점검 중" : connectivity ? `${kst(connectivity.checked_at, false)} 점검 · 1분마다` : "점검"}
               </button>
             }
           >
-            <p className="mb-2 text-[13px] text-[#8C8C8C]">
-              서버 컨테이너 안에서 각 서비스 주소로 접속해 봅니다. 응답이 오면 정상입니다.
-              {connectivity && ` 마지막 점검 ${kstDateTime(connectivity.checked_at)}`}
-            </p>
             {conn.length === 0 ? (
               <Empty>{checking ? "점검 중입니다 (최대 10초)" : "점검 결과가 없습니다."}</Empty>
             ) : (
               <table className="w-full border-collapse">
                 <thead>
-                  <tr>
-                    <Th>서비스</Th>
-                    <Th>상태</Th>
-                    <Th right>응답 시간</Th>
+                  <tr className="text-left text-[12px] text-[#8C8C8C]">
+                    <th className="pb-2 font-medium">서비스</th>
+                    <th className="pb-2 font-medium">상태</th>
+                    <th className="w-[40%] pb-2 font-medium">추이 (최근 {history.length}회)</th>
+                    <th className="pb-2 text-right font-medium">현재</th>
                   </tr>
                 </thead>
                 <tbody>
-                  {conn.map((r) => (
-                    <tr key={r.key}>
-                      <Td>{r.label}</Td>
-                      <Td>
-                        {r.ok ? (
-                          <StatusBadge tone="teal" dot>
-                            연결됨
-                          </StatusBadge>
-                        ) : (
-                          <div className="flex flex-col items-start gap-1">
-                            <StatusBadge tone="coral" dot>
-                              실패
-                            </StatusBadge>
-                            <span className="text-[13px] text-[#DC2626]">{r.error}</span>
+                  {conn.map((r) => {
+                    const points = history.map((h, i) => ({ i, v: h.latency_ms[r.key] ?? null }));
+                    return (
+                      <tr key={r.key} className="border-t border-[#F5F5F5]">
+                        <td className="py-1.5 pr-3 text-[13px]">{r.label}</td>
+                        <td className="py-1.5 pr-3">
+                          {r.ok ? (
+                            <LevelTag level="good">연결됨</LevelTag>
+                          ) : (
+                            <span title={r.error ?? ""}>
+                              <LevelTag level="bad">{r.error?.split(":")[0] ?? "실패"}</LevelTag>
+                            </span>
+                          )}
+                        </td>
+                        <td className="py-1.5 pr-3">
+                          <div className="h-[26px]">
+                            {points.length > 1 && (
+                              <ResponsiveContainer width="100%" height="100%">
+                                <LineChart data={points} margin={{ top: 3, right: 2, bottom: 3, left: 2 }}>
+                                  <YAxis hide domain={[0, "dataMax"]} />
+                                  <Line
+                                    type="monotone"
+                                    dataKey="v"
+                                    stroke="#111111"
+                                    strokeWidth={1.5}
+                                    dot={false}
+                                    connectNulls={false}
+                                    isAnimationActive={false}
+                                  />
+                                </LineChart>
+                              </ResponsiveContainer>
+                            )}
                           </div>
-                        )}
-                      </Td>
-                      <Td right className={r.latency_ms > 3000 ? "text-[#C26B00]" : ""}>
-                        {r.latency_ms.toLocaleString("ko-KR")}ms
-                      </Td>
-                    </tr>
-                  ))}
+                        </td>
+                        <td
+                          className="py-1.5 text-right text-[13px] font-semibold tabular-nums"
+                          style={{ color: !r.ok ? STATUS.bad : r.latency_ms > 3000 ? STATUS.warn : "#111111" }}
+                        >
+                          {r.ok ? `${r.latency_ms.toLocaleString("ko-KR")}ms` : "-"}
+                        </td>
+                      </tr>
+                    );
+                  })}
                 </tbody>
               </table>
             )}
-          </Section>
+          </Panel>
 
-          <Section title="서버 상태">
-            {!overview ? (
+          <Panel title="서버" aside={server ? server.app_env : undefined}>
+            {!server ? (
               <Empty>불러오는 중</Empty>
             ) : (
-              <div className="divide-y divide-[#F0F0F0]">
-                <Row label="배포 버전">
-                  {overview.server.commit ? (
-                    <code className="text-[13px]">{overview.server.commit.slice(0, 7)}</code>
-                  ) : (
-                    "-"
-                  )}
-                  <span className="ml-2 text-[13px] text-[#8C8C8C]">{overview.server.app_env}</span>
-                </Row>
-                <Row label="시작 시각">
-                  {kstDateTime(overview.server.started_at)} ({duration(overview.server.uptime_seconds)})
-                </Row>
-                <Row label="DB">
-                  {overview.server.db.ok ? (
-                    `응답 ${overview.server.db.latency_ms}ms`
-                  ) : (
-                    <span className="text-[#DC2626]">연결 실패 {overview.server.db.error}</span>
-                  )}
-                </Row>
-                <div className="py-2">
-                  <div className="mb-1.5 flex justify-between text-[14px]">
-                    <span className="text-[#6B6B6B]">디스크</span>
-                    <span className="tabular-nums">
-                      {overview.server.disk.used_pct ?? "-"}% · 남은 {bytes(overview.server.disk.free_bytes)}
-                    </span>
-                  </div>
-                  <Meter pct={overview.server.disk.used_pct} />
+              <div className="flex h-full flex-col gap-4">
+                <div className="grid grid-cols-2 gap-2">
+                  <Gauge
+                    label="디스크"
+                    pct={server.disk.used_pct}
+                    detail={`남은 ${bytes(server.disk.free_bytes)}`}
+                  />
+                  <Gauge
+                    label="메모리"
+                    pct={server.memory?.used_pct ?? null}
+                    detail={
+                      server.memory
+                        ? `${bytes(server.memory.available_bytes)} / ${bytes(server.memory.total_bytes)} 남음`
+                        : "리눅스 서버에서만 표시"
+                    }
+                  />
                 </div>
-                {overview.server.memory && (
-                  <div className="py-2">
-                    <div className="mb-1.5 flex justify-between text-[14px]">
-                      <span className="text-[#6B6B6B]">메모리</span>
-                      <span className="tabular-nums">
-                        {overview.server.memory.used_pct}% · 남은 {bytes(overview.server.memory.available_bytes)} /{" "}
-                        {bytes(overview.server.memory.total_bytes)}
-                      </span>
-                    </div>
-                    <Meter pct={overview.server.memory.used_pct} />
-                  </div>
-                )}
-                {overview.server.load_avg && (
-                  <Row label="부하 (1·5·15분)">
-                    <span className="tabular-nums">{overview.server.load_avg.join(" · ")}</span>
-                  </Row>
-                )}
-                <div className="flex flex-wrap items-center gap-1.5 py-2.5">
-                  <span className="mr-2 text-[14px] text-[#6B6B6B]">API 키</span>
-                  {Object.entries(overview.server.api_keys).map(([k, ok]) => (
-                    <StatusBadge key={k} tone={ok ? "slate" : "amber"} dot>
-                      {KEY_LABEL[k] ?? k}
-                      {ok ? "" : " 없음"}
-                    </StatusBadge>
-                  ))}
+                <div>
+                  <KV label="DB 응답">
+                    {server.db.ok ? (
+                      `${server.db.latency_ms}ms`
+                    ) : (
+                      <span style={{ color: STATUS.bad }}>연결 실패 {server.db.error}</span>
+                    )}
+                  </KV>
+                  <KV label="시작 시각">{kst(server.started_at)}</KV>
+                  {server.load_avg && <KV label="부하 (1·5·15분)">{server.load_avg.join(" · ")}</KV>}
+                  {missingKeys.length > 0 && (
+                    <KV label="API 키 없음">
+                      <span style={{ color: STATUS.warn }}>{missingKeys.join(", ")}</span>
+                    </KV>
+                  )}
                 </div>
               </div>
             )}
-          </Section>
+          </Panel>
         </div>
 
-        <div className="mt-10 space-y-10">
-          <Section title="진행 중 작업">
+        {/* 4행: 작업 */}
+        <div className="grid gap-3 xl:grid-cols-2">
+          <Panel title="진행 중 작업" aside={jobs ? `${jobs.running.length}건` : undefined}>
             {!jobs || jobs.running.length === 0 ? (
               <Empty>진행 중인 작업이 없습니다.</Empty>
             ) : (
-              <table className="w-full border-collapse">
-                <thead>
-                  <tr>
-                    <Th>팩트북</Th>
-                    <Th>작업</Th>
-                    <Th right>진행률</Th>
-                    <Th right>경과</Th>
-                    <Th>마지막 기록</Th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {jobs.running.map((r) => (
-                    <tr key={r.id}>
-                      <Td>
-                        <Link href={`/projects/${r.project_id}`} className="hover:underline">
+              <div className="space-y-3">
+                {jobs.running.map((r) => (
+                  <div key={r.id}>
+                    <div className="mb-1 flex items-baseline justify-between gap-3 text-[13px]">
+                      <span className="min-w-0 truncate">
+                        <Link href={`/projects/${r.project_id}`} className="font-medium hover:underline">
                           {r.project_name}
                         </Link>
-                      </Td>
-                      <Td>
-                        <span className="mr-2">{r.job_label}</span>
-                        {r.stalled && (
-                          <StatusBadge tone="amber" dot>
-                            10분 넘게 멈춤
-                          </StatusBadge>
-                        )}
-                      </Td>
-                      <Td right>{r.progress_pct}%</Td>
-                      <Td right>{duration(r.elapsed_seconds)}</Td>
-                      <Td className="text-[#4A4A4A]">{r.last_log ?? "-"}</Td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+                        <span className="ml-2 text-[#6B6B6B]">{r.job_label}</span>
+                      </span>
+                      <span className="shrink-0 tabular-nums text-[#6B6B6B]">
+                        {r.stalled && <LevelTag level="warn">멈춤 </LevelTag>} {duration(r.elapsed_seconds)} · {r.progress_pct}%
+                      </span>
+                    </div>
+                    <div className="h-2 w-full overflow-hidden rounded-[3px] bg-[#F5F5F5]">
+                      <div
+                        className="h-full rounded-[3px]"
+                        style={{ width: `${r.progress_pct}%`, background: r.stalled ? STATUS.warn : "#111111" }}
+                      />
+                    </div>
+                    {r.last_log && <div className="mt-1 truncate text-[12px] text-[#8C8C8C]">{r.last_log}</div>}
+                  </div>
+                ))}
+              </div>
             )}
-          </Section>
+          </Panel>
 
-          <Section
+          <Panel
             title="최근 실패 (7일)"
             aside={
-              jobs && Object.keys(jobs.avg_duration_seconds_7d).length > 0 ? (
-                <span className="text-[13px] text-[#8C8C8C]">
-                  평균 소요{" "}
-                  {Object.entries(jobs.avg_duration_seconds_7d)
+              jobs && Object.keys(jobs.avg_duration_seconds_7d).length > 0
+                ? `평균 소요 ${Object.entries(jobs.avg_duration_seconds_7d)
                     .map(([k, v]) => `${k === "COLLECTION" ? "수집" : k === "SLIDE_GENERATION" ? "장표" : "내보내기"} ${duration(v)}`)
-                    .join(" · ")}
-                </span>
-              ) : null
+                    .join(" · ")}`
+                : undefined
             }
           >
             {!jobs || jobs.recent_failures.length === 0 ? (
               <Empty>최근 7일 동안 실패한 작업이 없습니다.</Empty>
             ) : (
-              <div className="divide-y divide-[#F0F0F0] border-y border-[#E5E5E5]">
+              <div className="max-h-[260px] divide-y divide-[#F5F5F5] overflow-y-auto font-mono">
                 {jobs.recent_failures.map((f) => {
                   const open = openFailure === f.id;
-                  const first = f.failed_subtasks[0]?.error_message || f.error_message || "원인 기록 없음";
+                  const reason = f.failed_subtasks[0]?.error_message || f.error_message || "원인 기록 없음";
                   return (
                     <div key={f.id}>
                       <button
                         type="button"
                         onClick={() => setOpenFailure(open ? null : f.id)}
-                        className="flex w-full cursor-pointer items-start gap-3 px-1 py-3 text-left hover:bg-[#FAFAFA]"
+                        className="flex w-full cursor-pointer items-start gap-2 py-1.5 text-left text-[12px] hover:bg-[#FAFAFA]"
                       >
                         {open ? (
-                          <ChevronDown className="mt-0.5 h-4 w-4 shrink-0 text-[#8C8C8C]" />
+                          <ChevronDown className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#8C8C8C]" />
                         ) : (
-                          <ChevronRight className="mt-0.5 h-4 w-4 shrink-0 text-[#8C8C8C]" />
+                          <ChevronRight className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#8C8C8C]" />
                         )}
-                        <span className="w-[92px] shrink-0 text-[14px] tabular-nums text-[#6B6B6B]">
-                          {kstDateTime(f.finished_at)}
+                        <span className="shrink-0 tabular-nums text-[#8C8C8C]">{kst(f.finished_at)}</span>
+                        <span
+                          className="w-[56px] shrink-0 font-semibold"
+                          style={{ color: f.status === "FAILED" ? STATUS.bad : STATUS.warn }}
+                        >
+                          {f.status === "FAILED" ? "FAILED" : "PARTIAL"}
                         </span>
-                        <StatusBadge tone={f.status === "FAILED" ? "coral" : "amber"}>
-                          {STATUS_LABEL[f.status] ?? f.status}
-                        </StatusBadge>
-                        <span className="min-w-0 flex-1">
-                          <span className="text-[14px] font-medium">
-                            {f.project_name} · {f.job_label}
-                          </span>
-                          {!open && (
-                            <span className="mt-0.5 block truncate text-[13px] text-[#6B6B6B]">
-                              {f.failed_subtasks.length > 0 && `${f.failed_subtasks.map((s) => s.label).join(", ")} — `}
-                              {first}
-                            </span>
-                          )}
+                        <span className={`min-w-0 flex-1 font-sans text-[13px] ${open ? "" : "truncate"}`}>
+                          <span className="font-medium">{f.project_name}</span>
+                          <span className="text-[#6B6B6B]"> · {f.job_label} — {reason}</span>
                         </span>
                       </button>
                       {open && (
-                        <div className="space-y-2 pb-4 pl-[136px] pr-2 text-[14px]">
-                          {f.error_message && <p className="text-[#DC2626]">{f.error_message}</p>}
+                        <div className="space-y-1.5 pb-2.5 pl-6 font-sans text-[13px]">
+                          {f.error_message && <p style={{ color: STATUS.bad }}>{f.error_message}</p>}
                           {f.failed_subtasks.map((s) => (
-                            <div key={s.key}>
-                              <span className="font-medium">{s.label}</span>
-                              <p className="mt-0.5 break-words text-[#4A4A4A]">{s.error_message || "원인 기록 없음"}</p>
-                            </div>
+                            <p key={s.key} className="break-words text-[#4A4A4A]">
+                              <span className="font-medium text-[#111111]">{s.label}</span> — {s.error_message || "원인 기록 없음"}
+                            </p>
                           ))}
-                          <div className="flex gap-4 text-[13px] text-[#8C8C8C]">
-                            <span>소요 {duration(f.duration_seconds)}</span>
+                          <p className="text-[12px] text-[#8C8C8C]">
+                            소요 {duration(f.duration_seconds)} ·{" "}
                             <Link href={`/projects/${f.project_id}`} className="hover:text-[#111111] hover:underline">
                               팩트북 열기
                             </Link>
-                          </div>
+                          </p>
                         </div>
                       )}
                     </div>
@@ -647,115 +808,33 @@ export function MonitorView() {
                 })}
               </div>
             )}
-          </Section>
+          </Panel>
+        </div>
 
-          <Section title="출처·단계별 실패율 (7일)">
-            {!jobs || jobs.sources_7d.length === 0 ? (
-              <Empty>최근 7일 동안 실행된 작업이 없습니다.</Empty>
-            ) : (
-              <table className="w-full border-collapse">
-                <thead>
-                  <tr>
-                    <Th>출처·단계</Th>
-                    <Th right>실패 / 실행</Th>
-                    <Th>마지막 실패 원인</Th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {jobs.sources_7d.map((s) => (
-                    <tr key={s.subtask_key}>
-                      <Td className="whitespace-nowrap">{s.label}</Td>
-                      <Td right className={s.failed ? "font-semibold text-[#DC2626]" : "text-[#6B6B6B]"}>
-                        {s.failed} / {s.total}
-                      </Td>
-                      <Td className="text-[#4A4A4A]">
-                        {s.last_error ? (
-                          <>
-                            <span className="mr-2 text-[13px] text-[#8C8C8C]">{kstDateTime(s.last_failed_at)}</span>
-                            {s.last_error}
-                          </>
-                        ) : (
-                          "-"
-                        )}
-                      </Td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            )}
-          </Section>
-
-          <Section
-            title="API 비용"
-            aside={
-              overview ? (
-                <span className="text-[13px] text-[#8C8C8C]">
-                  오늘 {costText(overview.costs.today)} · 이번 달 {costText(overview.costs.month)} (
-                  {overview.costs.month.calls.toLocaleString("ko-KR")}회 호출)
-                </span>
-              ) : null
-            }
-          >
-            {!overview ? (
-              <Empty>불러오는 중</Empty>
-            ) : (
-              <div className="grid gap-10 lg:grid-cols-[1.3fr_1fr_1fr]">
-                <div>
-                  <h3 className="mb-3 text-[14px] font-medium text-[#6B6B6B]">최근 14일</h3>
-                  <div className="flex h-[140px] items-end gap-1.5">
-                    {overview.costs.daily_14d.map((d) => (
-                      <div
-                        key={d.date}
-                        className="group relative flex h-full flex-1 flex-col justify-end"
-                        title={`${d.date} ${formatKrw(d.cost_krw)}`}
-                      >
-                        <div
-                          className="w-full rounded-t-[3px] bg-[#111111] group-hover:bg-[#E9501F]"
-                          style={{ height: `${Math.max(d.cost_krw > 0 ? 3 : 0, (d.cost_krw / maxDaily) * 100)}%` }}
-                        />
-                      </div>
-                    ))}
-                  </div>
-                  <div className="mt-1.5 flex justify-between text-[12px] text-[#8C8C8C]">
-                    <span>{overview.costs.daily_14d[0]?.date.slice(5)}</span>
-                    <span>최고 {formatKrw(maxDaily)}</span>
-                    <span>{overview.costs.daily_14d.at(-1)?.date.slice(5)}</span>
-                  </div>
-                </div>
-                <div>
-                  <h3 className="mb-1 text-[14px] font-medium text-[#6B6B6B]">이번 달 서비스별</h3>
-                  {overview.costs.by_provider_month.length === 0 ? (
-                    <Empty>기록 없음</Empty>
-                  ) : (
-                    <div className="divide-y divide-[#F0F0F0]">
-                      {overview.costs.by_provider_month.map((p) => (
-                        <Row key={p.provider} label={p.label}>
-                          <span className="tabular-nums">{costText(p)}</span>
-                        </Row>
-                      ))}
-                    </div>
-                  )}
-                </div>
-                <div>
-                  <h3 className="mb-1 text-[14px] font-medium text-[#6B6B6B]">이번 달 팩트북별 상위</h3>
-                  {overview.costs.top_projects_month.length === 0 ? (
-                    <Empty>기록 없음</Empty>
-                  ) : (
-                    <div className="divide-y divide-[#F0F0F0]">
-                      {overview.costs.top_projects_month.map((p) => (
-                        <Row
-                          key={p.project_id}
-                          label={p.project_name}
-                        >
-                          <span className="tabular-nums">{costText(p)}</span>
-                        </Row>
-                      ))}
-                    </div>
-                  )}
-                </div>
-              </div>
-            )}
-          </Section>
+        {/* 5행: 이번 달 비용 분해 */}
+        <div className="grid gap-3 xl:grid-cols-2">
+          <Panel title="이번 달 비용 · 서비스별">
+            <BarGauge
+              rows={(costs?.by_provider_month ?? []).map((p) => ({
+                key: p.provider,
+                label: p.label,
+                value: p.cost_krw,
+                display: `${costText(p)} · ${p.calls.toLocaleString("ko-KR")}회`,
+                color: PROVIDER_COLORS[p.provider] ?? "#111111",
+              }))}
+            />
+          </Panel>
+          <Panel title="이번 달 비용 · 팩트북별 상위">
+            <BarGauge
+              rows={(costs?.top_projects_month ?? []).map((p) => ({
+                key: p.project_id,
+                label: p.project_name,
+                value: p.cost_krw,
+                display: costText(p),
+                href: `/projects/${p.project_id}`,
+              }))}
+            />
+          </Panel>
         </div>
       </main>
     </div>

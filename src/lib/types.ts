@@ -405,13 +405,12 @@ export interface MonitorOverview {
       finished_at: string | null;
       duration_seconds: number | null;
     })[];
-    sources_7d: {
-      subtask_key: string;
-      label: string;
-      total: number;
-      failed: number;
-      last_error: string | null;
-      last_failed_at: string | null;
+    daily_14d: {
+      date: string;
+      COMPLETED: number;
+      PARTIAL_SUCCESS: number;
+      FAILED: number;
+      CANCELLED: number;
     }[];
     avg_duration_seconds_7d: Record<string, number>;
   };
@@ -420,7 +419,8 @@ export interface MonitorOverview {
     month: MonitorCostBucket;
     by_provider_month: (MonitorCostBucket & { provider: string; label: string })[];
     top_projects_month: (MonitorCostBucket & { project_id: string; project_name: string })[];
-    daily_14d: { date: string; cost_krw: number }[];
+    daily_14d: { date: string; cost_krw: number; by_provider: Record<string, number> }[];
+    provider_labels: Record<string, string>;
   };
 }
 
@@ -435,4 +435,5 @@ export interface MonitorConnectivity {
     latency_ms: number;
     error: string | null;
   }[];
+  history: { checked_at: string; latency_ms: Record<string, number | null> }[];
 }
