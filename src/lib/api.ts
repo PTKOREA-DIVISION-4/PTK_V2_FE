@@ -79,9 +79,11 @@ async function apiFetch<T>(
 
   const text = await res.text();
   let json: Record<string, unknown> | null = null;
+  let parsed = false;
   if (text) {
     try {
-      json = JSON.parse(text) as Record<string, unknown>;
+      json = JSON.parse(text) as Record<string, unknown> | null;
+      parsed = true;
     } catch {
       json = null;
     }
@@ -101,7 +103,8 @@ async function apiFetch<T>(
     });
   }
 
-  return (json ?? text) as T;
+  // 본문이 JSON `null` 이면 문자열 "null" 이 아니라 null 을 돌려준다 (진행 중 작업 없음)
+  return (parsed ? json : text) as T;
 }
 
 export function resolveMediaUrl(projectId: string, localPath?: string | null): string | null {

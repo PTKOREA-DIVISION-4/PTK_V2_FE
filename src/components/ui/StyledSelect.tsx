@@ -17,7 +17,7 @@ export function StyledSelect({
   return (
     <div className={`relative inline-flex shrink-0 items-center ${wrapperClassName}`}>
       <select
-        className={`h-9 w-full appearance-none rounded-[8px] border border-[#D4D4D4] bg-white pl-3 pr-8 text-[15px] font-medium text-[#111111] transition-colors hover:border-[#8C8C8C] focus:border-[#111111] focus:outline-none cursor-pointer ${className}`}
+        className={`h-9 w-full appearance-none rounded-[8px] border border-[#E5E5E5] bg-white pl-3 pr-8 text-[14px] text-[#111111] transition-colors hover:border-[#8C8C8C] focus:border-[#111111] focus:outline-none cursor-pointer ${className}`}
         {...rest}
       >
         {children}

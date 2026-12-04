@@ -25,9 +25,9 @@ import type { DataLabSeries } from "@/lib/types";
 const SERIES_COLORS = [
   "#E9501F", // PTKOREA Orange (OWN)
   "#111111", // Deep Black (COMPETITOR 1)
-  "#666666", // Neutral Charcoal (COMPETITOR 2)
-  "#999999", // Muted Gray (COMPETITOR 3)
-  "#3A3A3A", // Industry
+  "#4A4A4A", // Neutral Charcoal (COMPETITOR 2)
+  "#8C8C8C", // Muted Gray (COMPETITOR 3)
+  "#4A4A4A", // Industry
 ];
 
 /** 큰 수를 한국식 단위로 줄인다 (예: 3000000 → 300만, 150000000 → 1.5억). 축 숫자가 잘리지 않게 쓴다. */
@@ -106,8 +106,8 @@ function categoryTick(width: number, fontSize: number, fill = "#111111", fontWei
 
 function pickSeriesColor(series: DataLabSeries, idx: number): string {
   if (series.owner_type === "OWN") return "#E9501F";
-  if (series.owner_type === "INDUSTRY") return "#3A3A3A";
-  return SERIES_COLORS[(idx % (SERIES_COLORS.length - 1)) + 1] ?? "#666666";
+  if (series.owner_type === "INDUSTRY") return "#4A4A4A";
+  return SERIES_COLORS[(idx % (SERIES_COLORS.length - 1)) + 1] ?? "#4A4A4A";
 }
 
 function filterSeriesByMetric(
@@ -136,7 +136,7 @@ export function DataLabTrendChart({
   const activeSeries = filterSeriesByMetric(seriesList, metricType);
   if (activeSeries.length === 0) {
     return (
-      <div className="flex h-48 items-center justify-center rounded-[8px] border border-dashed border-[#D4D4D4] bg-[#FAFAFA] text-xs text-[#8C8C8C]">
+      <div className="flex h-48 items-center justify-center rounded-[8px] border border-dashed border-[#E5E5E5] bg-[#FAFAFA] text-xs text-[#8C8C8C]">
         수집된 데이터랩 시계열 데이터가 없습니다.
       </div>
     );
@@ -191,7 +191,7 @@ export function DataLabTrendChart({
           <Tooltip
             contentStyle={{
               backgroundColor: "#FFFFFF",
-              borderColor: "#D4D4D4",
+              borderColor: "#E5E5E5",
               borderRadius: "8px",
               fontSize: "12px",
               boxShadow: "0 4px 12px rgba(17,17,17,0.08)",
@@ -233,7 +233,7 @@ export function DataLabTrendChart({
                 value: `피크 ${peakPoint.period.slice(5)} (${Math.round(peakPoint.ratio)})`,
                 position: "top",
                 fontSize: 12,
-                fontWeight: 700,
+                fontWeight: 600,
                 fill: "#111111",
               }}
             />
@@ -274,7 +274,7 @@ export function DataLabSosBarChart({
     );
     if (labels.length === 0) {
       return (
-        <div className="flex h-44 items-center justify-center rounded-[8px] border border-dashed border-[#D4D4D4] bg-[#FAFAFA] text-xs text-[#8C8C8C]">
+        <div className="flex h-44 items-center justify-center rounded-[8px] border border-dashed border-[#E5E5E5] bg-[#FAFAFA] text-xs text-[#8C8C8C]">
           검색 점유율 데이터가 없습니다.
         </div>
       );
@@ -312,7 +312,7 @@ export function DataLabSosBarChart({
             <Tooltip
               contentStyle={{
                 backgroundColor: "#FFFFFF",
-                borderColor: "#D4D4D4",
+                borderColor: "#E5E5E5",
                 borderRadius: "8px",
                 fontSize: "12px",
               }}
@@ -351,7 +351,7 @@ export function DataLabSosBarChart({
   const activeSeries = filterSeriesByMetric(seriesList, metricType);
   if (activeSeries.length === 0) {
     return (
-      <div className="flex h-44 items-center justify-center rounded-[8px] border border-dashed border-[#D4D4D4] bg-[#FAFAFA] text-xs text-[#8C8C8C]">
+      <div className="flex h-44 items-center justify-center rounded-[8px] border border-dashed border-[#E5E5E5] bg-[#FAFAFA] text-xs text-[#8C8C8C]">
         검색 점유율 데이터가 없습니다.
       </div>
     );
@@ -393,7 +393,7 @@ export function DataLabSosBarChart({
           <Tooltip
             contentStyle={{
               backgroundColor: "#FFFFFF",
-              borderColor: "#D4D4D4",
+              borderColor: "#E5E5E5",
               borderRadius: "8px",
               fontSize: "12px",
             }}
@@ -492,7 +492,7 @@ export function VocSentimentChart({
           <Tooltip
             contentStyle={{
               backgroundColor: "#FFFFFF",
-              borderColor: "#D4D4D4",
+              borderColor: "#E5E5E5",
               borderRadius: "8px",
               fontSize: "12px",
             }}
@@ -505,14 +505,14 @@ export function VocSentimentChart({
             iconType="square"
             iconSize={9}
           />
-          <Bar dataKey="posPct" name="긍정" stackId="sent" fill="#1F8A5B" barSize={rows.length > 1 ? 26 : 34}>
-            <LabelList dataKey="posPct" position="center" formatter={renderPctLabel} style={{ fill: "#FFFFFF", fontSize: "11px", fontWeight: 700 }} />
+          <Bar dataKey="posPct" name="긍정" stackId="sent" fill="#111111" barSize={rows.length > 1 ? 26 : 34}>
+            <LabelList dataKey="posPct" position="center" formatter={renderPctLabel} style={{ fill: "#FFFFFF", fontSize: "11px", fontWeight: 600 }} />
           </Bar>
-          <Bar dataKey="neuPct" name="중립" stackId="sent" fill="#9CA3AF" barSize={rows.length > 1 ? 26 : 34}>
-            <LabelList dataKey="neuPct" position="center" formatter={renderPctLabel} style={{ fill: "#FFFFFF", fontSize: "11px", fontWeight: 700 }} />
+          <Bar dataKey="neuPct" name="중립" stackId="sent" fill="#8C8C8C" barSize={rows.length > 1 ? 26 : 34}>
+            <LabelList dataKey="neuPct" position="center" formatter={renderPctLabel} style={{ fill: "#FFFFFF", fontSize: "11px", fontWeight: 600 }} />
           </Bar>
           <Bar dataKey="negPct" name="부정·우려" stackId="sent" fill="#DC2626" barSize={rows.length > 1 ? 26 : 34} radius={[0, 4, 4, 0]}>
-            <LabelList dataKey="negPct" position="center" formatter={renderPctLabel} style={{ fill: "#FFFFFF", fontSize: "11px", fontWeight: 700 }} />
+            <LabelList dataKey="negPct" position="center" formatter={renderPctLabel} style={{ fill: "#FFFFFF", fontSize: "11px", fontWeight: 600 }} />
           </Bar>
         </BarChart>
       </ResponsiveContainer>
@@ -530,18 +530,18 @@ export function VocSentimentChart({
     <div className={`flex flex-col gap-3 ${fillHeight ? "h-full min-h-[260px] w-full" : "h-72 w-full"}`}>
       <div className="min-h-[120px] flex-[1.1]">{sentimentChart}</div>
       <div className="flex-1">
-        <p className="mb-1.5 text-[13px] font-bold text-[#111111]">채널별 소비자 발화 수</p>
+        <p className="mb-1.5 text-[13px] font-semibold text-[#111111]">채널별 소비자 발화 수</p>
         <ul className="flex flex-col gap-1.5">
           {channelRows.map((c) => (
-            <li key={c.label} className="flex items-center gap-2 text-[12.5px]">
+            <li key={c.label} className="flex items-center gap-2 text-[12px]">
               <span className="w-[110px] shrink-0 truncate font-semibold text-[#111111]">{c.label}</span>
-              <span className="relative h-4 flex-1 rounded-[4px] bg-[#F4F4F5]">
+              <span className="relative h-4 flex-1 rounded-[8px] bg-[#FAFAFA]">
                 <span
-                  className="absolute inset-y-0 left-0 rounded-[4px] bg-[#111111]"
+                  className="absolute inset-y-0 left-0 rounded-[8px] bg-[#111111]"
                   style={{ width: `${(Number(c.value) / channelMax) * 100}%` }}
                 />
               </span>
-              <span className="w-[88px] shrink-0 text-right font-bold tabular-nums text-[#111111]">
+              <span className="w-[88px] shrink-0 text-right font-semibold tabular-nums text-[#111111]">
                 {c.value}건{c.share_pct !== undefined ? ` (${Math.round(c.share_pct)}%)` : ""}
               </span>
             </li>
@@ -563,7 +563,7 @@ export function HorizontalDataBarChart({
 }) {
   if (!items || items.length === 0) {
     return (
-      <div className="flex h-40 items-center justify-center rounded-[8px] border border-dashed border-[#D4D4D4] bg-[#FAFAFA] text-xs text-[#8C8C8C]">
+      <div className="flex h-40 items-center justify-center rounded-[8px] border border-dashed border-[#E5E5E5] bg-[#FAFAFA] text-xs text-[#8C8C8C]">
         수집된 비교 수치 데이터가 없습니다.
       </div>
     );
@@ -597,7 +597,7 @@ export function HorizontalDataBarChart({
           <Tooltip
             contentStyle={{
               backgroundColor: "#FFFFFF",
-              borderColor: "#D4D4D4",
+              borderColor: "#E5E5E5",
               borderRadius: "8px",
               fontSize: "12px",
             }}
@@ -636,7 +636,7 @@ export function PriceDiscountChart({
 }) {
   if (!items || items.length === 0) {
     return (
-      <div className="flex h-44 items-center justify-center rounded-[8px] border border-dashed border-[#D4D4D4] bg-[#FAFAFA] text-[12px] text-[#8C8C8C]">
+      <div className="flex h-44 items-center justify-center rounded-[8px] border border-dashed border-[#E5E5E5] bg-[#FAFAFA] text-[12px] text-[#8C8C8C]">
         수집된 정가·할인가 비교 데이터가 없습니다.
       </div>
     );
@@ -654,12 +654,12 @@ export function PriceDiscountChart({
     <div className={`flex flex-col ${fillHeight ? "h-full min-h-[220px]" : "h-[205px]"} w-full`}>
       <div className="mb-2 flex items-center gap-4 text-[12px] text-[#4A4A4A]">
         <span className="flex items-center gap-1.5">
-          <span className="h-2.5 w-2.5 rounded-full bg-[#9CA3AF]" />공식 정가
+          <span className="h-2.5 w-2.5 rounded-full bg-[#8C8C8C]" />공식 정가
         </span>
         <span className="flex items-center gap-1.5">
           <span className="h-2.5 w-2.5 rounded-full bg-[#E9501F]" />실판매/할인가
         </span>
-        <span className="ml-auto text-[11.5px] text-[#8C8C8C]">단위: {unit}</span>
+        <span className="ml-auto text-[11px] text-[#8C8C8C]">단위: {unit}</span>
       </div>
       <ul className="flex flex-1 flex-col justify-around">
         {items.map((it) => {
@@ -674,11 +674,11 @@ export function PriceDiscountChart({
               <span className="w-[120px] shrink-0 truncate text-[13px] font-semibold text-[#111111]">{it.label}</span>
               <span className="relative h-5 flex-1">
                 <span
-                  className="absolute top-1/2 h-[4px] -translate-y-1/2 rounded-full bg-[#D4D4D4]"
+                  className="absolute top-1/2 h-[4px] -translate-y-1/2 rounded-full bg-[#E5E5E5]"
                   style={{ left: pos(left), width: `calc(${pos(right)} - ${pos(left)})` }}
                 />
                 <span
-                  className="absolute top-1/2 h-3.5 w-3.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#9CA3AF]"
+                  className="absolute top-1/2 h-3.5 w-3.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#8C8C8C]"
                   style={{ left: pos(list) }}
                   title={`공식 정가 ${list}${unit}`}
                 />
@@ -688,7 +688,7 @@ export function PriceDiscountChart({
                   title={`실판매가 ${sale}${unit}`}
                 />
               </span>
-              <span className="w-[112px] shrink-0 text-right text-[13px] font-bold tabular-nums text-[#111111]">
+              <span className="w-[112px] shrink-0 text-right text-[13px] font-semibold tabular-nums text-[#111111]">
                 {sale}
                 {unit}
                 {disc ? <span className="ml-1 text-[#E9501F]">-{Math.round(disc)}%</span> : null}
@@ -710,7 +710,7 @@ export function PressMonthlyChart({
 }) {
   if (!items || items.length === 0) {
     return (
-      <div className="flex h-44 items-center justify-center rounded-[8px] border border-dashed border-[#D4D4D4] bg-[#FAFAFA] text-[12px] text-[#8C8C8C]">
+      <div className="flex h-44 items-center justify-center rounded-[8px] border border-dashed border-[#E5E5E5] bg-[#FAFAFA] text-[12px] text-[#8C8C8C]">
         집계된 월별 언론 보도 데이터가 없습니다.
       </div>
     );
@@ -739,7 +739,7 @@ export function PressMonthlyChart({
           <Tooltip
             contentStyle={{
               backgroundColor: "#FFFFFF",
-              borderColor: "#D4D4D4",
+              borderColor: "#E5E5E5",
               borderRadius: "8px",
               fontSize: "12px",
             }}
@@ -769,7 +769,7 @@ export function PressBrandCompareChart({
   return <HorizontalDataBarChart items={items} unit="건" fillHeight={fillHeight} />;
 }
 
-const TOPIC_COLORS = ["#111111", "#E9501F", "#6B7280", "#9CA3AF", "#D1D5DB"];
+const TOPIC_COLORS = ["#111111", "#E9501F", "#4A4A4A", "#8C8C8C", "#E5E5E5"];
 
 /** 3-5: 브랜드별 보도량을 주제별로 쌓은 가로 막대 */
 export function PressBrandTopicStackedChart({
@@ -797,7 +797,7 @@ export function PressBrandTopicStackedChart({
     .filter((r) => Number(r.total) > 0);
   if (data.length === 0 || topicList.length === 0) {
     return (
-      <div className="flex h-44 items-center justify-center rounded-[8px] border border-dashed border-[#D4D4D4] bg-[#FAFAFA] text-[12px] text-[#8C8C8C]">
+      <div className="flex h-44 items-center justify-center rounded-[8px] border border-dashed border-[#E5E5E5] bg-[#FAFAFA] text-[12px] text-[#8C8C8C]">
         브랜드별 보도 주제 데이터가 없습니다.
       </div>
     );
@@ -817,14 +817,14 @@ export function PressBrandTopicStackedChart({
             tickLine={false}
           />
           <Tooltip
-            contentStyle={{ backgroundColor: "#FFFFFF", borderColor: "#D4D4D4", borderRadius: "8px", fontSize: "12px" }}
+            contentStyle={{ backgroundColor: "#FFFFFF", borderColor: "#E5E5E5", borderRadius: "8px", fontSize: "12px" }}
             formatter={(value, name) => [`${Number(value ?? 0)}건`, String(name ?? "")]}
           />
           <Legend verticalAlign="top" align="left" wrapperStyle={{ fontSize: "12px", paddingBottom: "8px", top: 0 }} iconType="square" iconSize={9} />
           {topicList.map((t, i) => (
             <Bar key={t} dataKey={`t${i}`} name={t} stackId="press" fill={TOPIC_COLORS[i % TOPIC_COLORS.length]} barSize={24}>
               {i === topicList.length - 1 && (
-                <LabelList dataKey="total" position="right" formatter={(v: unknown) => `${Number(v ?? 0)}건`} style={{ fill: "#111111", fontSize: "12px", fontWeight: 700 }} />
+                <LabelList dataKey="total" position="right" formatter={(v: unknown) => `${Number(v ?? 0)}건`} style={{ fill: "#111111", fontSize: "12px", fontWeight: 600 }} />
               )}
             </Bar>
           ))}
@@ -853,14 +853,14 @@ export function MarketSizeSeriesChart({
           <XAxis dataKey="label" tick={{ fontSize: 12.5, fill: "#4A4A4A" }} axisLine={{ stroke: "#E5E5E5" }} tickLine={false} />
           <YAxis width={NUMERIC_AXIS_WIDTH} tickFormatter={formatKoreanNumber} tick={{ fontSize: 12, fill: "#4A4A4A" }} axisLine={false} tickLine={false} />
           <Tooltip
-            contentStyle={{ backgroundColor: "#FFFFFF", borderColor: "#D4D4D4", borderRadius: "8px", fontSize: "12px" }}
+            contentStyle={{ backgroundColor: "#FFFFFF", borderColor: "#E5E5E5", borderRadius: "8px", fontSize: "12px" }}
             formatter={(value) => [`${Number(value ?? 0).toLocaleString()}${unit ? ` ${unit}` : ""}`, "시장 규모"]}
           />
           <Bar dataKey="value" radius={[4, 4, 0, 0]} barSize={36}>
             {items.map((entry, idx) => (
               <Cell key={`${entry.label}-${idx}`} fill={entry.highlight || idx === items.length - 1 ? "#E9501F" : "#111111"} />
             ))}
-            <LabelList dataKey="value" position="top" formatter={(v: unknown) => formatKoreanNumber(v)} style={{ fill: "#111111", fontSize: "12px", fontWeight: 700 }} />
+            <LabelList dataKey="value" position="top" formatter={(v: unknown) => formatKoreanNumber(v)} style={{ fill: "#111111", fontSize: "12px", fontWeight: 600 }} />
           </Bar>
         </BarChart>
       </ResponsiveContainer>
@@ -893,7 +893,7 @@ export function MarketingHeatmapChart({
 }) {
   if (!rows || rows.length === 0 || !brands || brands.length === 0) {
     return (
-      <div className="flex h-44 items-center justify-center rounded-[8px] border border-dashed border-[#D4D4D4] bg-[#FAFAFA] text-[12px] text-[#8C8C8C]">
+      <div className="flex h-44 items-center justify-center rounded-[8px] border border-dashed border-[#E5E5E5] bg-[#FAFAFA] text-[12px] text-[#8C8C8C]">
         마케팅 활동 강도 히트맵 데이터가 없습니다.
       </div>
     );
@@ -901,7 +901,7 @@ export function MarketingHeatmapChart({
 
   const scoreStyle = (score: number): { bg: string; text: string; label: string } => {
     if (score >= 5) return { bg: "#E9501F", text: "#FFFFFF", label: "5 · 최상" };
-    if (score === 4) return { bg: "#F48A66", text: "#111111", label: "4 · 높음" };
+    if (score === 4) return { bg: "#E9501F", text: "#111111", label: "4 · 높음" };
     if (score === 3) return { bg: "#111111", text: "#FFFFFF", label: "3 · 보통" };
     if (score === 2) return { bg: "#E5E5E5", text: "#111111", label: "2 · 제한" };
     return { bg: "#FAFAFA", text: "#8C8C8C", label: "1 · 미미" };
@@ -909,12 +909,12 @@ export function MarketingHeatmapChart({
 
   return (
     <div className={fillHeight ? "h-full" : "overflow-x-auto"}>
-      <table className={`w-full border-collapse ${fillHeight ? "h-full text-[13.5px]" : "text-[12px]"}`}>
+      <table className={`w-full border-collapse ${fillHeight ? "h-full text-[13px]" : "text-[12px]"}`}>
         <thead>
           <tr className="border-b border-[#E5E5E5]">
-            <th className="py-1.5 pr-2.5 text-left font-bold text-[#111111]">마케팅 6분류</th>
+            <th className="py-1.5 pr-2.5 text-left font-semibold text-[#111111]">마케팅 6분류</th>
             {brands.map((b) => (
-              <th key={b} className="px-1.5 py-1.5 text-center font-bold text-[#111111]">
+              <th key={b} className="px-1.5 py-1.5 text-center font-semibold text-[#111111]">
                 {b}
               </th>
             ))}
@@ -932,7 +932,7 @@ export function MarketingHeatmapChart({
                 const st = scoreStyle(sc);
                 const box = (
                   <div
-                    className={`mx-auto flex min-w-[66px] items-center justify-center rounded-[5px] border border-[#E5E5E5] px-2 font-bold tabular-nums ${
+                    className={`mx-auto flex min-w-[66px] items-center justify-center rounded-[8px] border border-[#E5E5E5] px-2 font-semibold tabular-nums ${
                       fillHeight ? "h-9 text-[13px]" : "h-6 text-[12px]"
                     }`}
                     style={{ backgroundColor: st.bg, color: st.text }}
@@ -972,7 +972,7 @@ export function PositioningMap2x2Chart({
     color:
       s.owner_type === "OWN"
         ? "#E9501F"
-        : ["#111111", "#475569", "#64748B"][idx % 3] ?? "#475569",
+        : ["#111111", "#4A4A4A", "#4A4A4A"][idx % 3] ?? "#4A4A4A",
     isOwn: s.owner_type === "OWN",
   }));
 
@@ -981,7 +981,7 @@ export function PositioningMap2x2Chart({
       <div
         className={`${
           fillHeight ? "h-full min-h-[220px]" : "h-[240px]"
-        } flex items-center justify-center rounded-lg border border-dashed border-[#D4D4D4] bg-[#FAFAFA] text-xs text-[#737373]`}
+        } flex items-center justify-center rounded-[8px] border border-dashed border-[#E5E5E5] bg-[#FAFAFA] text-xs text-[#4A4A4A]`}
       >
         2x2 위치 비교도를 그리기 위한 비교 브랜드 검색 데이터가 부족합니다.
       </div>
@@ -997,13 +997,13 @@ export function PositioningMap2x2Chart({
 
   return (
     <div className={`relative w-full ${fillHeight ? "h-full min-h-[240px]" : "h-[260px]"}`}>
-      <div className="pointer-events-none absolute right-3 top-2 z-10 text-[11px] font-semibold text-[#1F8A5B]">
+      <div className="pointer-events-none absolute right-3 top-2 z-10 text-[11px] font-semibold text-[#111111]">
         고점유 · 고성장 (Lead)
       </div>
       <div className="pointer-events-none absolute left-14 top-2 z-10 text-[11px] font-semibold text-[#E9501F]">
         저점유 · 고성장 (Rising)
       </div>
-      <div className="pointer-events-none absolute bottom-9 right-3 z-10 text-[11px] font-medium text-[#737373]">
+      <div className="pointer-events-none absolute bottom-9 right-3 z-10 text-[11px] text-[#4A4A4A]">
         고점유 · 정체 (Defend)
       </div>
       <ResponsiveContainer width="100%" height="100%">
@@ -1017,7 +1017,7 @@ export function PositioningMap2x2Chart({
             domain={[0, Math.ceil(maxSos * 1.2)]}
             tick={{ fontSize: 11, fill: "#4A4A4A" }}
             tickLine={false}
-            axisLine={{ stroke: "#D4D4D4" }}
+            axisLine={{ stroke: "#E5E5E5" }}
           />
           <YAxis
             type="number"
@@ -1027,26 +1027,26 @@ export function PositioningMap2x2Chart({
             domain={[Math.floor(minGrowth - 6), Math.ceil(maxGrowth + 8)]}
             tick={{ fontSize: 11, fill: "#4A4A4A" }}
             tickLine={false}
-            axisLine={{ stroke: "#D4D4D4" }}
+            axisLine={{ stroke: "#E5E5E5" }}
           />
           <ZAxis type="number" dataKey="size" range={[140, 320]} />
           <ReferenceLine
             x={meanSos}
-            stroke="#A3A3A3"
+            stroke="#8C8C8C"
             strokeDasharray="4 4"
             label={{
               value: `평균 ${meanSos}%`,
               position: "insideTopRight",
-              fill: "#737373",
+              fill: "#4A4A4A",
               fontSize: 10,
             }}
           />
-          <ReferenceLine y={0} stroke="#A3A3A3" strokeDasharray="4 4" />
+          <ReferenceLine y={0} stroke="#8C8C8C" strokeDasharray="4 4" />
           <Tooltip
             cursor={{ strokeDasharray: "3 3" }}
             contentStyle={{
               backgroundColor: "#FFFFFF",
-              borderColor: "#D4D4D4",
+              borderColor: "#E5E5E5",
               borderRadius: "8px",
               fontSize: "12px",
             }}
@@ -1066,7 +1066,7 @@ export function PositioningMap2x2Chart({
             <LabelList
               dataKey="label"
               position="top"
-              style={{ fontSize: "11.5px", fontWeight: 700, fill: "#111111" }}
+              style={{ fontSize: "11.5px", fontWeight: 600, fill: "#111111" }}
             />
           </Scatter>
         </ScatterChart>
@@ -1093,7 +1093,7 @@ export function DecouplingDualChart({
 }) {
   const macroPos = decoupling.macro_growth_pct >= 0;
   const ownNeg = decoupling.own_growth_pct < 0;
-  const macroColor = macroPos ? "#1F8A5B" : "#475569";
+  const macroColor = macroPos ? "#111111" : "#4A4A4A";
   const ownColor = ownNeg ? "#DC2626" : "#E9501F";
 
   const panels = [
@@ -1102,28 +1102,28 @@ export function DecouplingDualChart({
       growth: decoupling.macro_growth_pct,
       points: decoupling.macro_points,
       color: macroColor,
-      badgeBg: macroPos ? "bg-[#F2FBF6] text-[#1F8A5B] border-[#1F8A5B]/30" : "bg-[#F7F7F8] text-[#475569] border-[#D4D4D4]",
+      badgeBg: macroPos ? "bg-[#FAFAFA] text-[#111111] border-[#E5E5E5]" : "bg-[#FAFAFA] text-[#4A4A4A] border-[#E5E5E5]",
     },
     {
       title: decoupling.own_label,
       growth: decoupling.own_growth_pct,
       points: decoupling.own_points,
       color: ownColor,
-      badgeBg: ownNeg ? "bg-[#FDF3F3] text-[#DC2626] border-[#DC2626]/30" : "bg-[#FFF4EE] text-[#E9501F] border-[#E9501F]/30",
+      badgeBg: ownNeg ? "bg-[#FAFAFA] text-[#DC2626] border-[#E5E5E5]" : "bg-[#FFF3EE] text-[#E9501F] border-[#E5E5E5]",
     },
   ];
 
   return (
     <div className={`flex flex-col justify-between gap-2 ${fillHeight ? "h-full min-h-[240px]" : "h-[260px]"}`}>
-      <div className="flex shrink-0 items-center justify-between rounded-md border border-[#EAEAEA] bg-[#F7F7F8] px-3 py-1.5">
-        <span className="text-[12px] font-bold text-[#111111]">
+      <div className="flex shrink-0 items-center justify-between rounded-[8px] border border-[#E5E5E5] bg-[#FAFAFA] px-3 py-1.5">
+        <span className="text-[12px] font-semibold text-[#111111]">
           거시 수요 vs 자사 검색 디커플링 교차 비교
         </span>
         <span
-          className={`rounded px-2 py-0.5 text-[11.5px] font-extrabold tabular-nums ${
+          className={`rounded-[8px] px-2 py-0.5 text-[11px] font-semibold tabular-nums ${
             decoupling.gap_pct < 0
-              ? "bg-[#FDF3F3] text-[#DC2626]"
-              : "bg-[#F2FBF6] text-[#1F8A5B]"
+              ? "bg-[#FAFAFA] text-[#DC2626]"
+              : "bg-[#FAFAFA] text-[#111111]"
           }`}
         >
           격차 {decoupling.gap_pct >= 0 ? "+" : ""}
@@ -1135,13 +1135,13 @@ export function DecouplingDualChart({
         {panels.map((p, idx) => (
           <div
             key={idx}
-            className="flex min-h-0 flex-col rounded-lg border border-[#EAEAEA] bg-white p-2.5"
+            className="flex min-h-0 flex-col rounded-[8px] border border-[#E5E5E5] bg-white p-2.5"
           >
             <div className="mb-1 flex shrink-0 items-center justify-between gap-2">
-              <span className="truncate text-[12.5px] font-extrabold text-[#111111]">
+              <span className="truncate text-[12px] font-semibold text-[#111111]">
                 {p.title}
               </span>
-              <span className={`shrink-0 rounded border px-1.5 py-0.5 text-[11px] font-extrabold tabular-nums ${p.badgeBg}`}>
+              <span className={`shrink-0 rounded-[8px] border px-1.5 py-0.5 text-[11px] font-semibold tabular-nums ${p.badgeBg}`}>
                 {p.growth >= 0 ? "+" : ""}
                 {p.growth.toFixed(1)}%
               </span>
@@ -1149,11 +1149,11 @@ export function DecouplingDualChart({
             <div className="min-h-0 flex-1">
               <ResponsiveContainer width="100%" height="100%">
                 <LineChart data={p.points} margin={{ top: 6, right: 8, left: 0, bottom: 0 }}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#EAEAEA" />
+                  <CartesianGrid strokeDasharray="3 3" stroke="#E5E5E5" />
                   <XAxis
                     dataKey="period"
                     tickFormatter={(v) => String(v).slice(5)}
-                    tick={{ fontSize: 10, fill: "#737373" }}
+                    tick={{ fontSize: 10, fill: "#4A4A4A" }}
                     axisLine={{ stroke: "#E5E5E5" }}
                     tickLine={false}
                     minTickGap={18}
@@ -1162,14 +1162,14 @@ export function DecouplingDualChart({
                     domain={[0, "auto"]}
                     width={50}
                     tickFormatter={formatKoreanNumber}
-                    tick={{ fontSize: 10, fill: "#737373" }}
+                    tick={{ fontSize: 10, fill: "#4A4A4A" }}
                     axisLine={false}
                     tickLine={false}
                   />
                   <Tooltip
                     contentStyle={{
                       backgroundColor: "#FFFFFF",
-                      borderColor: "#D4D4D4",
+                      borderColor: "#E5E5E5",
                       borderRadius: "6px",
                       fontSize: "11.5px",
                     }}

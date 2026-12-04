@@ -203,7 +203,7 @@ export function ChannelGlyph({ channelKey, size = 16 }: { channelKey: ChannelKey
         width={size}
         height={size}
         style={{ width: size, height: size }}
-        className="shrink-0 rounded-[4px] object-contain"
+        className="shrink-0 rounded-[8px] object-contain"
       />
     );
   }
@@ -236,7 +236,7 @@ export function ChannelBadge({
   const displayLabel = labelOverride ?? meta.label;
   return (
     <span
-      className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-[6px] border px-2 py-1 text-[14px] font-semibold leading-none"
+      className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-[8px] border px-2 py-1 text-[14px] font-semibold leading-none"
       style={{
         backgroundColor: meta.bg,
         borderColor: meta.border,

@@ -37,7 +37,7 @@ export function SlideOverDrawer({
         className="fixed inset-0 bg-black/35 transition-opacity"
         onClick={onClose}
       />
-      <aside className="relative z-10 w-full max-w-xl bg-white h-full border-l border-[#E5E5E5] shadow-xl flex flex-col">
+      <aside className="relative z-10 w-full max-w-xl bg-white h-full border-l border-[#E5E5E5] flex flex-col shadow-[0_8px_24px_rgba(17,17,17,0.12)]">
         <div className="px-6 py-4 bg-white border-b border-[#E5E5E5] flex items-start justify-between gap-4">
           <div className="min-w-0">
             <h3 className="text-[16px] font-semibold text-[#111111] truncate">
@@ -50,7 +50,7 @@ export function SlideOverDrawer({
           <button
             type="button"
             onClick={onClose}
-            className="p-1.5 rounded-[8px] text-[#8C8C8C] hover:text-[#111111] hover:bg-[#F5F5F5] cursor-pointer"
+            className="p-1.5 rounded-[8px] text-[#8C8C8C] hover:text-[#111111] hover:bg-[#FAFAFA] cursor-pointer"
             aria-label="닫기"
           >
             <X className="h-4 w-4" />

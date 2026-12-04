@@ -71,8 +71,8 @@ export function StudioShell({ projectId }: { projectId: string }) {
   if (loadingList || loadingProjectId === projectId || (bundle && !bundle.loaded)) {
     return (
       <div className="flex min-h-screen flex-col items-center justify-center bg-white px-5 text-center">
-        <div className="h-6 w-6 animate-spin rounded-full border-2 border-[#E5E5E5] border-t-[#111111]" />
-        <p className="mt-3 text-[15px] font-medium text-[#4A4A4A]">
+        <div className="h-6 w-6 animate-spin rounded-full border border-[#E5E5E5] border-t-[#111111]" />
+        <p className="mt-3 text-[14px] text-[#4A4A4A]">
           팩트북 워크스페이스 데이터를 불러오는 중입니다...
         </p>
       </div>
@@ -82,15 +82,15 @@ export function StudioShell({ projectId }: { projectId: string }) {
   if (!bundle || !workflowMeta) {
     return (
       <div className="flex min-h-screen flex-col items-center justify-center bg-white px-5 text-center">
-        <h1 className="text-lg font-bold text-[#111111]">
+        <h1 className="text-[16px] font-semibold text-[#111111]">
           프로젝트를 찾을 수 없습니다
         </h1>
-        <p className="mt-1.5 text-[15px] text-[#4A4A4A]">
+        <p className="mt-1.5 text-[14px] text-[#4A4A4A]">
           삭제되었거나 존재하지 않는 팩트북 ID ({projectId}) 입니다.
         </p>
         <Link
           href="/"
-          className="mt-5 inline-flex h-9 items-center gap-1.5 rounded-[8px] bg-[#111111] px-4 text-[15px] font-medium text-white hover:bg-[#262626]"
+          className="mt-5 inline-flex h-9 items-center gap-1.5 rounded-[8px] bg-[#111111] px-4 text-[14px] text-white hover:bg-[#4A4A4A]"
         >
           <ArrowLeft className="h-4 w-4" />
           문서 목록으로 돌아가기
@@ -112,10 +112,9 @@ export function StudioShell({ projectId }: { projectId: string }) {
   };
 
   return (
-    <div className="flex min-h-screen flex-col bg-[#F5F5F5] text-[#111111]">
+    <div className="flex min-h-screen flex-col bg-[#FAFAFA] text-[#111111]">
       {/* Light-Mode Black-Main + Orange-Point 2-Tier Header */}
       <header className="sticky top-0 z-30 bg-white">
-        <div className="h-[2px] w-full bg-[#E9501F]" />
 
         {/* TIER 1: Crisp White Title Bar (40px) */}
         <div className="flex h-[48px] items-center justify-between border-b border-[#E5E5E5] bg-white px-3.5">
@@ -125,15 +124,14 @@ export function StudioShell({ projectId }: { projectId: string }) {
               className="inline-flex items-center gap-1.5 text-[#111111] hover:opacity-80 transition-opacity"
               title="문서 목록으로"
             >
-              <span className="text-[15px] font-bold tracking-tight">
+              <span className="text-[14px] font-semibold">
                 Division 4
               </span>
-              <span className="h-1.5 w-1.5 rounded-full bg-[#E9501F]" />
             </Link>
 
             <Link
               href="/"
-              className="inline-flex h-6 w-6 items-center justify-center rounded-[6px] text-[#4A4A4A] hover:bg-[#F5F5F5] hover:text-[#111111]"
+              className="inline-flex h-6 w-6 items-center justify-center rounded-[8px] text-[#4A4A4A] hover:bg-[#FAFAFA] hover:text-[#111111]"
               aria-label="문서 목록으로 돌아가기"
             >
               <ArrowLeft className="h-3.5 w-3.5" />
@@ -145,13 +143,13 @@ export function StudioShell({ projectId }: { projectId: string }) {
           </div>
 
           <div className="min-w-0 px-4 text-center">
-            <p className="truncate text-[15px] font-semibold text-[#111111]">
+            <p className="truncate text-[14px] font-semibold text-[#111111]">
               {bundle.project.name}
             </p>
           </div>
 
           <div className="flex shrink-0 items-center gap-3">
-            <div className="hidden items-center gap-2 text-[13px] text-[#8C8C8C] md:flex">
+            <div className="hidden items-center gap-2 text-[14px] text-[#8C8C8C] md:flex">
               <span>{bundle.project.brand_name}</span>
               <span>·</span>
               <span className="tabular-nums">
@@ -194,21 +192,21 @@ export function StudioShell({ projectId }: { projectId: string }) {
                   key={tab.key}
                   type="button"
                   onClick={() => setMode(tab.key)}
-                  className={`flex h-full shrink-0 items-center gap-1.5 border-b-2 px-3 text-[15px] transition-colors cursor-pointer ${
+                  className={`flex h-full shrink-0 items-center gap-1.5 border-b px-3 text-[14px] transition-colors cursor-pointer ${
                     active
                       ? "border-[#111111] font-semibold text-[#111111]"
-                      : "border-transparent font-medium text-[#4A4A4A] hover:text-[#111111]"
+                      : "border-transparent text-[#4A4A4A] hover:text-[#111111]"
                   }`}
                 >
                   <span>{tab.label}</span>
                   {tab.key === "COLLECT" && isCollecting && (
-                    <span className="inline-flex items-center gap-1 rounded-[5px] border border-[#F9C8B8] bg-[#FFF3EE] px-1.5 py-0.5 text-[12px] font-bold text-[#E9501F] tabular-nums">
+                    <span className="inline-flex items-center gap-1 rounded-[8px] border border-[#F9C8B8] bg-[#FFF3EE] px-1.5 py-0.5 text-[12px] font-semibold text-[#E9501F] tabular-nums">
                       <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-[#E9501F]" />
                       수집 중 {bundle.last_job.progress_pct}%
                     </span>
                   )}
                   {tab.key === "REVIEW" && isGeneratingSlides && (
-                    <span className="inline-flex items-center gap-1 rounded-[5px] border border-[#F9C8B8] bg-[#FFF3EE] px-1.5 py-0.5 text-[12px] font-bold text-[#E9501F] tabular-nums">
+                    <span className="inline-flex items-center gap-1 rounded-[8px] border border-[#F9C8B8] bg-[#FFF3EE] px-1.5 py-0.5 text-[12px] font-semibold text-[#E9501F] tabular-nums">
                       <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-[#E9501F]" />
                       생성 중 {bundle.slide_gen_job?.progress_pct ?? 0}%
                     </span>
@@ -222,14 +220,14 @@ export function StudioShell({ projectId }: { projectId: string }) {
             <button
               type="button"
               onClick={() => setBriefOpen(true)}
-              className="inline-flex h-[36px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-[8px] border border-[#D4D4D4] bg-white px-2.5 text-[14px] font-medium text-[#111111] hover:bg-[#F5F5F5] cursor-pointer"
+              className="inline-flex h-[36px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-[8px] border border-[#E5E5E5] bg-white px-2.5 text-[14px] text-[#111111] hover:bg-[#FAFAFA] cursor-pointer"
             >
               요청·자료
             </button>
             <button
               type="button"
               onClick={() => setMode("OVERVIEW")}
-              className="hidden sm:inline-flex h-[36px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-[8px] border border-[#D4D4D4] bg-white px-2.5 text-[14px] font-medium text-[#111111] hover:bg-[#F5F5F5] cursor-pointer"
+              className="hidden sm:inline-flex h-[36px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-[8px] border border-[#E5E5E5] bg-white px-2.5 text-[14px] text-[#111111] hover:bg-[#FAFAFA] cursor-pointer"
             >
               <LayoutGrid className="h-3.5 w-3.5 shrink-0 text-[#4A4A4A]" />
               모아보기
@@ -237,7 +235,7 @@ export function StudioShell({ projectId }: { projectId: string }) {
             <button
               type="button"
               onClick={() => setMode("EXPORT")}
-              className="inline-flex h-[36px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-[8px] bg-[#111111] px-3 text-[14px] font-medium text-white hover:bg-[#262626] cursor-pointer"
+              className="inline-flex h-[36px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-[8px] bg-[#111111] px-3 text-[14px] text-white hover:bg-[#4A4A4A] cursor-pointer"
             >
               PPTX로 내보내기
             </button>

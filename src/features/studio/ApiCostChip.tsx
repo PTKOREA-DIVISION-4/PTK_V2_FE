@@ -56,7 +56,7 @@ export function ApiCostChip({ projectId, refreshKey }: { projectId: string; refr
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="inline-flex h-7 items-center gap-1.5 rounded-[6px] border border-[#E5E5E5] bg-white px-2 text-[13px] text-[#4A4A4A] hover:border-[#111111] hover:text-[#111111] cursor-pointer"
+        className="inline-flex h-7 items-center gap-1.5 rounded-[8px] border border-[#E5E5E5] bg-white px-2 text-[14px] text-[#4A4A4A] hover:border-[#111111] hover:text-[#111111] cursor-pointer"
         title="이 팩트북에 쓴 외부 API 비용"
       >
         <Receipt className="h-3.5 w-3.5" />
@@ -83,10 +83,10 @@ export function ApiCostChip({ projectId, refreshKey }: { projectId: string; refr
             <>
               <div className="flex items-end justify-between border-b border-[#E5E5E5] pb-3">
                 <div>
-                  <p className="text-[13px] text-[#8C8C8C]">합계 · 호출 {data.total.calls.toLocaleString("ko-KR")}건</p>
-                  <p className="mt-0.5 text-[26px] font-bold tabular-nums text-[#111111]">{amount(data.total)}</p>
+                  <p className="text-[14px] text-[#8C8C8C]">합계 · 호출 {data.total.calls.toLocaleString("ko-KR")}건</p>
+                  <p className="mt-0.5 text-[24px] font-semibold tabular-nums text-[#111111]">{amount(data.total)}</p>
                 </div>
-                <p className="text-right text-[13px] tabular-nums text-[#8C8C8C]">
+                <p className="text-right text-[14px] tabular-nums text-[#8C8C8C]">
                   ${data.total.cost_usd.toFixed(4)}
                   {data.fx_rate_min && data.fx_rate_max && (
                     <>
@@ -101,11 +101,11 @@ export function ApiCostChip({ projectId, refreshKey }: { projectId: string; refr
 
               <section>
                 <h4 className="mb-2 text-[14px] font-semibold text-[#111111]">API별</h4>
-                <ul className="divide-y divide-[#F0F0F0]">
+                <ul className="divide-y divide-[#E5E5E5]">
                   {data.by_provider.map((p) => (
                     <li key={p.provider} className="flex items-center justify-between gap-3 py-2">
                       <div className="min-w-0">
-                        <p className="truncate font-medium text-[#111111]">{p.label}</p>
+                        <p className="truncate text-[#111111]">{p.label}</p>
                         <p className="text-[12px] text-[#8C8C8C]">
                           {p.calls.toLocaleString("ko-KR")}건 · {p.basis.map((b) => BASIS_LABEL[b] ?? b).join(", ")}
                         </p>
@@ -118,7 +118,7 @@ export function ApiCostChip({ projectId, refreshKey }: { projectId: string; refr
 
               <section>
                 <h4 className="mb-2 text-[14px] font-semibold text-[#111111]">단계별</h4>
-                <ul className="divide-y divide-[#F0F0F0]">
+                <ul className="divide-y divide-[#E5E5E5]">
                   {data.by_stage.map((s) => (
                     <li key={s.stage} className="flex items-center justify-between py-2">
                       <span>
@@ -131,7 +131,7 @@ export function ApiCostChip({ projectId, refreshKey }: { projectId: string; refr
               </section>
 
               {data.total.unknown_calls > 0 && (
-                <p className="rounded-[8px] bg-[#FFF8F5] px-3 py-2 text-[13px] text-[#4A4A4A]">
+                <p className="rounded-[8px] bg-[#FFF3EE] px-3 py-2 text-[14px] text-[#4A4A4A]">
                   {data.total.unknown_calls}건은 금액을 확인하지 못해 합계에서 뺐습니다 (응답에 청구액이 없거나 환율을 받지 못함).
                 </p>
               )}
