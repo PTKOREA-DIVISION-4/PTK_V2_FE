@@ -38,22 +38,22 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
         {toasts.map((t) => {
           const icon =
             t.tone === "success" ? (
-              <CheckCircle2 className="h-4 w-4 text-[#1F8A5B] shrink-0 mt-0.5" />
+              <CheckCircle2 className="h-4 w-4 text-[#111111] shrink-0 mt-0.5" />
             ) : t.tone === "error" ? (
               <AlertCircle className="h-4 w-4 text-[#DC2626] shrink-0 mt-0.5" />
             ) : t.tone === "warning" ? (
-              <Info className="h-4 w-4 text-[#C26B00] shrink-0 mt-0.5" />
+              <Info className="h-4 w-4 text-[#E9501F] shrink-0 mt-0.5" />
             ) : (
               <Info className="h-4 w-4 text-[#111111] shrink-0 mt-0.5" />
             );
           return (
             <div
               key={t.id}
-              className="pointer-events-auto bg-white border border-[#D4D4D4] rounded-[10px] shadow-md px-4 py-3 flex items-start gap-3"
+              className="pointer-events-auto bg-white border border-[#E5E5E5] rounded-[8px] px-4 py-3 flex items-start gap-3 shadow-[0_8px_24px_rgba(17,17,17,0.12)]"
             >
               {icon}
               <div className="flex-1 min-w-0">
-                <p className="text-[15px] font-medium text-[#111111]">{t.title}</p>
+                <p className="text-[14px] text-[#111111]">{t.title}</p>
                 {t.description && (
                   <p className="text-[14px] text-[#4A4A4A] mt-0.5">{t.description}</p>
                 )}

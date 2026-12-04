@@ -139,14 +139,14 @@ export function RightInspector({
         <button
           type="button"
           onClick={() => onTabChange("EVIDENCE")}
-          className={`flex items-center justify-center gap-1 border-b-2 text-[15px] transition-colors cursor-pointer ${
+          className={`flex items-center justify-center gap-1 border-b text-[14px] transition-colors cursor-pointer ${
             activeTab === "EVIDENCE"
               ? "border-[#111111] font-semibold text-[#111111]"
-              : "border-transparent font-medium text-[#8C8C8C] hover:text-[#111111]"
+              : "border-transparent text-[#8C8C8C] hover:text-[#111111]"
           }`}
         >
           <span>근거</span>
-          <span className="text-[13px] tabular-nums text-[#8C8C8C]">
+          <span className="text-[14px] tabular-nums text-[#8C8C8C]">
             {linkedSources.length}
           </span>
         </button>
@@ -154,10 +154,10 @@ export function RightInspector({
         <button
           type="button"
           onClick={() => onTabChange("AI")}
-          className={`flex items-center justify-center gap-1.5 border-b-2 text-[15px] transition-colors cursor-pointer ${
+          className={`flex items-center justify-center gap-1.5 border-b text-[14px] transition-colors cursor-pointer ${
             activeTab === "AI"
               ? "border-[#111111] font-semibold text-[#111111]"
-              : "border-transparent font-medium text-[#8C8C8C] hover:text-[#111111]"
+              : "border-transparent text-[#8C8C8C] hover:text-[#111111]"
           }`}
         >
           <span>AI</span>
@@ -186,11 +186,11 @@ export function RightInspector({
                     <div
                       key={src.id}
                       className={`py-3 ${
-                        isFocused ? "-mx-2 rounded-[8px] bg-[#F5F5F5] px-2" : ""
+                        isFocused ? "-mx-2 rounded-[8px] bg-[#FAFAFA] px-2" : ""
                       }`}
                     >
                       <div className="flex items-center justify-between gap-2">
-                        <span className="text-[13px] font-medium text-[#4A4A4A]">
+                        <span className="text-[14px] text-[#4A4A4A]">
                           {channelDisplayName(src.channel)}
                         </span>
                         <StatusBadge
@@ -210,12 +210,12 @@ export function RightInspector({
                         </StatusBadge>
                       </div>
 
-                      <h5 className="mt-1 text-[15px] font-semibold text-[#111111]">
+                      <h5 className="mt-1 text-[14px] font-semibold text-[#111111]">
                         {src.title}
                       </h5>
 
                       {src.evidence_quote && (
-                        <blockquote className="mt-1.5 border-l-2 border-[#111111] pl-2.5 text-[14px] leading-relaxed text-[#111111]">
+                        <blockquote className="mt-1.5 rounded-[8px] bg-[#FAFAFA] px-2.5 py-1.5 text-[14px] leading-relaxed text-[#111111]">
                           “<InlineMarkdown text={src.evidence_quote} />”
                         </blockquote>
                       )}
@@ -231,7 +231,7 @@ export function RightInspector({
                           <button
                             type="button"
                             onClick={() => openEvidenceDrawer(src)}
-                            className="inline-flex items-center gap-1 rounded-[6px] border border-[#D4D4D4] bg-white px-2 py-0.5 text-[13px] font-medium text-[#111111] hover:bg-[#FAFAFA] cursor-pointer"
+                            className="inline-flex items-center gap-1 rounded-[8px] border border-[#E5E5E5] bg-white px-2 py-0.5 text-[14px] text-[#111111] hover:bg-[#FAFAFA] cursor-pointer"
                           >
                             <FileText className="h-3 w-3" />
                             원문 보기
@@ -241,13 +241,13 @@ export function RightInspector({
                               href={src.source_url}
                               target="_blank"
                               rel="noreferrer"
-                              className="inline-flex items-center gap-1 text-[13px] font-medium text-[#4A4A4A] hover:text-[#111111] hover:underline"
+                              className="inline-flex items-center gap-1 text-[14px] text-[#4A4A4A] hover:text-[#111111] hover:underline"
                             >
                               원문 링크
                               <ExternalLink className="h-3 w-3" />
                             </a>
                           ) : (
-                            <span className="text-[13px] text-[#8C8C8C]">
+                            <span className="text-[14px] text-[#8C8C8C]">
                               {src.published_at ?? ""}
                             </span>
                           )}
@@ -266,7 +266,7 @@ export function RightInspector({
                                 title: "근거 자료가 승인되었습니다.",
                               });
                             }}
-                            className="inline-flex items-center gap-1 rounded-[6px] bg-[#111111] px-2 py-1 text-[13px] font-medium text-white hover:bg-[#262626] cursor-pointer"
+                            className="inline-flex items-center gap-1 rounded-[8px] bg-[#111111] px-2 py-1 text-[14px] text-white hover:bg-[#4A4A4A] cursor-pointer"
                           >
                             <Check className="h-3 w-3" />
                             근거 승인
@@ -284,7 +284,7 @@ export function RightInspector({
         {activeTab === "AI" && (
           <div className="space-y-4">
             <div className="space-y-2">
-              <label className="block text-[14px] font-medium text-[#111111]">
+              <label className="block text-[14px] text-[#111111]">
                 AI 수정 코멘트
               </label>
               <textarea
@@ -292,7 +292,7 @@ export function RightInspector({
                 value={commentText}
                 onChange={(e) => setCommentText(e.target.value)}
                 placeholder="예: 경쟁사 대비 검색 점유율 격차를 헤드카피에 부각하고 전략 제안서 톤으로 정리해 줘."
-                className="w-full rounded-[8px] border border-[#D4D4D4] bg-white p-2.5 text-[14px] leading-relaxed text-[#111111] placeholder:text-[#8C8C8C] focus:border-[#111111] focus:outline-none"
+                className="w-full rounded-[8px] border border-[#E5E5E5] bg-white p-2.5 text-[14px] leading-relaxed text-[#111111] placeholder:text-[#8C8C8C] focus:border-[#111111] focus:outline-none"
               />
 
               <div className="flex flex-col gap-1">
@@ -301,7 +301,7 @@ export function RightInspector({
                     key={preset}
                     type="button"
                     onClick={() => setCommentText(preset)}
-                    className="rounded-[8px] border border-[#E5E5E5] bg-[#FAFAFA] px-2.5 py-1.5 text-left text-[13px] text-[#4A4A4A] hover:border-[#111111]/40 hover:text-[#111111] cursor-pointer"
+                    className="rounded-[8px] border border-[#E5E5E5] bg-[#FAFAFA] px-2.5 py-1.5 text-left text-[14px] text-[#4A4A4A] hover:border-[#E5E5E5] hover:text-[#111111] cursor-pointer"
                   >
                     {preset}
                   </button>
@@ -321,35 +321,35 @@ export function RightInspector({
             </div>
 
             {activeDiff && (
-              <div className="space-y-3 rounded-[8px] border border-[#D4D4D4] bg-[#FAFAFA] p-3">
+              <div className="space-y-3 rounded-[8px] border border-[#E5E5E5] bg-[#FAFAFA] p-3">
                 <div className="flex items-center justify-between">
                   <StatusBadge tone="obsidian">미리보기 대기</StatusBadge>
-                  <span className="text-[13px] text-[#4A4A4A]">변경 비교</span>
+                  <span className="text-[14px] text-[#4A4A4A]">변경 비교</span>
                 </div>
 
-                <div className="rounded-[6px] border border-[#E5E5E5] bg-white px-2.5 py-2 text-[13px] text-[#4A4A4A]">
+                <div className="rounded-[8px] border border-[#E5E5E5] bg-white px-2.5 py-2 text-[14px] text-[#4A4A4A]">
                   <span className="font-semibold text-[#111111]">요청: </span>
                   {activeDiff.refined_comment}
                 </div>
 
                 <div className="space-y-1.5">
-                  <p className="text-[13px] font-medium text-[#4A4A4A]">
+                  <p className="text-[14px] text-[#4A4A4A]">
                     헤드카피 변경
                   </p>
-                  <div className="rounded-[6px] border border-[#FECACA] bg-[#FEF2F2] px-2.5 py-2 text-[13px] text-[#DC2626] line-through">
+                  <div className="rounded-[8px] border border-[#E5E5E5] bg-[#FAFAFA] px-2.5 py-2 text-[14px] text-[#DC2626] line-through">
                     {activeDiff.before_draft.headcopy}
                   </div>
-                  <div className="rounded-[6px] border border-[#BBE5D0] bg-white px-2.5 py-2 text-[13px] font-semibold text-[#111111]">
+                  <div className="rounded-[8px] border border-[#E5E5E5] bg-white px-2.5 py-2 text-[14px] font-semibold text-[#111111]">
                     {activeDiff.after_draft.headcopy}
                   </div>
                 </div>
 
                 {activeDiff.after_draft.bullets[0] && (
                   <div className="space-y-1">
-                    <p className="text-[13px] font-medium text-[#4A4A4A]">
+                    <p className="text-[14px] text-[#4A4A4A]">
                       인사이트 변경안
                     </p>
-                    <div className="rounded-[6px] border border-[#E5E5E5] bg-white px-2.5 py-2 text-[13px] text-[#111111]">
+                    <div className="rounded-[8px] border border-[#E5E5E5] bg-white px-2.5 py-2 text-[14px] text-[#111111]">
                       {activeDiff.after_draft.bullets[0].claim}
                     </div>
                   </div>
@@ -359,7 +359,7 @@ export function RightInspector({
                   <button
                     type="button"
                     onClick={handleRevertDiff}
-                    className="inline-flex h-8 items-center justify-center gap-1 whitespace-nowrap rounded-[8px] border border-[#D4D4D4] bg-white text-[14px] font-medium text-[#111111] hover:bg-[#F5F5F5] cursor-pointer"
+                    className="inline-flex h-8 items-center justify-center gap-1 whitespace-nowrap rounded-[8px] border border-[#E5E5E5] bg-white text-[14px] text-[#111111] hover:bg-[#FAFAFA] cursor-pointer"
                   >
                     <RotateCcw className="h-3.5 w-3.5 shrink-0" />
                     원복
@@ -367,7 +367,7 @@ export function RightInspector({
                   <button
                     type="button"
                     onClick={handleApplyDiff}
-                    className="inline-flex h-8 items-center justify-center gap-1 whitespace-nowrap rounded-[8px] bg-[#111111] text-[14px] font-medium text-white hover:bg-[#262626] cursor-pointer"
+                    className="inline-flex h-8 items-center justify-center gap-1 whitespace-nowrap rounded-[8px] bg-[#111111] text-[14px] text-white hover:bg-[#4A4A4A] cursor-pointer"
                   >
                     <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
                     반영 확정

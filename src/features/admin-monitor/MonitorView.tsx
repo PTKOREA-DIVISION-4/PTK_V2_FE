@@ -33,20 +33,20 @@ const OVERVIEW_REFRESH_MS = 30_000;
 const CONNECTIVITY_REFRESH_MS = 60_000;
 
 // 상태 색 (good / warning / critical / neutral) — 상태 표시에만 쓴다
-const STATUS = { good: "#1F8A5B", warn: "#C26B00", bad: "#DC2626", neutral: "#A3A3A3" } as const;
+const STATUS = { good: "#111111", warn: "#E9501F", bad: "#DC2626", neutral: "#8C8C8C" } as const;
 type Level = keyof typeof STATUS;
 
 // 제공사 색: 순서 고정(검증한 범주형 팔레트), 순위가 아니라 제공사에 붙는다
 const PROVIDER_COLORS: Record<string, string> = {
   anthropic: "#2a78d6",
-  perplexity: "#eb6834",
+  perplexity: "#E9501F",
   apify: "#1baf7a",
-  scrapecreators: "#eda100",
+  scrapecreators: "#E9501F",
   naver_datalab: "#e87ba4",
   kosis: "#008300",
 };
 
-const GRID = "#EDEDED";
+const GRID = "#E5E5E5";
 const AXIS = "#8C8C8C";
 
 function readToken(): string {
@@ -127,7 +127,7 @@ function Panel({
 }) {
   return (
     <section className={`flex min-w-0 flex-col rounded-[8px] border border-[#E5E5E5] bg-white ${className}`}>
-      <header className="flex h-10 shrink-0 items-center justify-between gap-3 border-b border-[#F0F0F0] px-4">
+      <header className="flex h-10 shrink-0 items-center justify-between gap-3 border-b border-[#E5E5E5] px-4">
         <h2 className="truncate text-[14px] font-semibold text-[#111111]">{title}</h2>
         {aside && <div className="shrink-0 text-[12px] text-[#8C8C8C]">{aside}</div>}
       </header>
@@ -139,7 +139,7 @@ function Panel({
 function LevelTag({ level, children }: { level: Level; children: React.ReactNode }) {
   const Icon = level === "good" ? CheckCircle2 : level === "neutral" ? null : level === "warn" ? AlertTriangle : XCircle;
   return (
-    <span className="inline-flex items-center gap-1 text-[13px] font-medium" style={{ color: STATUS[level] }}>
+    <span className="inline-flex items-center gap-1 text-[14px]" style={{ color: STATUS[level] }}>
       {Icon && <Icon className="h-3.5 w-3.5" />}
       {children}
     </span>
@@ -161,10 +161,9 @@ function Stat({
 }) {
   return (
     <section className="relative overflow-hidden rounded-[8px] border border-[#E5E5E5] bg-white">
-      <div className="h-[3px] w-full" style={{ background: STATUS[level] }} />
       <div className="px-4 pb-3 pt-2.5">
-        <div className="text-[13px] font-medium text-[#6B6B6B]">{title}</div>
-        <div className="mt-1 text-[28px] font-bold leading-tight tracking-tight tabular-nums text-[#111111]">
+        <div className="text-[14px] text-[#4A4A4A]">{title}</div>
+        <div className="mt-1 text-[24px] font-semibold leading-tight tabular-nums text-[#111111]">
           {value}
         </div>
         <div className="mt-0.5">
@@ -193,7 +192,7 @@ function Gauge({ label, pct, detail }: { label: string; pct: number | null; deta
   return (
     <div className="flex flex-col items-center">
       <svg viewBox="0 0 128 74" className="w-full max-w-[160px]" role="img" aria-label={`${label} ${pct ?? "-"}%`}>
-        <path d="M 12 66 A 52 52 0 0 1 116 66" fill="none" stroke="#F0F0F0" strokeWidth="10" strokeLinecap="round" />
+        <path d="M 12 66 A 52 52 0 0 1 116 66" fill="none" stroke="#E5E5E5" strokeWidth="10" strokeLinecap="round" />
         <path
           d="M 12 66 A 52 52 0 0 1 116 66"
           fill="none"
@@ -202,11 +201,11 @@ function Gauge({ label, pct, detail }: { label: string; pct: number | null; deta
           strokeLinecap="round"
           strokeDasharray={`${(arc * v) / 100} ${arc}`}
         />
-        <text x="64" y="62" textAnchor="middle" className="fill-[#111111]" style={{ fontSize: 20, fontWeight: 700 }}>
+        <text x="64" y="62" textAnchor="middle" className="fill-[#111111]" style={{ fontSize: 20, fontWeight: 600 }}>
           {pct == null ? "-" : `${Math.round(v)}%`}
         </text>
       </svg>
-      <div className="mt-1 text-[13px] font-medium text-[#111111]">{label}</div>
+      <div className="mt-1 text-[14px] text-[#111111]">{label}</div>
       <div className="text-[12px] text-[#8C8C8C]">{detail}</div>
     </div>
   );
@@ -214,8 +213,8 @@ function Gauge({ label, pct, detail }: { label: string; pct: number | null; deta
 
 function KV({ label, children }: { label: string; children: React.ReactNode }) {
   return (
-    <div className="flex items-baseline justify-between gap-3 border-b border-[#F5F5F5] py-1.5 text-[13px] last:border-b-0">
-      <span className="text-[#6B6B6B]">{label}</span>
+    <div className="flex items-baseline justify-between gap-3 border-b border-[#FAFAFA] py-1.5 text-[14px] last:border-b-0">
+      <span className="text-[#4A4A4A]">{label}</span>
       <span className="min-w-0 truncate text-right tabular-nums text-[#111111]">{children}</span>
     </div>
   );
@@ -232,7 +231,7 @@ function BarGauge({
     <div className="space-y-2.5">
       {rows.map((r) => (
         <div key={r.key}>
-          <div className="mb-1 flex items-baseline justify-between gap-3 text-[13px]">
+          <div className="mb-1 flex items-baseline justify-between gap-3 text-[14px]">
             {r.href ? (
               <Link href={r.href} className="truncate text-[#111111] hover:underline">
                 {r.label}
@@ -242,9 +241,9 @@ function BarGauge({
             )}
             <span className="shrink-0 tabular-nums text-[#111111]">{r.display}</span>
           </div>
-          <div className="h-2 w-full overflow-hidden rounded-[3px] bg-[#F5F5F5]">
+          <div className="h-2 w-full overflow-hidden rounded-[8px] bg-[#FAFAFA]">
             <div
-              className="h-full rounded-[3px]"
+              className="h-full rounded-[8px]"
               style={{ width: `${(r.value / max) * 100}%`, background: r.color ?? "#111111" }}
             />
           </div>
@@ -255,7 +254,7 @@ function BarGauge({
 }
 
 function Empty({ children }: { children: React.ReactNode }) {
-  return <p className="flex h-full min-h-[80px] items-center justify-center text-[13px] text-[#8C8C8C]">{children}</p>;
+  return <p className="flex h-full min-h-[80px] items-center justify-center text-[14px] text-[#8C8C8C]">{children}</p>;
 }
 
 const tooltipStyle = {
@@ -276,14 +275,14 @@ function TokenGate({ message, onSubmit }: { message: string | null; onSubmit: (t
   const [value, setValue] = useState("");
   return (
     <div className="flex min-h-screen items-start justify-center bg-[#FAFAFA] pt-32">
-      <div className="w-full max-w-[420px] rounded-[12px] border border-[#E5E5E5] bg-white p-6">
+      <div className="w-full max-w-[420px] rounded-[8px] border border-[#E5E5E5] bg-white p-6">
         <div className="mb-4 flex items-center gap-2">
           <KeyRound className="h-5 w-5 text-[#111111]" />
-          <h1 className="text-[18px] font-bold tracking-tight">운영 모니터링</h1>
+          <h1 className="text-[16px] font-semibold">운영 모니터링</h1>
         </div>
         <p className="mb-4 text-[14px] leading-relaxed text-[#4A4A4A]">
-          서버 <code className="rounded-[4px] bg-[#F5F5F5] px-1">.env</code> 의 관리자 토큰(
-          <code className="rounded-[4px] bg-[#F5F5F5] px-1">ADMIN_TOKEN</code>)을 입력하세요. 이 브라우저에만
+          서버 <code className="rounded-[8px] bg-[#FAFAFA] px-1">.env</code> 의 관리자 토큰(
+          <code className="rounded-[8px] bg-[#FAFAFA] px-1">ADMIN_TOKEN</code>)을 입력하세요. 이 브라우저에만
           저장됩니다.
         </p>
         <form
@@ -299,11 +298,11 @@ function TokenGate({ message, onSubmit }: { message: string | null; onSubmit: (t
             value={value}
             onChange={(e) => setValue(e.target.value)}
             placeholder="관리자 토큰"
-            className="h-10 min-w-0 flex-1 rounded-[8px] border border-[#D4D4D4] bg-[#FAFAFA] px-3 text-[15px] focus:border-[#111111] focus:bg-white focus:outline-none"
+            className="h-10 min-w-0 flex-1 rounded-[8px] border border-[#E5E5E5] bg-[#FAFAFA] px-3 text-[14px] focus:border-[#111111] focus:bg-white focus:outline-none"
           />
           <button
             type="submit"
-            className="h-10 shrink-0 cursor-pointer rounded-[8px] bg-[#111111] px-4 text-[15px] font-medium text-white hover:bg-[#262626]"
+            className="h-10 shrink-0 cursor-pointer rounded-[8px] bg-[#111111] px-4 text-[14px] text-white hover:bg-[#4A4A4A]"
           >
             확인
           </button>
@@ -428,25 +427,23 @@ export function MonitorView() {
 
   return (
     <div className="flex min-h-screen flex-col bg-[#FAFAFA] text-[#111111]">
-      <div className="h-[2px] w-full shrink-0 bg-[#E9501F]" />
       <header className="sticky top-0 z-30 h-[52px] border-b border-[#E5E5E5] bg-white">
         <div className="flex h-full items-center justify-between gap-6 px-5">
           <div className="flex min-w-0 items-center gap-3">
-            <Link href="/" className="flex shrink-0 items-center gap-2 text-[15px] font-bold tracking-tight">
+            <Link href="/" className="flex shrink-0 items-center gap-2 text-[14px] font-semibold">
               Division 4
-              <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#E9501F]" />
             </Link>
-            <span className="text-[#D4D4D4]">/</span>
-            <span className="text-[15px] font-medium">운영 모니터링</span>
+            <span className="text-[#E5E5E5]">/</span>
+            <span className="text-[14px]">운영 모니터링</span>
             {server?.commit && (
-              <code className="rounded-[4px] bg-[#F5F5F5] px-1.5 py-0.5 text-[12px] text-[#4A4A4A]">
+              <code className="rounded-[8px] bg-[#FAFAFA] px-1.5 py-0.5 text-[12px] text-[#4A4A4A]">
                 {server.commit.slice(0, 7)}
               </code>
             )}
           </div>
           <div className="flex shrink-0 items-center gap-1">
-            <span className="mr-2 hidden items-center gap-1.5 text-[13px] text-[#6B6B6B] sm:inline-flex">
-              <span className={`h-1.5 w-1.5 rounded-full ${loading || checking ? "bg-[#C26B00]" : "bg-[#1F8A5B]"}`} />
+            <span className="mr-2 hidden items-center gap-1.5 text-[14px] text-[#4A4A4A] sm:inline-flex">
+              <span className={`h-1.5 w-1.5 rounded-full ${loading || checking ? "bg-[#E9501F]" : "bg-[#111111]"}`} />
               {overview ? `${kst(overview.generated_at)} · 30초마다 갱신` : "불러오는 중"}
             </span>
             <button
@@ -456,7 +453,7 @@ export function MonitorView() {
                 void loadConnectivity();
               }}
               disabled={loading || checking}
-              className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-[6px] border border-[#E5E5E5] bg-white px-2.5 text-[13px] font-medium text-[#4A4A4A] hover:text-[#111111] disabled:cursor-default disabled:opacity-50"
+              className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-[8px] border border-[#E5E5E5] bg-white px-2.5 text-[14px] text-[#4A4A4A] hover:text-[#111111] disabled:cursor-default disabled:opacity-50"
             >
               <RotateCcw className={`h-3.5 w-3.5 ${loading || checking ? "animate-spin" : ""}`} />
               새로고침
@@ -471,7 +468,7 @@ export function MonitorView() {
               }}
               title="토큰 지우기"
               aria-label="토큰 지우기"
-              className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-[6px] text-[#6B6B6B] hover:bg-[#F0F0F0] hover:text-[#111111]"
+              className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-[8px] text-[#4A4A4A] hover:bg-[#E5E5E5] hover:text-[#111111]"
             >
               <LogOut className="h-3.5 w-3.5" />
             </button>
@@ -481,7 +478,7 @@ export function MonitorView() {
 
       <main className="flex-1 space-y-3 p-3 lg:p-4">
         {overviewError && (
-          <div className="flex items-center gap-2 rounded-[8px] border border-[#FECACA] bg-[#FEF2F2] px-4 py-2.5 text-[14px] text-[#DC2626]">
+          <div className="flex items-center gap-2 rounded-[8px] border border-[#E5E5E5] bg-[#FAFAFA] px-4 py-2.5 text-[14px] text-[#DC2626]">
             <AlertTriangle className="h-4 w-4 shrink-0" />
             {overviewError}
           </div>
@@ -603,7 +600,7 @@ export function MonitorView() {
                 type="button"
                 onClick={() => void loadConnectivity()}
                 disabled={checking}
-                className="inline-flex cursor-pointer items-center gap-1 text-[12px] text-[#6B6B6B] hover:text-[#111111] disabled:cursor-default"
+                className="inline-flex cursor-pointer items-center gap-1 text-[12px] text-[#4A4A4A] hover:text-[#111111] disabled:cursor-default"
               >
                 <RotateCcw className={`h-3 w-3 ${checking ? "animate-spin" : ""}`} />
                 {checking ? "점검 중" : connectivity ? `${kst(connectivity.checked_at, false)} 점검 · 1분마다` : "점검"}
@@ -616,18 +613,18 @@ export function MonitorView() {
               <table className="w-full border-collapse">
                 <thead>
                   <tr className="text-left text-[12px] text-[#8C8C8C]">
-                    <th className="pb-2 font-medium">서비스</th>
-                    <th className="pb-2 font-medium">상태</th>
-                    <th className="w-[40%] pb-2 font-medium">추이 (최근 {history.length}회)</th>
-                    <th className="pb-2 text-right font-medium">현재</th>
+                    <th className="pb-2">서비스</th>
+                    <th className="pb-2">상태</th>
+                    <th className="w-[40%] pb-2">추이 (최근 {history.length}회)</th>
+                    <th className="pb-2 text-right">현재</th>
                   </tr>
                 </thead>
                 <tbody>
                   {conn.map((r) => {
                     const points = history.map((h, i) => ({ i, v: h.latency_ms[r.key] ?? null }));
                     return (
-                      <tr key={r.key} className="border-t border-[#F5F5F5]">
-                        <td className="py-1.5 pr-3 text-[13px]">{r.label}</td>
+                      <tr key={r.key} className="border-t border-[#FAFAFA]">
+                        <td className="py-1.5 pr-3 text-[14px]">{r.label}</td>
                         <td className="py-1.5 pr-3">
                           {r.ok ? (
                             <LevelTag level="good">연결됨</LevelTag>
@@ -658,7 +655,7 @@ export function MonitorView() {
                           </div>
                         </td>
                         <td
-                          className="py-1.5 text-right text-[13px] font-semibold tabular-nums"
+                          className="py-1.5 text-right text-[14px] font-semibold tabular-nums"
                           style={{ color: !r.ok ? STATUS.bad : r.latency_ms > 3000 ? STATUS.warn : "#111111" }}
                         >
                           {r.ok ? `${r.latency_ms.toLocaleString("ko-KR")}ms` : "-"}
@@ -722,20 +719,20 @@ export function MonitorView() {
               <div className="space-y-3">
                 {jobs.running.map((r) => (
                   <div key={r.id}>
-                    <div className="mb-1 flex items-baseline justify-between gap-3 text-[13px]">
+                    <div className="mb-1 flex items-baseline justify-between gap-3 text-[14px]">
                       <span className="min-w-0 truncate">
-                        <Link href={`/projects/${r.project_id}`} className="font-medium hover:underline">
+                        <Link href={`/projects/${r.project_id}`} className=" hover:underline">
                           {r.project_name}
                         </Link>
-                        <span className="ml-2 text-[#6B6B6B]">{r.job_label}</span>
+                        <span className="ml-2 text-[#4A4A4A]">{r.job_label}</span>
                       </span>
-                      <span className="shrink-0 tabular-nums text-[#6B6B6B]">
+                      <span className="shrink-0 tabular-nums text-[#4A4A4A]">
                         {r.stalled && <LevelTag level="warn">멈춤 </LevelTag>} {duration(r.elapsed_seconds)} · {r.progress_pct}%
                       </span>
                     </div>
-                    <div className="h-2 w-full overflow-hidden rounded-[3px] bg-[#F5F5F5]">
+                    <div className="h-2 w-full overflow-hidden rounded-[8px] bg-[#FAFAFA]">
                       <div
-                        className="h-full rounded-[3px]"
+                        className="h-full rounded-[8px]"
                         style={{ width: `${r.progress_pct}%`, background: r.stalled ? STATUS.warn : "#111111" }}
                       />
                     </div>
@@ -759,7 +756,7 @@ export function MonitorView() {
             {!jobs || jobs.recent_failures.length === 0 ? (
               <Empty>최근 7일 동안 실패한 작업이 없습니다.</Empty>
             ) : (
-              <div className="max-h-[260px] divide-y divide-[#F5F5F5] overflow-y-auto font-mono">
+              <div className="max-h-[260px] divide-y divide-[#FAFAFA] overflow-y-auto tabular-nums">
                 {jobs.recent_failures.map((f) => {
                   const open = openFailure === f.id;
                   const reason = f.failed_subtasks[0]?.error_message || f.error_message || "원인 기록 없음";
@@ -782,17 +779,17 @@ export function MonitorView() {
                         >
                           {f.status === "FAILED" ? "FAILED" : "PARTIAL"}
                         </span>
-                        <span className={`min-w-0 flex-1 font-sans text-[13px] ${open ? "" : "truncate"}`}>
-                          <span className="font-medium">{f.project_name}</span>
-                          <span className="text-[#6B6B6B]"> · {f.job_label} — {reason}</span>
+                        <span className={`min-w-0 flex-1 font-sans text-[14px] ${open ? "" : "truncate"}`}>
+                          <span className="">{f.project_name}</span>
+                          <span className="text-[#4A4A4A]"> · {f.job_label} — {reason}</span>
                         </span>
                       </button>
                       {open && (
-                        <div className="space-y-1.5 pb-2.5 pl-6 font-sans text-[13px]">
+                        <div className="space-y-1.5 pb-2.5 pl-6 font-sans text-[14px]">
                           {f.error_message && <p style={{ color: STATUS.bad }}>{f.error_message}</p>}
                           {f.failed_subtasks.map((s) => (
                             <p key={s.key} className="break-words text-[#4A4A4A]">
-                              <span className="font-medium text-[#111111]">{s.label}</span> — {s.error_message || "원인 기록 없음"}
+                              <span className=" text-[#111111]">{s.label}</span> — {s.error_message || "원인 기록 없음"}
                             </p>
                           ))}
                           <p className="text-[12px] text-[#8C8C8C]">
