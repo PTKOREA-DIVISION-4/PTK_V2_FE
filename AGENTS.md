@@ -18,7 +18,7 @@
 5. `docs/harness/design-tokens.md` — Division 4 라이트 UI 디자인 토큰·아이콘·차트 규격
 6. `docs/harness/architecture.md` — 폴더 · 도메인 · 상태 관리 구조
 7. `docs/harness/verification.md` — 실행할 검증 명령과 완료 기준(DoD)
-8. `docs/harness/environment.md` — Node · 환경변수 (`NEXT_PUBLIC_API_BASE_URL`)
+8. `docs/harness/environment.md` — Node · 환경변수 (`API_PROXY_TARGET`, 서버 전용)
 9. `docs/harness/rule-changes.md` — 규칙을 추가·변경하는 절차
 
 ## 절대 규칙 (요약 — 근거와 상세는 위 문서)
