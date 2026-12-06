@@ -22,9 +22,9 @@ import type {
   WorkflowMeta,
 } from "@/lib/types";
 
-export const API_BASE_URL = (
-  process.env.NEXT_PUBLIC_API_BASE_URL || "http://127.0.0.1:8001"
-).replace(/\/$/, "");
+// 브라우저는 같은 도메인으로만 요청한다. 실제 백엔드 주소는 next.config.ts 의 rewrites 가
+// 서버 전용 환경변수 API_PROXY_TARGET 으로 전달하므로 번들에 남지 않는다.
+export const API_BASE_URL = "";
 
 export class ApiError extends Error {
   code: string;

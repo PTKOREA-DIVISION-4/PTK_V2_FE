@@ -18,7 +18,7 @@ AI 리서치 수집 · 기획자 검수 · 장표 스튜디오 · 16:9 PPTX 출�
 
 ```bash
 npm ci
-cp .env.example .env.local                       # NEXT_PUBLIC_API_BASE_URL 확인 (기본 8000, 충돌 시 8001)
+cp .env.example .env.local                       # API_PROXY_TARGET 확인 (기본 8000, 충돌 시 8001)
 npm run dev                                      # http://localhost:3000
 ```
 
