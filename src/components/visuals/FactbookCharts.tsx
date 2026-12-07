@@ -136,7 +136,7 @@ export function DataLabTrendChart({
   const activeSeries = filterSeriesByMetric(seriesList, metricType);
   if (activeSeries.length === 0) {
     return (
-      <div className="flex h-48 items-center justify-center rounded-[8px] border border-dashed border-[#E5E5E5] bg-[#FAFAFA] text-xs text-[#8C8C8C]">
+      <div className="flex h-48 items-center justify-center text-xs text-[#8C8C8C]">
         수집된 데이터랩 시계열 데이터가 없습니다.
       </div>
     );
@@ -274,7 +274,7 @@ export function DataLabSosBarChart({
     );
     if (labels.length === 0) {
       return (
-        <div className="flex h-44 items-center justify-center rounded-[8px] border border-dashed border-[#E5E5E5] bg-[#FAFAFA] text-xs text-[#8C8C8C]">
+        <div className="flex h-44 items-center justify-center text-xs text-[#8C8C8C]">
           검색 점유율 데이터가 없습니다.
         </div>
       );
@@ -351,7 +351,7 @@ export function DataLabSosBarChart({
   const activeSeries = filterSeriesByMetric(seriesList, metricType);
   if (activeSeries.length === 0) {
     return (
-      <div className="flex h-44 items-center justify-center rounded-[8px] border border-dashed border-[#E5E5E5] bg-[#FAFAFA] text-xs text-[#8C8C8C]">
+      <div className="flex h-44 items-center justify-center text-xs text-[#8C8C8C]">
         검색 점유율 데이터가 없습니다.
       </div>
     );
@@ -563,7 +563,7 @@ export function HorizontalDataBarChart({
 }) {
   if (!items || items.length === 0) {
     return (
-      <div className="flex h-40 items-center justify-center rounded-[8px] border border-dashed border-[#E5E5E5] bg-[#FAFAFA] text-xs text-[#8C8C8C]">
+      <div className="flex h-40 items-center justify-center text-xs text-[#8C8C8C]">
         수집된 비교 수치 데이터가 없습니다.
       </div>
     );
@@ -636,7 +636,7 @@ export function PriceDiscountChart({
 }) {
   if (!items || items.length === 0) {
     return (
-      <div className="flex h-44 items-center justify-center rounded-[8px] border border-dashed border-[#E5E5E5] bg-[#FAFAFA] text-[12px] text-[#8C8C8C]">
+      <div className="flex h-44 items-center justify-center text-[12px] text-[#8C8C8C]">
         수집된 정가·할인가 비교 데이터가 없습니다.
       </div>
     );
@@ -710,7 +710,7 @@ export function PressMonthlyChart({
 }) {
   if (!items || items.length === 0) {
     return (
-      <div className="flex h-44 items-center justify-center rounded-[8px] border border-dashed border-[#E5E5E5] bg-[#FAFAFA] text-[12px] text-[#8C8C8C]">
+      <div className="flex h-44 items-center justify-center text-[12px] text-[#8C8C8C]">
         집계된 월별 언론 보도 데이터가 없습니다.
       </div>
     );
@@ -797,7 +797,7 @@ export function PressBrandTopicStackedChart({
     .filter((r) => Number(r.total) > 0);
   if (data.length === 0 || topicList.length === 0) {
     return (
-      <div className="flex h-44 items-center justify-center rounded-[8px] border border-dashed border-[#E5E5E5] bg-[#FAFAFA] text-[12px] text-[#8C8C8C]">
+      <div className="flex h-44 items-center justify-center text-[12px] text-[#8C8C8C]">
         브랜드별 보도 주제 데이터가 없습니다.
       </div>
     );
@@ -893,7 +893,7 @@ export function MarketingHeatmapChart({
 }) {
   if (!rows || rows.length === 0 || !brands || brands.length === 0) {
     return (
-      <div className="flex h-44 items-center justify-center rounded-[8px] border border-dashed border-[#E5E5E5] bg-[#FAFAFA] text-[12px] text-[#8C8C8C]">
+      <div className="flex h-44 items-center justify-center text-[12px] text-[#8C8C8C]">
         마케팅 활동 강도 히트맵 데이터가 없습니다.
       </div>
     );
@@ -981,7 +981,7 @@ export function PositioningMap2x2Chart({
       <div
         className={`${
           fillHeight ? "h-full min-h-[220px]" : "h-[240px]"
-        } flex items-center justify-center rounded-[8px] border border-dashed border-[#E5E5E5] bg-[#FAFAFA] text-xs text-[#4A4A4A]`}
+        } flex items-center justify-center text-xs text-[#4A4A4A]`}
       >
         2x2 위치 비교도를 그리기 위한 비교 브랜드 검색 데이터가 부족합니다.
       </div>
@@ -1102,28 +1102,26 @@ export function DecouplingDualChart({
       growth: decoupling.macro_growth_pct,
       points: decoupling.macro_points,
       color: macroColor,
-      badgeBg: macroPos ? "bg-[#FAFAFA] text-[#111111] border-[#E5E5E5]" : "bg-[#FAFAFA] text-[#4A4A4A] border-[#E5E5E5]",
+      badgeBg: macroPos ? "text-[#111111]" : "text-[#4A4A4A]",
     },
     {
       title: decoupling.own_label,
       growth: decoupling.own_growth_pct,
       points: decoupling.own_points,
       color: ownColor,
-      badgeBg: ownNeg ? "bg-[#FAFAFA] text-[#DC2626] border-[#E5E5E5]" : "bg-[#FFF3EE] text-[#E9501F] border-[#E5E5E5]",
+      badgeBg: ownNeg ? "text-[#DC2626]" : "text-[#E9501F]",
     },
   ];
 
   return (
     <div className={`flex flex-col justify-between gap-2 ${fillHeight ? "h-full min-h-[240px]" : "h-[260px]"}`}>
-      <div className="flex shrink-0 items-center justify-between rounded-[8px] border border-[#E5E5E5] bg-[#FAFAFA] px-3 py-1.5">
+      <div className="flex shrink-0 items-center justify-between border-b border-[#E5E5E5] pb-1.5">
         <span className="text-[12px] font-semibold text-[#111111]">
           거시 수요 vs 자사 검색 디커플링 교차 비교
         </span>
         <span
-          className={`rounded-[8px] px-2 py-0.5 text-[11px] font-semibold tabular-nums ${
-            decoupling.gap_pct < 0
-              ? "bg-[#FAFAFA] text-[#DC2626]"
-              : "bg-[#FAFAFA] text-[#111111]"
+          className={`text-[11px] font-semibold tabular-nums ${
+            decoupling.gap_pct < 0 ? "text-[#DC2626]" : "text-[#111111]"
           }`}
         >
           격차 {decoupling.gap_pct >= 0 ? "+" : ""}
@@ -1135,13 +1133,13 @@ export function DecouplingDualChart({
         {panels.map((p, idx) => (
           <div
             key={idx}
-            className="flex min-h-0 flex-col rounded-[8px] border border-[#E5E5E5] bg-white p-2.5"
+            className="flex min-h-0 flex-col"
           >
             <div className="mb-1 flex shrink-0 items-center justify-between gap-2">
               <span className="truncate text-[12px] font-semibold text-[#111111]">
                 {p.title}
               </span>
-              <span className={`shrink-0 rounded-[8px] border px-1.5 py-0.5 text-[11px] font-semibold tabular-nums ${p.badgeBg}`}>
+              <span className={`shrink-0 text-[11px] font-semibold tabular-nums ${p.badgeBg}`}>
                 {p.growth >= 0 ? "+" : ""}
                 {p.growth.toFixed(1)}%
               </span>
