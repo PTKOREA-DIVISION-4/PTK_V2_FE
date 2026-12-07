@@ -155,10 +155,10 @@ export function findEvidenceForText(
 }
 
 const SENTIMENT_LABEL: Record<string, { text: string; cls: string }> = {
-  POSITIVE: { text: "긍정", cls: "bg-white text-[#111111] border-[#E5E5E5]" },
-  NEGATIVE: { text: "우려/부정", cls: "bg-[#FFF3EE] text-[#E9501F] border-[#F9C8B8]" },
-  MIXED: { text: "복합", cls: "bg-white text-[#4A4A4A] border-[#E5E5E5]" },
-  NEUTRAL: { text: "중립", cls: "bg-white text-[#8C8C8C] border-[#E5E5E5]" },
+  POSITIVE: { text: "긍정", cls: "bg-white text-ink border-line" },
+  NEGATIVE: { text: "우려/부정", cls: "bg-emphasis-soft text-emphasis border-emphasis-line" },
+  MIXED: { text: "복합", cls: "bg-white text-ink-muted border-line" },
+  NEUTRAL: { text: "중립", cls: "bg-white text-ink-subtle border-line" },
 };
 
 export function EvidenceHoverWrap({
@@ -233,7 +233,7 @@ export function EvidenceHoverWrap({
       <span
         aria-hidden="true"
         title="근거 보기"
-        className="pointer-events-none absolute right-1.5 top-1.5 h-1.5 w-1.5 rounded-full bg-[#E9501F] opacity-0 transition-opacity group-hover/ev:opacity-100"
+        className="pointer-events-none absolute right-1.5 top-1.5 h-1.5 w-1.5 rounded-full bg-emphasis opacity-0 transition-opacity group-hover/ev:opacity-100"
       />
       {open &&
         typeof document !== "undefined" &&
@@ -246,16 +246,16 @@ export function EvidenceHoverWrap({
               top: `${coords.top}px`,
               transform: coords.placement === "above" ? "translateY(-100%)" : "none",
             }}
-            className="fixed z-[9999] w-[340px] rounded-[8px] border border-[#E5E5E5] bg-white p-3.5 text-left shadow-[0_8px_24px_rgba(17,17,17,0.12)]"
+            className="fixed z-[9999] w-[340px] rounded-[8px] border border-line bg-white p-3.5 text-left shadow-[0_8px_24px_rgba(17,17,17,0.12)]"
           >
-            <div className="flex items-center justify-between gap-2 border-b border-[#E5E5E5] pb-2">
+            <div className="flex items-center justify-between gap-2 border-b border-line pb-2">
               <div className="flex min-w-0 items-center gap-1.5">
-                <span className="inline-flex shrink-0 items-center gap-1 rounded-[8px] bg-[#FFF3EE] px-1.5 py-0.5 text-[12px] font-semibold text-[#E9501F]">
+                <span className="inline-flex shrink-0 items-center gap-1 rounded-[8px] bg-emphasis-soft px-1.5 py-0.5 text-[12px] font-semibold text-emphasis">
                   <FileText className="h-3 w-3" />
                   수집 근거
                 </span>
                 {(evidence.channel || evidence.sourceName) && (
-                  <span className="truncate text-[14px] font-semibold text-[#4A4A4A]">
+                  <span className="truncate text-[14px] font-semibold text-ink-muted">
                     {channelDisplayName(evidence.channel || evidence.sourceName)}
                   </span>
                 )}
@@ -267,7 +267,7 @@ export function EvidenceHoverWrap({
                   </span>
                 )}
                 {evidence.publishedAt && (
-                  <span className="inline-flex items-center gap-1 text-[12px] tabular-nums text-[#8C8C8C]">
+                  <span className="inline-flex items-center gap-1 text-[12px] tabular-nums text-ink-subtle">
                     <Calendar className="h-2.5 w-2.5" />
                     {evidence.publishedAt}
                   </span>
@@ -276,31 +276,31 @@ export function EvidenceHoverWrap({
             </div>
 
             {evidence.title && (
-              <p className="mt-2 line-clamp-2 text-[14px] font-semibold leading-snug text-[#111111]">
+              <p className="mt-2 line-clamp-2 text-[14px] font-semibold leading-snug text-ink">
                 {evidence.title}
               </p>
             )}
 
             {evidence.quote && (
-              <div className="mt-2 flex gap-2.5 rounded-[8px] bg-[#FAFAFA] px-3 py-2.5">
-                <p className="min-w-0 text-[14px] leading-[21px] text-[#111111]">{evidence.quote}</p>
+              <div className="mt-2 flex gap-2.5 rounded-[8px] bg-surface px-3 py-2.5">
+                <p className="min-w-0 text-[14px] leading-[21px] text-ink">{evidence.quote}</p>
               </div>
             )}
 
             {evidence.fullContent && evidence.fullContent !== evidence.quote && (
-              <p className="mt-2 line-clamp-4 text-[14px] leading-relaxed text-[#4A4A4A]">
+              <p className="mt-2 line-clamp-4 text-[14px] leading-relaxed text-ink-muted">
                 {evidence.fullContent}
               </p>
             )}
 
             {(evidence.sourceUrl || (evidence.factId && onSelectFact)) && (
-              <div className="mt-2.5 flex items-center justify-between gap-2 border-t border-[#E5E5E5] pt-2">
+              <div className="mt-2.5 flex items-center justify-between gap-2 border-t border-line pt-2">
                 {evidence.sourceUrl ? (
                   <a
                     href={evidence.sourceUrl}
                     target="_blank"
                     rel="noreferrer"
-                    className="inline-flex items-center gap-1 text-[14px] font-semibold text-[#E9501F] hover:underline"
+                    className="inline-flex items-center gap-1 text-[14px] font-semibold text-emphasis hover:underline"
                   >
                     원문 링크 열기
                     <ExternalLink className="h-3 w-3" />
@@ -315,7 +315,7 @@ export function EvidenceHoverWrap({
                       setOpen(false);
                       onSelectFact(evidence.factId!);
                     }}
-                    className="rounded-[8px] border border-[#E5E5E5] bg-[#FAFAFA] px-2 py-0.5 text-[12px] font-semibold text-[#111111] hover:bg-[#E5E5E5]"
+                    className="rounded-[8px] border border-line bg-surface px-2 py-0.5 text-[12px] font-semibold text-ink hover:bg-line"
                   >
                     근거 원문 보기
                   </button>

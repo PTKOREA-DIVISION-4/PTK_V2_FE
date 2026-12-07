@@ -37,20 +37,20 @@ export function SlideOverDrawer({
         className="fixed inset-0 bg-black/35 transition-opacity"
         onClick={onClose}
       />
-      <aside className="relative z-10 w-full max-w-xl bg-white h-full border-l border-[#E5E5E5] flex flex-col shadow-[0_8px_24px_rgba(17,17,17,0.12)]">
-        <div className="px-6 py-4 bg-white border-b border-[#E5E5E5] flex items-start justify-between gap-4">
+      <aside className="relative z-10 w-full max-w-xl bg-white h-full border-l border-line flex flex-col shadow-[0_8px_24px_rgba(17,17,17,0.12)]">
+        <div className="px-6 py-4 bg-white border-b border-line flex items-start justify-between gap-4">
           <div className="min-w-0">
-            <h3 className="text-[16px] font-semibold text-[#111111] truncate">
+            <h3 className="text-[16px] font-semibold text-ink truncate">
               {title}
             </h3>
             {subtitle && (
-              <p className="text-[14px] text-[#8C8C8C] mt-0.5 truncate">{subtitle}</p>
+              <p className="text-[14px] text-ink-subtle mt-0.5 truncate">{subtitle}</p>
             )}
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="p-1.5 rounded-[8px] text-[#8C8C8C] hover:text-[#111111] hover:bg-[#FAFAFA] cursor-pointer"
+            className="p-1.5 rounded-[8px] text-ink-subtle hover:text-ink hover:bg-surface cursor-pointer"
             aria-label="닫기"
           >
             <X className="h-4 w-4" />
@@ -58,7 +58,7 @@ export function SlideOverDrawer({
         </div>
         <div className="flex-1 overflow-y-auto px-6 py-5 bg-white">{children}</div>
         {footer && (
-          <div className="px-6 py-3.5 border-t border-[#E5E5E5] bg-[#FAFAFA]">
+          <div className="px-6 py-3.5 border-t border-line bg-surface">
             {footer}
           </div>
         )}

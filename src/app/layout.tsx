@@ -22,7 +22,7 @@ export default function RootLayout({
           href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css"
         />
       </head>
-      <body className="min-h-screen bg-white text-[#111111] selection:bg-[#111111] selection:text-white">
+      <body className="min-h-screen bg-white text-ink selection:bg-ink selection:text-white">
         <ClientProviders>{children}</ClientProviders>
       </body>
     </html>

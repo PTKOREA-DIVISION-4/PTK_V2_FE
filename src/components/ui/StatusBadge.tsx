@@ -11,12 +11,12 @@ type BadgeTone =
   | "indigo";
 
 const TONE_CLASSES: Record<BadgeTone, string> = {
-  teal: "bg-[#FAFAFA] text-[#111111] border-[#E5E5E5]",
-  amber: "bg-[#FFF3EE] text-[#E9501F] border-[#F9C8B8]",
-  coral: "bg-[#FAFAFA] text-[#DC2626] border-[#E5E5E5]",
-  slate: "bg-[#FAFAFA] text-[#4A4A4A] border-[#E5E5E5]",
-  obsidian: "bg-[#111111] text-white border-[#111111]",
-  indigo: "bg-[#FFF3EE] text-[#E9501F] border-[#F9C8B8]",
+  teal: "bg-surface text-ink border-line",
+  amber: "bg-emphasis-soft text-emphasis border-emphasis-line",
+  coral: "bg-surface text-negative border-line",
+  slate: "bg-surface text-ink-muted border-line",
+  obsidian: "bg-ink text-white border-ink",
+  indigo: "bg-emphasis-soft text-emphasis border-emphasis-line",
 };
 
 export function StatusBadge({
@@ -31,12 +31,12 @@ export function StatusBadge({
   className?: string;
 }) {
   const dotColor = {
-    teal: "bg-[#111111]",
-    amber: "bg-[#E9501F]",
-    coral: "bg-[#DC2626]",
-    slate: "bg-[#8C8C8C]",
+    teal: "bg-ink",
+    amber: "bg-emphasis",
+    coral: "bg-negative",
+    slate: "bg-ink-subtle",
     obsidian: "bg-white",
-    indigo: "bg-[#E9501F]",
+    indigo: "bg-emphasis",
   }[tone];
 
   return (

@@ -92,17 +92,17 @@ export function CollectionProgressPanel({
     <section
       aria-busy={isCollecting}
       className={`overflow-hidden rounded-[8px] border bg-white transition-colors ${
-        isCollecting ? "border-[#F9C8B8]" : "border-[#E5E5E5]"
+        isCollecting ? "border-emphasis-line" : "border-line"
       }`}
     >
       {/* Header Row */}
       <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
         <div className="flex flex-wrap items-center gap-3">
           {isCollecting ? (
-            <span className="inline-flex shrink-0 items-center gap-2 rounded-[8px] border border-[#F9C8B8] bg-[#FFF3EE] px-2.5 py-1 text-[14px] font-semibold text-[#E9501F]">
+            <span className="inline-flex shrink-0 items-center gap-2 rounded-[8px] border border-emphasis-line bg-emphasis-soft px-2.5 py-1 text-[14px] font-semibold text-emphasis">
               <span className="relative flex h-2 w-2">
-                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#E9501F] opacity-75" />
-                <span className="relative inline-flex h-2 w-2 rounded-full bg-[#E9501F]" />
+                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emphasis opacity-75" />
+                <span className="relative inline-flex h-2 w-2 rounded-full bg-emphasis" />
               </span>
               실시간 수집 중
             </span>
@@ -112,38 +112,38 @@ export function CollectionProgressPanel({
             </StatusBadge>
           )}
 
-          <div className="flex flex-wrap items-center gap-2 text-[14px] text-[#111111]">
+          <div className="flex flex-wrap items-center gap-2 text-[14px] text-ink">
             <span>
               진행률{" "}
-              <strong className="font-semibold tabular-nums text-[#111111]">
+              <strong className="font-semibold tabular-nums text-ink">
                 {job.progress_pct}%
               </strong>
             </span>
             {totalSubtasks > 0 && (
               <>
-                <span className="text-[#E5E5E5]">|</span>
-                <span className="text-[14px] text-[#4A4A4A] tabular-nums">
+                <span className="text-line">|</span>
+                <span className="text-[14px] text-ink-muted tabular-nums">
                   단계 <strong>{completedSubtasks}</strong>/{totalSubtasks}
                 </span>
               </>
             )}
             {isCollecting && (
               <>
-                <span className="text-[#E5E5E5]">|</span>
-                <span className="inline-flex items-center gap-1 rounded-[8px] bg-[#FAFAFA] px-2 py-0.5 tabular-nums text-[14px] font-semibold text-[#E9501F] tabular-nums">
+                <span className="text-line">|</span>
+                <span className="inline-flex items-center gap-1 rounded-[8px] bg-surface px-2 py-0.5 tabular-nums text-[14px] font-semibold text-emphasis tabular-nums">
                   <Clock className="h-3 w-3" />
                   {formatElapsed(elapsedSec)} 경과
                 </span>
               </>
             )}
-            <span className="text-[#E5E5E5]">|</span>
-            <span className="text-[14px] text-[#4A4A4A] tabular-nums">
+            <span className="text-line">|</span>
+            <span className="text-[14px] text-ink-muted tabular-nums">
               총 원문 <strong>{facets.total}</strong>건 · 승인{" "}
-              <strong className="text-[#111111]">
+              <strong className="text-ink">
                 {facets.by_review_status.APPROVED ?? 0}
               </strong>
               건 · 대기{" "}
-              <strong className="text-[#E9501F]">
+              <strong className="text-emphasis">
                 {facets.by_review_status.PENDING ?? 0}
               </strong>
               건
@@ -156,7 +156,7 @@ export function CollectionProgressPanel({
           <button
             type="button"
             onClick={onToggleExpand}
-            className="inline-flex h-8 shrink-0 items-center gap-1 whitespace-nowrap rounded-[8px] px-2.5 text-[14px] text-[#4A4A4A] hover:bg-[#FAFAFA] cursor-pointer"
+            className="inline-flex h-8 shrink-0 items-center gap-1 whitespace-nowrap rounded-[8px] px-2.5 text-[14px] text-ink-muted hover:bg-surface cursor-pointer"
           >
             세부 작업
             {expanded ? (
@@ -170,7 +170,7 @@ export function CollectionProgressPanel({
 
       {/* Subtasks Grid & Live Logs */}
       {expanded && (
-        <div className="space-y-3 border-t border-[#E5E5E5] bg-[#FAFAFA] px-4 py-3.5">
+        <div className="space-y-3 border-t border-line bg-surface px-4 py-3.5">
           <div className="grid gap-2.5 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
             {job.subtasks.map((st) => {
               const status = effectiveSubtaskStatus(job.status, isCollecting, st.status);
@@ -184,47 +184,47 @@ export function CollectionProgressPanel({
                   key={st.id}
                   className={`flex flex-col justify-between gap-2 rounded-[8px] border px-3 py-2.5 transition-colors ${
                     isFail
-                      ? "border-[#E5E5E5] bg-[#FAFAFA]"
+                      ? "border-line bg-surface"
                       : isRun
-                        ? "border-[#F9C8B8] bg-[#FFF3EE]"
+                        ? "border-emphasis-line bg-emphasis-soft"
                         : isDone
-                          ? "border-[#E5E5E5] bg-white"
-                          : "border-[#E5E5E5] bg-[#FAFAFA]"
+                          ? "border-line bg-white"
+                          : "border-line bg-surface"
                   }`}
                 >
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0 flex-1">
-                      <div className="flex items-center gap-1.5 text-[14px] font-semibold text-[#111111]">
+                      <div className="flex items-center gap-1.5 text-[14px] font-semibold text-ink">
                         {isDone ? (
-                          <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-[#111111]" />
+                          <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-ink" />
                         ) : isRun ? (
-                          <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin text-[#E9501F]" />
+                          <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin text-emphasis" />
                         ) : isFail ? (
-                          <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-[#DC2626]" />
+                          <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-negative" />
                         ) : (
-                          <Clock className="h-3.5 w-3.5 shrink-0 text-[#8C8C8C]" />
+                          <Clock className="h-3.5 w-3.5 shrink-0 text-ink-subtle" />
                         )}
                         <span className="truncate">{st.label}</span>
                       </div>
 
                       {stoppedEarly ? (
-                        <p className="mt-1 line-clamp-2 text-[14px] text-[#DC2626]">
+                        <p className="mt-1 line-clamp-2 text-[14px] text-negative">
                           작업이 중단되어 끝나지 않았습니다. 다시 수집해 주세요.
                         </p>
                       ) : st.error_message ? (
-                        <p className="mt-1 line-clamp-2 text-[14px] text-[#DC2626]">
+                        <p className="mt-1 line-clamp-2 text-[14px] text-negative">
                           {st.error_message}
                         </p>
                       ) : isDone ? (
-                        <p className="mt-1 text-[14px] text-[#111111] tabular-nums">
+                        <p className="mt-1 text-[14px] text-ink tabular-nums">
                           수집 완료 · {st.collected_count}건
                         </p>
                       ) : isRun ? (
-                        <p className="mt-1 text-[14px] text-[#E9501F]">
+                        <p className="mt-1 text-[14px] text-emphasis">
                           API 데이터 수집 및 정제 진행 중...
                         </p>
                       ) : (
-                        <p className="mt-1 text-[14px] text-[#8C8C8C]">
+                        <p className="mt-1 text-[14px] text-ink-subtle">
                           실행 대기 중
                         </p>
                       )}
@@ -232,12 +232,12 @@ export function CollectionProgressPanel({
                     <span
                       className={`shrink-0 tabular-nums text-[14px] font-semibold tabular-nums ${
                         isRun
-                          ? "text-[#E9501F]"
+                          ? "text-emphasis"
                           : isDone
-                            ? "text-[#111111]"
+                            ? "text-ink"
                             : isFail
-                              ? "text-[#DC2626]"
-                              : "text-[#8C8C8C]"
+                              ? "text-negative"
+                              : "text-ink-subtle"
                       }`}
                     >
                       {st.progress_pct}%
@@ -245,16 +245,16 @@ export function CollectionProgressPanel({
                   </div>
 
                   {/* Mini subtask bar */}
-                  <div className="h-1 w-full overflow-hidden rounded-full bg-[#E5E5E5]">
+                  <div className="h-1 w-full overflow-hidden rounded-full bg-line">
                     <div
                       className={`h-full transition-all duration-300 ${
                         isRun
                           ? "progress-bar-shimmer"
                           : isDone
-                            ? "bg-[#111111]"
+                            ? "bg-ink"
                             : isFail
-                              ? "bg-[#DC2626]"
-                              : "bg-[#E5E5E5]"
+                              ? "bg-negative"
+                              : "bg-line"
                       }`}
                       style={{
                         width: `${isRun ? Math.max(20, st.progress_pct) : st.progress_pct}%`,
@@ -267,33 +267,33 @@ export function CollectionProgressPanel({
           </div>
 
           {job.logs.length > 0 && (
-            <div className="rounded-[8px] border border-[#E5E5E5] bg-white px-3.5 py-2.5">
-              <div className="mb-1.5 flex items-center justify-between text-[14px] font-semibold text-[#4A4A4A]">
+            <div className="rounded-[8px] border border-line bg-white px-3.5 py-2.5">
+              <div className="mb-1.5 flex items-center justify-between text-[14px] font-semibold text-ink-muted">
                 <span className="inline-flex items-center gap-1.5">
                   <Radio
                     className={`h-3.5 w-3.5 ${
-                      isCollecting ? "animate-pulse text-[#E9501F]" : "text-[#8C8C8C]"
+                      isCollecting ? "animate-pulse text-emphasis" : "text-ink-subtle"
                     }`}
                   />
                   실시간 수집 로그
                 </span>
-                <span className=" tabular-nums text-[#8C8C8C] tabular-nums">
+                <span className=" tabular-nums text-ink-subtle tabular-nums">
                   최근 {Math.min(LIVE_LOG_LINES, job.logs.length)}건 / 전체 {job.logs.length}건
                 </span>
               </div>
-              <ul className="space-y-1 tabular-nums text-[14px] text-[#4A4A4A]">
+              <ul className="space-y-1 tabular-nums text-[14px] text-ink-muted">
                 {job.logs.slice(-LIVE_LOG_LINES).map((line, i, arr) => {
                   const isNewest = i === arr.length - 1;
                   return (
                     <li
                       key={`${i}-${line.slice(0, 24)}`}
                       className={`flex items-center gap-2 truncate ${
-                        isNewest && isCollecting ? "font-semibold text-[#111111]" : ""
+                        isNewest && isCollecting ? "font-semibold text-ink" : ""
                       }`}
                     >
                       <span
                         className={`h-1.5 w-1.5 shrink-0 rounded-full ${
-                          isNewest && isCollecting ? "bg-[#E9501F]" : "bg-[#E5E5E5]"
+                          isNewest && isCollecting ? "bg-emphasis" : "bg-line"
                         }`}
                       />
                       <span className="truncate">{line}</span>
@@ -311,19 +311,19 @@ export function CollectionProgressPanel({
 
 export function SourcesTableSkeleton({ rows = 6 }: { rows?: number }) {
   return (
-    <div className="overflow-hidden rounded-[8px] border border-[#E5E5E5] bg-white">
-      <div className="flex items-center justify-between border-b border-[#E5E5E5] bg-[#FFF3EE] px-4 py-2.5">
-        <div className="flex items-center gap-2 text-[14px] font-semibold text-[#E9501F]">
+    <div className="overflow-hidden rounded-[8px] border border-line bg-white">
+      <div className="flex items-center justify-between border-b border-line bg-emphasis-soft px-4 py-2.5">
+        <div className="flex items-center gap-2 text-[14px] font-semibold text-emphasis">
           <Loader2 className="h-3.5 w-3.5 animate-spin" />
           <span>다중 채널에서 원문·근거 문장을 실시간으로 수집하고 있습니다...</span>
         </div>
-        <span className="text-[14px] text-[#8C8C8C]">
+        <span className="text-[14px] text-ink-subtle">
           수집이 완료된 항목부터 순차적으로 목록에 표시됩니다
         </span>
       </div>
 
       <table className="w-full text-left text-[14px]">
-        <thead className="border-b border-[#E5E5E5] bg-[#FAFAFA] text-[14px] font-semibold text-[#4A4A4A]">
+        <thead className="border-b border-line bg-surface text-[14px] font-semibold text-ink-muted">
           <tr>
             <th className="w-10 px-4 py-3" />
             <th className="w-36 whitespace-nowrap px-3 py-3">목차</th>
@@ -335,7 +335,7 @@ export function SourcesTableSkeleton({ rows = 6 }: { rows?: number }) {
             <th className="w-36 whitespace-nowrap px-4 py-3 text-right">검수 액션</th>
           </tr>
         </thead>
-        <tbody className="divide-y divide-[#E5E5E5]">
+        <tbody className="divide-y divide-line">
           {Array.from({ length: rows }).map((_, idx) => (
             <tr key={idx} className="bg-white">
               <td className="px-4 py-3.5 text-center">
@@ -379,9 +379,9 @@ export function SourcesTableSkeleton({ rows = 6 }: { rows?: number }) {
 
 export function SourcesRefreshingBanner() {
   return (
-    <div className="rounded-[8px] border border-[#F9C8B8] bg-[#FFF3EE] px-4 py-2.5">
+    <div className="rounded-[8px] border border-emphasis-line bg-emphasis-soft px-4 py-2.5">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2 text-[14px] font-semibold text-[#E9501F]">
+        <div className="flex items-center gap-2 text-[14px] font-semibold text-emphasis">
           <Loader2 className="h-3.5 w-3.5 animate-spin" />
           <span>최신 원문 재수집 진행 중 — 신규 수집 건이 아래 목록에 실시간 반영됩니다.</span>
         </div>
@@ -398,7 +398,7 @@ export function DataLabSkeleton() {
   const barWidths = [68, 84, 52, 74];
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between rounded-[8px] border border-[#F9C8B8] bg-[#FFF3EE] px-4 py-2.5 text-[14px] font-semibold text-[#E9501F]">
+      <div className="flex items-center justify-between rounded-[8px] border border-emphasis-line bg-emphasis-soft px-4 py-2.5 text-[14px] font-semibold text-emphasis">
         <span className="inline-flex items-center gap-2">
           <Loader2 className="h-3.5 w-3.5 animate-spin" />
           네이버 데이터랩 검색·쇼핑 인사이트 시계열을 집계하는 중입니다...
@@ -407,12 +407,12 @@ export function DataLabSkeleton() {
       </div>
 
       <div className="grid gap-4 lg:grid-cols-2">
-        <div className="rounded-[8px] border border-[#E5E5E5] bg-white p-5 space-y-4">
+        <div className="rounded-[8px] border border-line bg-white p-5 space-y-4">
           <div className="space-y-1.5">
             <div className="skeleton-shimmer h-4 w-56 rounded-[8px]" />
             <div className="skeleton-shimmer h-3 w-32 rounded-[8px]" />
           </div>
-          <div className="flex h-52 items-end gap-2 rounded-[8px] border border-[#E5E5E5] bg-[#FAFAFA] p-4">
+          <div className="flex h-52 items-end gap-2 rounded-[8px] border border-line bg-surface p-4">
             {[42, 58, 51, 76, 65, 88, 72, 94, 68, 79, 85, 62].map((h, i) => (
               <div
                 key={i}
@@ -423,12 +423,12 @@ export function DataLabSkeleton() {
           </div>
         </div>
 
-        <div className="rounded-[8px] border border-[#E5E5E5] bg-white p-5 space-y-4">
+        <div className="rounded-[8px] border border-line bg-white p-5 space-y-4">
           <div className="space-y-1.5">
             <div className="skeleton-shimmer h-4 w-52 rounded-[8px]" />
             <div className="skeleton-shimmer h-3 w-40 rounded-[8px]" />
           </div>
-          <div className="flex h-52 flex-col justify-center gap-4 rounded-[8px] border border-[#E5E5E5] bg-[#FAFAFA] p-4">
+          <div className="flex h-52 flex-col justify-center gap-4 rounded-[8px] border border-line bg-surface p-4">
             {barWidths.map((w, i) => (
               <div key={i} className="flex items-center gap-3">
                 <div className="skeleton-shimmer h-4 w-24 rounded-[8px]" />
@@ -442,7 +442,7 @@ export function DataLabSkeleton() {
         </div>
       </div>
 
-      <div className="overflow-hidden rounded-[8px] border border-[#E5E5E5] bg-white p-4 space-y-2.5">
+      <div className="overflow-hidden rounded-[8px] border border-line bg-white p-4 space-y-2.5">
         {Array.from({ length: 4 }).map((_, i) => (
           <div key={i} className="skeleton-shimmer h-8 w-full rounded-[8px]" />
         ))}
@@ -454,15 +454,15 @@ export function DataLabSkeleton() {
 export function SnsTop5Skeleton() {
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between rounded-[8px] border border-[#F9C8B8] bg-[#FFF3EE] px-4 py-2.5 text-[14px] font-semibold text-[#E9501F]">
+      <div className="flex items-center justify-between rounded-[8px] border border-emphasis-line bg-emphasis-soft px-4 py-2.5 text-[14px] font-semibold text-emphasis">
         <span className="inline-flex items-center gap-2">
           <Loader2 className="h-3.5 w-3.5 animate-spin" />
           공식 SNS TOP 5 게시물·조회·썸네일 이미지를 수집 및 아카이빙하는 중입니다...
         </span>
       </div>
 
-      <div className="overflow-hidden rounded-[8px] border border-[#E5E5E5] bg-white">
-        <div className="flex items-center justify-between border-b border-[#E5E5E5] bg-[#FAFAFA] px-5 py-3.5">
+      <div className="overflow-hidden rounded-[8px] border border-line bg-white">
+        <div className="flex items-center justify-between border-b border-line bg-surface px-5 py-3.5">
           <div className="flex items-center gap-2.5">
             <div className="skeleton-shimmer h-5 w-16 rounded-[8px]" />
             <div className="skeleton-shimmer h-5 w-32 rounded-[8px]" />
@@ -474,9 +474,9 @@ export function SnsTop5Skeleton() {
           {Array.from({ length: 5 }).map((_, idx) => (
             <div
               key={idx}
-              className="flex flex-col overflow-hidden rounded-[8px] border border-[#E5E5E5] bg-white"
+              className="flex flex-col overflow-hidden rounded-[8px] border border-line bg-white"
             >
-              <div className="flex items-center justify-between border-b border-[#E5E5E5] bg-[#FAFAFA] px-3.5 py-2">
+              <div className="flex items-center justify-between border-b border-line bg-surface px-3.5 py-2">
                 <div className="skeleton-shimmer h-4 w-24 rounded-[8px]" />
                 <div className="skeleton-shimmer h-4 w-16 rounded-[8px]" />
               </div>
@@ -484,7 +484,7 @@ export function SnsTop5Skeleton() {
                 <div className="skeleton-shimmer aspect-[16/9] w-full rounded-[8px]" />
                 <div className="skeleton-shimmer h-3.5 w-5/6 rounded-[8px]" />
                 <div className="skeleton-shimmer h-3.5 w-2/3 rounded-[8px]" />
-                <div className="flex items-center justify-between border-t border-[#E5E5E5] pt-2.5">
+                <div className="flex items-center justify-between border-t border-line pt-2.5">
                   <div className="skeleton-shimmer h-3.5 w-28 rounded-[8px]" />
                   <div className="skeleton-shimmer h-3.5 w-16 rounded-[8px]" />
                 </div>

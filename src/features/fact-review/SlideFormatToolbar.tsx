@@ -137,7 +137,7 @@ export function SlideFormatToolbar({
   const preventBlur = (e: React.MouseEvent) => e.preventDefault();
 
   return (
-    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E5E5E5] bg-white px-4 py-1.5 text-[14px]">
+    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line bg-white px-4 py-1.5 text-[14px]">
       <div className="flex flex-wrap items-center gap-1.5">
         {/* Edit mode toggle */}
         <button
@@ -146,8 +146,8 @@ export function SlideFormatToolbar({
           onClick={onToggleEditMode}
           className={`inline-flex items-center gap-1.5 rounded-[8px] border px-2.5 py-1 text-[14px] font-semibold transition-colors ${
             isEditMode
-              ? "border-[#E9501F] bg-[#FFF3EE] text-[#E9501F]"
-              : "border-[#E5E5E5] bg-[#FAFAFA] text-[#4A4A4A] hover:bg-[#E5E5E5]"
+              ? "border-emphasis bg-emphasis-soft text-emphasis"
+              : "border-line bg-surface text-ink-muted hover:bg-line"
           }`}
           title="슬라이드 위 텍스트를 파워포인트처럼 클릭해 바로 수정합니다"
         >
@@ -165,14 +165,14 @@ export function SlideFormatToolbar({
         </button>
 
         {/* Active element indicator */}
-        <span className="max-w-[160px] truncate rounded-[8px] border border-[#E5E5E5] bg-[#FAFAFA] px-2 py-1 text-[12px] text-[#4A4A4A]">
+        <span className="max-w-[160px] truncate rounded-[8px] border border-line bg-surface px-2 py-1 text-[12px] text-ink-muted">
           {selectedSlot ? selectedSlot.label : "텍스트 클릭하여 선택"}
         </span>
 
-        <div className="mx-0.5 h-4 w-px bg-[#E5E5E5]" />
+        <div className="mx-0.5 h-4 w-px bg-line" />
 
         {/* Font size A- / size / A+ */}
-        <div className="inline-flex items-center rounded-[8px] border border-[#E5E5E5] bg-[#FAFAFA]">
+        <div className="inline-flex items-center rounded-[8px] border border-line bg-surface">
           <button
             type="button"
             disabled={!hasSelection}
@@ -183,12 +183,12 @@ export function SlideFormatToolbar({
                 fontSize: Math.max(10, currentFontSize - 2),
               })
             }
-            className="px-1.5 py-1 font-semibold text-[#111111] hover:bg-[#E5E5E5] disabled:cursor-not-allowed disabled:opacity-40"
+            className="px-1.5 py-1 font-semibold text-ink hover:bg-line disabled:cursor-not-allowed disabled:opacity-40"
             title="글자 작게"
           >
             A-
           </button>
-          <span className="min-w-[34px] border-x border-[#E5E5E5] bg-white px-1.5 py-1 text-center text-[12px] font-semibold tabular-nums text-[#111111]">
+          <span className="min-w-[34px] border-x border-line bg-white px-1.5 py-1 text-center text-[12px] font-semibold tabular-nums text-ink">
             {selectedSlot ? `${currentFontSize}px` : "-"}
           </span>
           <button
@@ -201,7 +201,7 @@ export function SlideFormatToolbar({
                 fontSize: Math.min(40, currentFontSize + 2),
               })
             }
-            className="px-1.5 py-1 font-semibold text-[#111111] hover:bg-[#E5E5E5] disabled:cursor-not-allowed disabled:opacity-40"
+            className="px-1.5 py-1 font-semibold text-ink hover:bg-line disabled:cursor-not-allowed disabled:opacity-40"
             title="글자 크게"
           >
             A+
@@ -209,7 +209,7 @@ export function SlideFormatToolbar({
         </div>
 
         {/* B / I / U */}
-        <div className="inline-flex items-center rounded-[8px] border border-[#E5E5E5] bg-[#FAFAFA]">
+        <div className="inline-flex items-center rounded-[8px] border border-line bg-surface">
           <button
             type="button"
             disabled={!hasSelection}
@@ -218,8 +218,8 @@ export function SlideFormatToolbar({
               selectedSlot &&
               onChangeStyle(selectedSlot.key, { bold: !activeStyle.bold })
             }
-            className={`p-1.5 hover:bg-[#E5E5E5] disabled:cursor-not-allowed disabled:opacity-40 ${
-              activeStyle.bold ? "bg-[#111111] text-white hover:bg-[#4A4A4A]" : "text-[#111111]"
+            className={`p-1.5 hover:bg-line disabled:cursor-not-allowed disabled:opacity-40 ${
+              activeStyle.bold ? "bg-ink text-white hover:bg-ink-muted" : "text-ink"
             }`}
             title="굵게"
           >
@@ -233,8 +233,8 @@ export function SlideFormatToolbar({
               selectedSlot &&
               onChangeStyle(selectedSlot.key, { italic: !activeStyle.italic })
             }
-            className={`border-x border-[#E5E5E5] p-1.5 hover:bg-[#E5E5E5] disabled:cursor-not-allowed disabled:opacity-40 ${
-              activeStyle.italic ? "bg-[#111111] text-white hover:bg-[#4A4A4A]" : "text-[#111111]"
+            className={`border-x border-line p-1.5 hover:bg-line disabled:cursor-not-allowed disabled:opacity-40 ${
+              activeStyle.italic ? "bg-ink text-white hover:bg-ink-muted" : "text-ink"
             }`}
             title="기울임"
           >
@@ -250,8 +250,8 @@ export function SlideFormatToolbar({
                 underline: !activeStyle.underline,
               })
             }
-            className={`p-1.5 hover:bg-[#E5E5E5] disabled:cursor-not-allowed disabled:opacity-40 ${
-              activeStyle.underline ? "bg-[#111111] text-white hover:bg-[#4A4A4A]" : "text-[#111111]"
+            className={`p-1.5 hover:bg-line disabled:cursor-not-allowed disabled:opacity-40 ${
+              activeStyle.underline ? "bg-ink text-white hover:bg-ink-muted" : "text-ink"
             }`}
             title="밑줄"
           >
@@ -260,7 +260,7 @@ export function SlideFormatToolbar({
         </div>
 
         {/* Alignment */}
-        <div className="inline-flex items-center rounded-[8px] border border-[#E5E5E5] bg-[#FAFAFA]">
+        <div className="inline-flex items-center rounded-[8px] border border-line bg-surface">
           {(
             [
               ["left", AlignLeft, "왼쪽 정렬"],
@@ -277,11 +277,11 @@ export function SlideFormatToolbar({
                 selectedSlot &&
                 onChangeStyle(selectedSlot.key, { align: alignVal })
               }
-              className={`p-1.5 hover:bg-[#E5E5E5] disabled:cursor-not-allowed disabled:opacity-40 ${
+              className={`p-1.5 hover:bg-line disabled:cursor-not-allowed disabled:opacity-40 ${
                 activeStyle.align === alignVal
-                  ? "bg-[#111111] text-white hover:bg-[#4A4A4A]"
-                  : "text-[#111111]"
-              } ${alignVal === "center" ? "border-x border-[#E5E5E5]" : ""}`}
+                  ? "bg-ink text-white hover:bg-ink-muted"
+                  : "text-ink"
+              } ${alignVal === "center" ? "border-x border-line" : ""}`}
               title={title}
             >
               <Icon className="h-3.5 w-3.5" />
@@ -289,11 +289,11 @@ export function SlideFormatToolbar({
           ))}
         </div>
 
-        <div className="mx-0.5 h-4 w-px bg-[#E5E5E5]" />
+        <div className="mx-0.5 h-4 w-px bg-line" />
 
         {/* Text color swatches */}
         <div className="flex items-center gap-1" title="글자 색상">
-          <span className="text-[12px] font-semibold text-[#8C8C8C]">글자</span>
+          <span className="text-[12px] font-semibold text-ink-subtle">글자</span>
           {TEXT_COLOR_SWATCHES.map((sw) => {
             const active = activeStyle.color?.toLowerCase() === sw.hex.toLowerCase();
             return (
@@ -307,7 +307,7 @@ export function SlideFormatToolbar({
                 }
                 style={{ backgroundColor: sw.hex }}
                 className={`h-4 w-4 rounded-full border transition-transform hover:scale-110 disabled:cursor-not-allowed disabled:opacity-40 ${
-                  active ? "ring-2 ring-[#E9501F] ring-offset-1" : "border-[#E5E5E5]"
+                  active ? "ring-2 ring-emphasis ring-offset-1" : "border-line"
                 }`}
                 title={`글자색: ${sw.label}`}
               />
@@ -315,11 +315,11 @@ export function SlideFormatToolbar({
           })}
         </div>
 
-        <div className="mx-0.5 h-4 w-px bg-[#E5E5E5]" />
+        <div className="mx-0.5 h-4 w-px bg-line" />
 
         {/* Highlight / Fill swatches */}
         <div className="flex items-center gap-1" title="강조 배경색">
-          <span className="text-[12px] font-semibold text-[#8C8C8C]">배경</span>
+          <span className="text-[12px] font-semibold text-ink-subtle">배경</span>
           {BG_COLOR_SWATCHES.map((sw) => {
             const active = (activeStyle.bgColor || "") === sw.hex;
             return (
@@ -334,12 +334,12 @@ export function SlideFormatToolbar({
                 }
                 style={{ backgroundColor: sw.hex || "#FFFFFF" }}
                 className={`relative h-4 w-4 rounded-[8px] border transition-transform hover:scale-110 disabled:cursor-not-allowed disabled:opacity-40 ${
-                  active ? "ring-2 ring-[#E9501F] ring-offset-1" : "border-[#E5E5E5]"
+                  active ? "ring-2 ring-emphasis ring-offset-1" : "border-line"
                 }`}
                 title={`배경색: ${sw.label}`}
               >
                 {!sw.hex && (
-                  <span className="absolute inset-0 block rotate-45 border-b border-[#DC2626]" />
+                  <span className="absolute inset-0 block rotate-45 border-b border-negative" />
                 )}
               </button>
             );
@@ -349,14 +349,14 @@ export function SlideFormatToolbar({
         {/* Row & insight structure controls */}
         {(canEditTable || canAddBullet) && (
           <>
-            <div className="mx-0.5 h-4 w-px bg-[#E5E5E5]" />
+            <div className="mx-0.5 h-4 w-px bg-line" />
             {canEditTable && (
               <div className="inline-flex items-center gap-1">
                 <button
                   type="button"
                   onMouseDown={preventBlur}
                   onClick={onAddTableRow}
-                  className="inline-flex items-center gap-0.5 rounded-[8px] border border-[#E5E5E5] bg-[#FAFAFA] px-1.5 py-1 text-[12px] font-semibold text-[#111111] hover:bg-[#E5E5E5]"
+                  className="inline-flex items-center gap-0.5 rounded-[8px] border border-line bg-surface px-1.5 py-1 text-[12px] font-semibold text-ink hover:bg-line"
                   title="표에 빈 행 추가"
                 >
                   <Plus className="h-3 w-3" />행
@@ -366,7 +366,7 @@ export function SlideFormatToolbar({
                   disabled={(slide.table?.rows.length || 0) <= 1}
                   onMouseDown={preventBlur}
                   onClick={onRemoveTableRow}
-                  className="inline-flex items-center gap-0.5 rounded-[8px] border border-[#E5E5E5] bg-[#FAFAFA] px-1.5 py-1 text-[12px] font-semibold text-[#111111] hover:bg-[#E5E5E5] disabled:cursor-not-allowed disabled:opacity-40"
+                  className="inline-flex items-center gap-0.5 rounded-[8px] border border-line bg-surface px-1.5 py-1 text-[12px] font-semibold text-ink hover:bg-line disabled:cursor-not-allowed disabled:opacity-40"
                   title="표 마지막 행 삭제"
                 >
                   <Minus className="h-3 w-3" />행
@@ -378,10 +378,10 @@ export function SlideFormatToolbar({
                 type="button"
                 onMouseDown={preventBlur}
                 onClick={onAddBullet}
-                className="inline-flex items-center gap-0.5 rounded-[8px] border border-[#E5E5E5] bg-[#FAFAFA] px-1.5 py-1 text-[12px] font-semibold text-[#111111] hover:bg-[#E5E5E5]"
+                className="inline-flex items-center gap-0.5 rounded-[8px] border border-line bg-surface px-1.5 py-1 text-[12px] font-semibold text-ink hover:bg-line"
                 title="하단 핵심 발견 추가"
               >
-                <Sparkles className="h-3 w-3 text-[#E9501F]" />
+                <Sparkles className="h-3 w-3 text-emphasis" />
                 인사이트+
               </button>
             )}
@@ -395,7 +395,7 @@ export function SlideFormatToolbar({
           type="button"
           onMouseDown={preventBlur}
           onClick={onResetStyle}
-          className="inline-flex items-center gap-1 rounded-[8px] border border-[#E5E5E5] bg-[#FAFAFA] px-2 py-1 text-[12px] font-semibold text-[#4A4A4A] hover:bg-[#E5E5E5]"
+          className="inline-flex items-center gap-1 rounded-[8px] border border-line bg-surface px-2 py-1 text-[12px] font-semibold text-ink-muted hover:bg-line"
           title={selectedSlot ? "선택 영역 서식 초기화" : "슬라이드 서식 전체 초기화"}
         >
           <RotateCcw className="h-3 w-3" />
@@ -407,23 +407,23 @@ export function SlideFormatToolbar({
           disabled={!canUndo}
           onMouseDown={preventBlur}
           onClick={onUndo}
-          className="inline-flex items-center gap-1 rounded-[8px] border border-[#E5E5E5] bg-[#FAFAFA] px-2 py-1 text-[12px] font-semibold text-[#111111] hover:bg-[#E5E5E5] disabled:cursor-not-allowed disabled:opacity-40"
+          className="inline-flex items-center gap-1 rounded-[8px] border border-line bg-surface px-2 py-1 text-[12px] font-semibold text-ink hover:bg-line disabled:cursor-not-allowed disabled:opacity-40"
           title="방금 수정 되돌리기 (Ctrl/Cmd+Z)"
         >
           <Undo2 className="h-3 w-3" />
           되돌리기
         </button>
 
-        <span className="ml-1 inline-flex min-w-[54px] items-center justify-end gap-1 text-[12px] text-[#8C8C8C]">
+        <span className="ml-1 inline-flex min-w-[54px] items-center justify-end gap-1 text-[12px] text-ink-subtle">
           {saveStatus === "saving" && (
             <>
-              <Loader2 className="h-3 w-3 animate-spin text-[#E9501F]" />
+              <Loader2 className="h-3 w-3 animate-spin text-emphasis" />
               저장 중
             </>
           )}
           {saveStatus === "saved" && (
             <>
-              <Check className="h-3 w-3 text-[#111111]" />
+              <Check className="h-3 w-3 text-ink" />
               저장됨
             </>
           )}

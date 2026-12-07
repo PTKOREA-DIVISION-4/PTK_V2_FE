@@ -297,21 +297,21 @@ export function NewProjectWizard() {
   const coverAccent = track === "REVIEW_CENTRIC" ? "#E9501F" : "#111111";
 
   return (
-    <div className="h-screen flex flex-col overflow-hidden bg-white text-[#111111]">
+    <div className="h-screen flex flex-col overflow-hidden bg-white text-ink">
 
       {/* Desktop Top Header */}
-      <header className="flex h-[52px] shrink-0 items-center justify-between border-b border-[#E5E5E5] bg-white px-6">
+      <header className="flex h-[52px] shrink-0 items-center justify-between border-b border-line bg-white px-6">
         <div className="flex items-center gap-3">
           <Link
             href="/"
-            className="inline-flex items-center gap-1.5 text-[14px] whitespace-nowrap text-[#4A4A4A] hover:text-[#111111]"
+            className="inline-flex items-center gap-1.5 text-[14px] whitespace-nowrap text-ink-muted hover:text-ink"
           >
             <ArrowLeft className="h-4 w-4 shrink-0" />
             문서 목록
           </Link>
-          <span className="h-4 w-px bg-[#E5E5E5]" />
+          <span className="h-4 w-px bg-line" />
           <div className="flex items-center gap-2">
-            <span className="inline-flex h-5 w-5 items-center justify-center rounded-[8px] bg-[#111111] text-white">
+            <span className="inline-flex h-5 w-5 items-center justify-center rounded-[8px] bg-ink text-white">
               <FileText className="h-3 w-3" />
             </span>
             <span className="text-[16px] font-semibold whitespace-nowrap">
@@ -321,12 +321,12 @@ export function NewProjectWizard() {
         </div>
 
         <div className="flex items-center gap-3">
-          <span className="text-[14px] tabular-nums whitespace-nowrap text-[#8C8C8C]">
+          <span className="text-[14px] tabular-nums whitespace-nowrap text-ink-subtle">
             단계 {step} / 4
           </span>
-          <div className="h-1.5 w-36 overflow-hidden rounded-full bg-[#E5E5E5]">
+          <div className="h-1.5 w-36 overflow-hidden rounded-full bg-line">
             <div
-              className="h-full bg-[#111111] transition-all duration-300"
+              className="h-full bg-ink transition-all duration-300"
               style={{ width: `${step * 25}%` }}
             />
           </div>
@@ -336,9 +336,9 @@ export function NewProjectWizard() {
       {/* Desktop 3-Column Split Body */}
       <div className="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-[260px_minmax(0,1fr)] xl:grid-cols-[260px_minmax(0,1fr)_340px]">
         {/* LEFT VERTICAL DESKTOP STEPPER */}
-        <aside className="hidden lg:flex flex-col justify-between border-r border-[#E5E5E5] bg-[#FAFAFA] p-5">
+        <aside className="hidden lg:flex flex-col justify-between border-r border-line bg-surface p-5">
           <div className="space-y-1.5">
-            <p className="px-2 pb-2 text-[14px] font-semibold text-[#8C8C8C]">
+            <p className="px-2 pb-2 text-[14px] font-semibold text-ink-subtle">
               생성 단계
             </p>
             {WIZARD_STEPS.map((item) => {
@@ -358,19 +358,19 @@ export function NewProjectWizard() {
                   }}
                   className={`flex w-full items-start gap-3 rounded-[8px] px-3 py-2.5 text-left transition-colors ${
                     active
-                      ? "bg-[#111111] text-white"
+                      ? "bg-ink text-white"
                       : completed
-                        ? "hover:bg-[#E5E5E5] text-[#111111] cursor-pointer"
-                        : "text-[#8C8C8C] cursor-default"
+                        ? "hover:bg-line text-ink cursor-pointer"
+                        : "text-ink-subtle cursor-default"
                   }`}
                 >
                   <span
                     className={`mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-[8px] text-[14px] font-semibold ${
                       active
-                        ? "bg-white text-[#111111]"
+                        ? "bg-white text-ink"
                         : completed
-                          ? "bg-[#111111] text-white"
-                          : "border border-[#E5E5E5] bg-white text-[#8C8C8C]"
+                          ? "bg-ink text-white"
+                          : "border border-line bg-white text-ink-subtle"
                     }`}
                   >
                     {completed ? <Check className="h-3 w-3" /> : item.num}
@@ -381,7 +381,7 @@ export function NewProjectWizard() {
                     </p>
                     <p
                       className={`mt-0.5 text-[14px] ${
-                        active ? "text-white/75" : "text-[#8C8C8C]"
+                        active ? "text-white/75" : "text-ink-subtle"
                       }`}
                     >
                       {item.desc}
@@ -392,9 +392,9 @@ export function NewProjectWizard() {
             })}
           </div>
 
-          <div className="rounded-[8px] border border-[#E5E5E5] bg-white p-3.5 text-[14px] text-[#4A4A4A] space-y-1">
-            <p className="font-semibold text-[#111111]">단일 타겟 원칙</p>
-            <p className="text-[14px] leading-relaxed text-[#8C8C8C]">
+          <div className="rounded-[8px] border border-line bg-white p-3.5 text-[14px] text-ink-muted space-y-1">
+            <p className="font-semibold text-ink">단일 타겟 원칙</p>
+            <p className="text-[14px] leading-relaxed text-ink-subtle">
               하나의 브랜드 × 주력 제품으로 모수를 고정해 데이터랩과 커뮤니티 담론 왜곡을 방지합니다.
             </p>
           </div>
@@ -407,17 +407,17 @@ export function NewProjectWizard() {
               {step === 1 && (
                 <div className="space-y-7">
                   <div>
-                    <h1 className="text-[24px] font-semibold text-[#111111]">
+                    <h1 className="text-[24px] font-semibold text-ink">
                       어떤 브랜드와 제품의 팩트북을 만들까요?
                     </h1>
-                    <p className="mt-1.5 text-[14px] text-[#4A4A4A]">
+                    <p className="mt-1.5 text-[14px] text-ink-muted">
                       단일 브랜드 × 단일 주력 제품 기준으로 검색 데이터와 실사용 후기를 수집합니다.
                     </p>
                   </div>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
-                      <label className="block text-[14px] text-[#4A4A4A] mb-1.5">
+                      <label className="block text-[14px] text-ink-muted mb-1.5">
                         타겟 브랜드 (단일) *
                       </label>
                       <input
@@ -425,11 +425,11 @@ export function NewProjectWizard() {
                         value={brandName}
                         onChange={(e) => setBrandName(e.target.value)}
                         placeholder="예: 알파브랜드"
-                        className="w-full h-11 px-3.5 rounded-[8px] border border-[#E5E5E5] bg-[#FAFAFA] focus:bg-white focus:border-[#111111] focus:outline-none text-[14px]"
+                        className="w-full h-11 px-3.5 rounded-[8px] border border-line bg-surface focus:bg-white focus:border-ink focus:outline-none text-[14px]"
                       />
                     </div>
                     <div>
-                      <label className="block text-[14px] text-[#4A4A4A] mb-1.5">
+                      <label className="block text-[14px] text-ink-muted mb-1.5">
                         주력 제품 또는 히어로 라인 *
                       </label>
                       <input
@@ -437,13 +437,13 @@ export function NewProjectWizard() {
                         value={productName}
                         onChange={(e) => setProductName(e.target.value)}
                         placeholder="예: 알파에센스 6세대"
-                        className="w-full h-11 px-3.5 rounded-[8px] border border-[#E5E5E5] bg-[#FAFAFA] focus:bg-white focus:border-[#111111] focus:outline-none text-[14px]"
+                        className="w-full h-11 px-3.5 rounded-[8px] border border-line bg-surface focus:bg-white focus:border-ink focus:outline-none text-[14px]"
                       />
                     </div>
                   </div>
 
                   <div>
-                    <label className="block text-[14px] text-[#4A4A4A] mb-1.5">
+                    <label className="block text-[14px] text-ink-muted mb-1.5">
                       팩트북 문서 제목 (선택)
                     </label>
                     <input
@@ -451,12 +451,12 @@ export function NewProjectWizard() {
                       value={name}
                       onChange={(e) => setName(e.target.value)}
                       placeholder="미입력 시 브랜드·제품명 기반으로 자동 생성됩니다"
-                      className="w-full h-10 px-3.5 rounded-[8px] border border-[#E5E5E5] bg-white focus:border-[#111111] focus:outline-none text-[14px]"
+                      className="w-full h-10 px-3.5 rounded-[8px] border border-line bg-white focus:border-ink focus:outline-none text-[14px]"
                     />
                   </div>
 
                   <div>
-                    <label className="block text-[14px] text-[#4A4A4A] mb-2">
+                    <label className="block text-[14px] text-ink-muted mb-2">
                       산업군 선택
                     </label>
                     <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
@@ -467,8 +467,8 @@ export function NewProjectWizard() {
                           onClick={() => handleIndustryPick(ind.label, ind.track)}
                           className={`h-10 px-3 rounded-[8px] text-[14px] border whitespace-nowrap transition-colors cursor-pointer ${
                             industry === ind.label
-                              ? "bg-[#111111] text-white border-[#111111]"
-                              : "bg-white text-[#4A4A4A] border-[#E5E5E5] hover:bg-[#FAFAFA] hover:text-[#111111]"
+                              ? "bg-ink text-white border-ink"
+                              : "bg-white text-ink-muted border-line hover:bg-surface hover:text-ink"
                           }`}
                         >
                           {ind.label}
@@ -478,7 +478,7 @@ export function NewProjectWizard() {
                   </div>
 
                   <div>
-                    <label className="block text-[14px] text-[#4A4A4A] mb-2">
+                    <label className="block text-[14px] text-ink-muted mb-2">
                       분석 트랙
                     </label>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
@@ -487,19 +487,19 @@ export function NewProjectWizard() {
                         onClick={() => setTrack("REVIEW_CENTRIC")}
                         className={`text-left p-4 rounded-[8px] border transition-colors cursor-pointer ${
                           track === "REVIEW_CENTRIC"
-                            ? "bg-[#FAFAFA] border-[#111111] ring-1 ring-[#111111]"
-                            : "bg-white border-[#E5E5E5] hover:bg-[#FAFAFA]"
+                            ? "bg-surface border-ink ring-1 ring-ink"
+                            : "bg-white border-line hover:bg-surface"
                         }`}
                       >
                         <div className="flex items-center justify-between">
-                          <span className="text-[14px] font-semibold text-[#111111]">
+                          <span className="text-[14px] font-semibold text-ink">
                             후기·실사용 중심 (Review Track)
                           </span>
                           {track === "REVIEW_CENTRIC" && (
-                            <Check className="h-4 w-4 shrink-0 text-[#111111]" />
+                            <Check className="h-4 w-4 shrink-0 text-ink" />
                           )}
                         </div>
-                        <p className="text-[14px] text-[#4A4A4A] mt-1.5 leading-relaxed">
+                        <p className="text-[14px] text-ink-muted mt-1.5 leading-relaxed">
                           실사용 후기·KBF·국내 커뮤니티·쇼핑 인사이트 비중 강화
                         </p>
                       </button>
@@ -508,19 +508,19 @@ export function NewProjectWizard() {
                         onClick={() => setTrack("MARKET_CENTRIC")}
                         className={`text-left p-4 rounded-[8px] border transition-colors cursor-pointer ${
                           track === "MARKET_CENTRIC"
-                            ? "bg-[#FAFAFA] border-[#111111] ring-1 ring-[#111111]"
-                            : "bg-white border-[#E5E5E5] hover:bg-[#FAFAFA]"
+                            ? "bg-surface border-ink ring-1 ring-ink"
+                            : "bg-white border-line hover:bg-surface"
                         }`}
                       >
                         <div className="flex items-center justify-between">
-                          <span className="text-[14px] font-semibold text-[#111111]">
+                          <span className="text-[14px] font-semibold text-ink">
                             시장·검색 지표 중심 (Market Track)
                           </span>
                           {track === "MARKET_CENTRIC" && (
-                            <Check className="h-4 w-4 shrink-0 text-[#111111]" />
+                            <Check className="h-4 w-4 shrink-0 text-ink" />
                           )}
                         </div>
-                        <p className="text-[14px] text-[#4A4A4A] mt-1.5 leading-relaxed">
+                        <p className="text-[14px] text-ink-muted mt-1.5 leading-relaxed">
                           거시 시장 규모·정책·검색 트렌드·고객 여정 장벽 분석
                         </p>
                       </button>
@@ -532,42 +532,42 @@ export function NewProjectWizard() {
               {step === 2 && (
                 <div className="space-y-7">
                   <div>
-                    <h1 className="text-[24px] font-semibold text-[#111111]">
+                    <h1 className="text-[24px] font-semibold text-ink">
                       조사 기간과 경쟁 제품을 정해 주세요
                     </h1>
-                    <p className="mt-1.5 text-[14px] text-[#4A4A4A]">
+                    <p className="mt-1.5 text-[14px] text-ink-muted">
                       네이버 데이터랩 검색 점유율(SoS)과 SNS TOP 5 비교 기준이 됩니다.
                     </p>
                   </div>
 
                   <div className="grid grid-cols-2 gap-4">
                     <div>
-                      <label className="block text-[14px] text-[#4A4A4A] mb-1.5">
+                      <label className="block text-[14px] text-ink-muted mb-1.5">
                         조사 시작일
                       </label>
                       <input
                         type="date"
                         value={periodStart}
                         onChange={(e) => setPeriodStart(e.target.value)}
-                        className="w-full h-10 px-3 rounded-[8px] border border-[#E5E5E5] bg-white text-[14px] tabular-nums focus:border-[#111111] focus:outline-none"
+                        className="w-full h-10 px-3 rounded-[8px] border border-line bg-white text-[14px] tabular-nums focus:border-ink focus:outline-none"
                       />
                     </div>
                     <div>
-                      <label className="block text-[14px] text-[#4A4A4A] mb-1.5">
+                      <label className="block text-[14px] text-ink-muted mb-1.5">
                         조사 종료일
                       </label>
                       <input
                         type="date"
                         value={periodEnd}
                         onChange={(e) => setPeriodEnd(e.target.value)}
-                        className="w-full h-10 px-3 rounded-[8px] border border-[#E5E5E5] bg-white text-[14px] tabular-nums focus:border-[#111111] focus:outline-none"
+                        className="w-full h-10 px-3 rounded-[8px] border border-line bg-white text-[14px] tabular-nums focus:border-ink focus:outline-none"
                       />
                     </div>
                   </div>
 
                   <div>
                     <div className="flex items-center justify-between mb-2">
-                      <label className="text-[14px] text-[#4A4A4A]">
+                      <label className="text-[14px] text-ink-muted">
                         직접 경쟁 브랜드 + 제품 페어 (최대 4개)
                       </label>
                       {competitors.length < 4 && (
@@ -579,7 +579,7 @@ export function NewProjectWizard() {
                               { brand_name: "", product_name: "" },
                             ])
                           }
-                          className="inline-flex items-center gap-1 whitespace-nowrap text-[14px] font-semibold text-[#111111] hover:underline cursor-pointer"
+                          className="inline-flex items-center gap-1 whitespace-nowrap text-[14px] font-semibold text-ink hover:underline cursor-pointer"
                         >
                           <Plus className="h-3.5 w-3.5 shrink-0" />
                           경쟁 제품 추가
@@ -601,7 +601,7 @@ export function NewProjectWizard() {
                               );
                             }}
                             placeholder="경쟁 브랜드 (예: 베타브랜드)"
-                            className="h-10 px-3 rounded-[8px] border border-[#E5E5E5] text-[14px] focus:border-[#111111] focus:outline-none"
+                            className="h-10 px-3 rounded-[8px] border border-line text-[14px] focus:border-ink focus:outline-none"
                           />
                           <input
                             type="text"
@@ -615,7 +615,7 @@ export function NewProjectWizard() {
                               );
                             }}
                             placeholder="경쟁 제품명 (예: 베타뱅크 크림)"
-                            className="h-10 px-3 rounded-[8px] border border-[#E5E5E5] text-[14px] focus:border-[#111111] focus:outline-none"
+                            className="h-10 px-3 rounded-[8px] border border-line text-[14px] focus:border-ink focus:outline-none"
                           />
                           {competitors.length > 1 ? (
                             <button
@@ -625,7 +625,7 @@ export function NewProjectWizard() {
                                   prev.filter((_, i) => i !== idx)
                                 )
                               }
-                              className="rounded-[8px] p-2 text-[#8C8C8C] hover:bg-[#FAFAFA] hover:text-[#DC2626] cursor-pointer"
+                              className="rounded-[8px] p-2 text-ink-subtle hover:bg-surface hover:text-negative cursor-pointer"
                             >
                               <Trash2 className="h-4 w-4" />
                             </button>
@@ -638,7 +638,7 @@ export function NewProjectWizard() {
                   </div>
 
                   <div>
-                    <label className="block text-[14px] text-[#4A4A4A] mb-1.5">
+                    <label className="block text-[14px] text-ink-muted mb-1.5">
                       기획자 사전 요청사항 (Global Brief)
                     </label>
                     <textarea
@@ -646,7 +646,7 @@ export function NewProjectWizard() {
                       value={briefNote}
                       onChange={(e) => setBriefNote(e.target.value)}
                       placeholder="예: 2030 신규 입문 장벽과 선물 기획세트 반응 위주로 짚어주세요."
-                      className="w-full p-3 rounded-[8px] border border-[#E5E5E5] text-[14px] focus:outline-none focus:border-[#111111]"
+                      className="w-full p-3 rounded-[8px] border border-line text-[14px] focus:outline-none focus:border-ink"
                     />
                   </div>
                 </div>
@@ -655,17 +655,17 @@ export function NewProjectWizard() {
               {step === 3 && (
                 <div className="space-y-7">
                   <div>
-                    <h1 className="text-[24px] font-semibold text-[#111111]">
+                    <h1 className="text-[24px] font-semibold text-ink">
                       공식 SNS URL과 검색 키워드를 확인하세요
                     </h1>
-                    <p className="mt-1.5 text-[14px] text-[#4A4A4A]">
+                    <p className="mt-1.5 text-[14px] text-ink-muted">
                       SNS TOP 5 추출과 네이버 데이터랩 트렌드 비교에 사용됩니다.
                     </p>
                   </div>
 
                   <div>
                     <div className="flex items-center justify-between mb-2">
-                      <label className="text-[14px] text-[#4A4A4A]">
+                      <label className="text-[14px] text-ink-muted">
                         자사·경쟁사 공식 SNS 계정 URL
                       </label>
                       <button
@@ -676,7 +676,7 @@ export function NewProjectWizard() {
                             { owner_type: "COMPETITOR", brand_label: "", account_url: "" },
                           ])
                         }
-                        className="inline-flex items-center gap-1 whitespace-nowrap text-[14px] font-semibold text-[#111111] hover:underline cursor-pointer"
+                        className="inline-flex items-center gap-1 whitespace-nowrap text-[14px] font-semibold text-ink hover:underline cursor-pointer"
                       >
                         <Plus className="h-3.5 w-3.5 shrink-0" />
                         계정 추가
@@ -717,7 +717,7 @@ export function NewProjectWizard() {
                                 );
                               }}
                               placeholder="브랜드명"
-                              className="h-10 px-3 rounded-[8px] border border-[#E5E5E5] text-[14px] focus:border-[#111111] focus:outline-none"
+                              className="h-10 px-3 rounded-[8px] border border-line text-[14px] focus:border-ink focus:outline-none"
                             />
                             <div className="relative">
                               <input
@@ -732,10 +732,10 @@ export function NewProjectWizard() {
                                   );
                                 }}
                                 placeholder="https://www.instagram.com/..."
-                                className="w-full h-10 pl-3 pr-24 rounded-[8px] border border-[#E5E5E5] text-[14px] focus:border-[#111111] focus:outline-none"
+                                className="w-full h-10 pl-3 pr-24 rounded-[8px] border border-line text-[14px] focus:border-ink focus:outline-none"
                               />
                               {platform && (
-                                <span className="absolute right-2.5 top-2 px-2 py-0.5 rounded-[8px] bg-[#FAFAFA] text-[12px] text-[#4A4A4A]">
+                                <span className="absolute right-2.5 top-2 px-2 py-0.5 rounded-[8px] bg-surface text-[12px] text-ink-muted">
                                   {platform}
                                 </span>
                               )}
@@ -746,15 +746,15 @@ export function NewProjectWizard() {
                     </div>
                   </div>
 
-                  <div className="pt-5 border-t border-[#E5E5E5] space-y-3">
+                  <div className="pt-5 border-t border-line space-y-3">
                     <div className="flex items-center justify-between">
-                      <span className="text-[14px] text-[#4A4A4A]">
+                      <span className="text-[14px] text-ink-muted">
                         수집 키워드 · 해시태그 그룹 (쉼표 구분)
                       </span>
                       <button
                         type="button"
                         onClick={fillRecommendedKeywords}
-                        className="inline-flex items-center gap-1.5 h-8 px-3 whitespace-nowrap rounded-[8px] border border-[#E5E5E5] bg-white hover:bg-[#FAFAFA] text-[14px] text-[#111111] cursor-pointer"
+                        className="inline-flex items-center gap-1.5 h-8 px-3 whitespace-nowrap rounded-[8px] border border-line bg-white hover:bg-surface text-[14px] text-ink cursor-pointer"
                       >
                         <Sparkles className="h-3.5 w-3.5 shrink-0" />
                         추천 키워드 채우기
@@ -763,7 +763,7 @@ export function NewProjectWizard() {
 
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5">
                       <div>
-                        <label className="block text-[14px] text-[#8C8C8C] mb-1.5">
+                        <label className="block text-[14px] text-ink-subtle mb-1.5">
                           자사 키워드 · 해시태그
                         </label>
                         <textarea
@@ -771,11 +771,11 @@ export function NewProjectWizard() {
                           value={ownKeywords}
                           onChange={(e) => setOwnKeywords(e.target.value)}
                           placeholder="예: 알파브랜드, 알파에센스, #알파브랜드"
-                          className="w-full p-2.5 rounded-[8px] border border-[#E5E5E5] text-[14px] focus:border-[#111111] focus:outline-none"
+                          className="w-full p-2.5 rounded-[8px] border border-line text-[14px] focus:border-ink focus:outline-none"
                         />
                       </div>
                       <div>
-                        <label className="block text-[14px] text-[#8C8C8C] mb-1.5">
+                        <label className="block text-[14px] text-ink-subtle mb-1.5">
                           경쟁사 키워드
                         </label>
                         <textarea
@@ -783,11 +783,11 @@ export function NewProjectWizard() {
                           value={compKeywords}
                           onChange={(e) => setCompKeywords(e.target.value)}
                           placeholder="예: 베타브랜드 베타뱅크, 감마브랜드 리페어"
-                          className="w-full p-2.5 rounded-[8px] border border-[#E5E5E5] text-[14px] focus:border-[#111111] focus:outline-none"
+                          className="w-full p-2.5 rounded-[8px] border border-line text-[14px] focus:border-ink focus:outline-none"
                         />
                       </div>
                       <div>
-                        <label className="block text-[14px] text-[#8C8C8C] mb-1.5">
+                        <label className="block text-[14px] text-ink-subtle mb-1.5">
                           산업·제품 일반 키워드
                         </label>
                         <textarea
@@ -795,7 +795,7 @@ export function NewProjectWizard() {
                           value={indKeywords}
                           onChange={(e) => setIndKeywords(e.target.value)}
                           placeholder="예: 퍼스트 에센스, 속건조 에센스"
-                          className="w-full p-2.5 rounded-[8px] border border-[#E5E5E5] text-[14px] focus:border-[#111111] focus:outline-none"
+                          className="w-full p-2.5 rounded-[8px] border border-line text-[14px] focus:border-ink focus:outline-none"
                         />
                       </div>
                     </div>
@@ -806,10 +806,10 @@ export function NewProjectWizard() {
               {step === 4 && (
                 <div className="space-y-6">
                   <div>
-                    <h1 className="text-[24px] font-semibold text-[#111111]">
+                    <h1 className="text-[24px] font-semibold text-ink">
                       쓰기 전에 정해 주세요
                     </h1>
-                    <p className="mt-1 text-[14px] text-[#4A4A4A]">
+                    <p className="mt-1 text-[14px] text-ink-muted">
                       수집 대상 커뮤니티와 0~5장 리서치 범위를 선택하면 바로 스튜디오가 열립니다.
                     </p>
                   </div>
@@ -817,14 +817,14 @@ export function NewProjectWizard() {
                   <div className="grid grid-cols-1 md:grid-cols-12 gap-6">
                     <div className="md:col-span-4 space-y-2.5">
                       <div className="flex items-center gap-2">
-                        <span className="inline-flex h-5 w-5 items-center justify-center rounded-[8px] bg-[#111111] text-[14px] font-semibold text-white">
+                        <span className="inline-flex h-5 w-5 items-center justify-center rounded-[8px] bg-ink text-[14px] font-semibold text-white">
                           1
                         </span>
-                        <h2 className="text-[16px] font-semibold text-[#111111]">
+                        <h2 className="text-[16px] font-semibold text-ink">
                           커뮤니티 · 채널
                         </h2>
                       </div>
-                      <div className="border-t border-[#E5E5E5]">
+                      <div className="border-t border-line">
                         {ALL_COMMUNITIES.map((comm) => {
                           const active = communities.includes(comm.key);
                           return (
@@ -838,18 +838,18 @@ export function NewProjectWizard() {
                                     : [...prev, comm.key]
                                 )
                               }
-                              className="flex w-full items-center gap-2.5 border-b border-[#E5E5E5] py-2.5 px-1 text-left hover:bg-[#FAFAFA] cursor-pointer"
+                              className="flex w-full items-center gap-2.5 border-b border-line py-2.5 px-1 text-left hover:bg-surface cursor-pointer"
                             >
                               <span
                                 className={`inline-flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-[8px] border ${
                                   active
-                                    ? "border-[#111111] bg-[#111111] text-white"
-                                    : "border-[#E5E5E5] bg-white text-transparent"
+                                    ? "border-ink bg-ink text-white"
+                                    : "border-line bg-white text-transparent"
                                 }`}
                               >
                                 <Check className="h-3 w-3" />
                               </span>
-                              <span className="text-[14px] font-semibold text-[#111111]">
+                              <span className="text-[14px] font-semibold text-ink">
                                 {comm.label}
                               </span>
                             </button>
@@ -861,16 +861,16 @@ export function NewProjectWizard() {
                     <div className="md:col-span-8 space-y-2.5">
                       <div className="flex items-center justify-between">
                         <div className="flex items-center gap-2">
-                          <span className="inline-flex h-5 w-5 items-center justify-center rounded-[8px] bg-[#111111] text-[14px] font-semibold text-white">
+                          <span className="inline-flex h-5 w-5 items-center justify-center rounded-[8px] bg-ink text-[14px] font-semibold text-white">
                             2
                           </span>
-                          <h2 className="text-[16px] font-semibold text-[#111111]">
+                          <h2 className="text-[16px] font-semibold text-ink">
                             리서치 목차 ({enabledPlanCount}/{planPreview.length})
                           </h2>
                         </div>
                       </div>
 
-                      <div className="border-t border-[#E5E5E5]">
+                      <div className="border-t border-line">
                         {planPreview.map((item) => {
                           const enabled = !disabledKeys.includes(item.item_key);
                           return (
@@ -884,29 +884,29 @@ export function NewProjectWizard() {
                                     : prev.filter((k) => k !== item.item_key)
                                 );
                               }}
-                              className={`flex w-full items-start gap-2.5 border-b border-[#E5E5E5] py-2.5 px-1 text-left hover:bg-[#FAFAFA] cursor-pointer ${
+                              className={`flex w-full items-start gap-2.5 border-b border-line py-2.5 px-1 text-left hover:bg-surface cursor-pointer ${
                                 enabled ? "" : "opacity-55"
                               }`}
                             >
                               <span
                                 className={`mt-0.5 inline-flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-[8px] border ${
                                   enabled
-                                    ? "border-[#111111] bg-[#111111] text-white"
-                                    : "border-[#E5E5E5] bg-white text-transparent"
+                                    ? "border-ink bg-ink text-white"
+                                    : "border-line bg-white text-transparent"
                                 }`}
                               >
                                 <Check className="h-3 w-3" />
                               </span>
                               <div className="min-w-0 flex-1">
                                 <div className="flex items-center gap-2 flex-wrap">
-                                  <span className="text-[14px] font-semibold text-[#111111]">
+                                  <span className="text-[14px] font-semibold text-ink">
                                     {item.title}
                                   </span>
-                                  <span className="text-[14px] text-[#8C8C8C]">
+                                  <span className="text-[14px] text-ink-subtle">
                                     {SECTION_LABELS[item.section_code]}
                                   </span>
                                 </div>
-                                <p className="mt-0.5 text-[14px] text-[#4A4A4A]">
+                                <p className="mt-0.5 text-[14px] text-ink-muted">
                                   {item.description}
                                 </p>
                               </div>
@@ -920,7 +920,7 @@ export function NewProjectWizard() {
               )}
 
               {errorMsg && (
-                <div className="mt-6 px-3.5 py-2.5 rounded-[8px] bg-[#FAFAFA] border border-[#E5E5E5] text-[14px] text-[#DC2626]">
+                <div className="mt-6 px-3.5 py-2.5 rounded-[8px] bg-surface border border-line text-[14px] text-negative">
                   {errorMsg}
                 </div>
               )}
@@ -928,7 +928,7 @@ export function NewProjectWizard() {
           </div>
 
           {/* Fixed Desktop Bottom Action Bar */}
-          <div className="flex shrink-0 items-center justify-between border-t border-[#E5E5E5] bg-white px-6 py-3.5 lg:px-12">
+          <div className="flex shrink-0 items-center justify-between border-t border-line bg-white px-6 py-3.5 lg:px-12">
             <div>
               {step > 1 ? (
                 <button
@@ -937,13 +937,13 @@ export function NewProjectWizard() {
                     setErrorMsg(null);
                     setStep((s) => (s > 1 ? ((s - 1) as 1 | 2 | 3 | 4) : s));
                   }}
-                  className="inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-[8px] border border-[#E5E5E5] bg-white px-4 text-[14px] text-[#111111] hover:bg-[#FAFAFA] cursor-pointer"
+                  className="inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-[8px] border border-line bg-white px-4 text-[14px] text-ink hover:bg-surface cursor-pointer"
                 >
                   <ArrowLeft className="h-4 w-4 shrink-0" />
                   이전 단계
                 </button>
               ) : (
-                <span className="text-[14px] text-[#8C8C8C]">
+                <span className="text-[14px] text-ink-subtle">
                   입력 내용은 다음 단계에서 언제든 수정할 수 있습니다.
                 </span>
               )}
@@ -972,15 +972,15 @@ export function NewProjectWizard() {
         </div>
 
         {/* RIGHT LIVE COVER & SPEC PREVIEW PANEL */}
-        <aside className="hidden xl:flex flex-col gap-5 border-l border-[#E5E5E5] bg-[#FAFAFA] p-6 overflow-y-auto">
+        <aside className="hidden xl:flex flex-col gap-5 border-l border-line bg-surface p-6 overflow-y-auto">
           <div>
-            <p className="text-[14px] font-semibold text-[#8C8C8C]">
+            <p className="text-[14px] font-semibold text-ink-subtle">
               실시간 표지 미리보기
             </p>
-            <div className="mt-2.5 flex aspect-[16/9] flex-col justify-between rounded-[8px] border border-[#E5E5E5] bg-white p-5">
+            <div className="mt-2.5 flex aspect-[16/9] flex-col justify-between rounded-[8px] border border-line bg-white p-5">
               <div className="flex items-center justify-between">
-                <span className="text-[12px] text-[#8C8C8C]">{industry}</span>
-                <span className="rounded-[8px] border border-[#E5E5E5] px-1.5 py-0.5 text-[12px] text-[#4A4A4A]">
+                <span className="text-[12px] text-ink-subtle">{industry}</span>
+                <span className="rounded-[8px] border border-line px-1.5 py-0.5 text-[12px] text-ink-muted">
                   PPT 16:9
                 </span>
               </div>
@@ -992,58 +992,58 @@ export function NewProjectWizard() {
                 >
                   FACT BOOK
                 </p>
-                <p className="mt-1 truncate text-[16px] font-semibold text-[#111111]">
+                <p className="mt-1 truncate text-[16px] font-semibold text-ink">
                   {brandName.trim() || "브랜드명"}
                 </p>
-                <p className="mt-0.5 truncate text-[14px] text-[#4A4A4A]">
+                <p className="mt-0.5 truncate text-[14px] text-ink-muted">
                   {productName.trim() || "주력 제품명"}
                 </p>
               </div>
 
-              <span className="text-[12px] tabular-nums text-[#8C8C8C]">
+              <span className="text-[12px] tabular-nums text-ink-subtle">
                 {periodEnd.slice(0, 7).replace("-", ".")}
               </span>
             </div>
           </div>
 
-          <div className="rounded-[8px] border border-[#E5E5E5] bg-white p-4 space-y-3">
-            <p className="text-[14px] font-semibold text-[#111111]">
+          <div className="rounded-[8px] border border-line bg-white p-4 space-y-3">
+            <p className="text-[14px] font-semibold text-ink">
               구성 요약
             </p>
             <dl className="space-y-2 text-[14px]">
               <div className="flex justify-between gap-2">
-                <dt className="text-[#8C8C8C]">문서명</dt>
-                <dd className="truncate text-[#111111]">
+                <dt className="text-ink-subtle">문서명</dt>
+                <dd className="truncate text-ink">
                   {name.trim() || `${brandName.trim() || "새"} 팩트북`}
                 </dd>
               </div>
               <div className="flex justify-between gap-2">
-                <dt className="text-[#8C8C8C]">분석 트랙</dt>
-                <dd className=" text-[#111111]">
+                <dt className="text-ink-subtle">분석 트랙</dt>
+                <dd className=" text-ink">
                   {track === "REVIEW_CENTRIC" ? "후기 중심" : "시장 지표 중심"}
                 </dd>
               </div>
               <div className="flex justify-between gap-2">
-                <dt className="text-[#8C8C8C]">조사 기간</dt>
-                <dd className="tabular-nums text-[#111111]">
+                <dt className="text-ink-subtle">조사 기간</dt>
+                <dd className="tabular-nums text-ink">
                   {periodStart} ~ {periodEnd}
                 </dd>
               </div>
               <div className="flex justify-between gap-2">
-                <dt className="text-[#8C8C8C]">경쟁 제품</dt>
-                <dd className="tabular-nums text-[#111111]">
+                <dt className="text-ink-subtle">경쟁 제품</dt>
+                <dd className="tabular-nums text-ink">
                   {competitors.filter((c) => c.brand_name.trim()).length}개
                 </dd>
               </div>
               <div className="flex justify-between gap-2">
-                <dt className="text-[#8C8C8C]">SNS 채널</dt>
-                <dd className="tabular-nums text-[#111111]">
+                <dt className="text-ink-subtle">SNS 채널</dt>
+                <dd className="tabular-nums text-ink">
                   {snsAccounts.filter((s) => s.account_url.trim()).length}개
                 </dd>
               </div>
               <div className="flex justify-between gap-2">
-                <dt className="text-[#8C8C8C]">조사 항목</dt>
-                <dd className="font-semibold tabular-nums text-[#111111]">
+                <dt className="text-ink-subtle">조사 항목</dt>
+                <dd className="font-semibold tabular-nums text-ink">
                   {enabledPlanCount} / {planPreview.length}개
                 </dd>
               </div>
