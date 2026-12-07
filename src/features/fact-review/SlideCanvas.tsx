@@ -1693,11 +1693,11 @@ export function SlideCanvas({
                   return (
                     <div
                       key={`${asset.title}-${idx}`}
-                      className={`grid min-h-0 grid-cols-[auto_minmax(0,1fr)_200px] items-center gap-5 py-2 ${
+                      className={`grid min-h-0 grid-cols-[184px_minmax(0,1fr)_260px] items-center gap-5 py-1.5 ${
                         idx === 0 ? "" : "border-t border-line"
                       }`}
                     >
-                      <div className="aspect-square h-full max-h-[96px] min-h-0 overflow-hidden">
+                      <div className="h-full min-h-0 w-full overflow-hidden">
                         {thumbUrl ? (
                           <img
                             src={thumbUrl}
