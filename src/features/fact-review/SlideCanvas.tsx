@@ -41,6 +41,12 @@ import {
 const cleanSnsText = (text: string): string =>
   text.replace(/[\u2800\u3164\u115F\u1160\u200B\uFEFF]/g, "").trim();
 
+// 조회수가 없는 게시물(인스타그램 사진)도 "조회 -" 칸을 두어 줄마다 지표 모양을 맞춘다
+const normalizeSnsMetric = (text: string): string => {
+  const t = text.trim();
+  return t.startsWith("좋아요") && !t.includes("조회") ? `조회 - · ${t}` : t;
+};
+
 const LOGICAL_WIDTH = 1280;
 const LOGICAL_HEIGHT = 720;
 
@@ -1738,7 +1744,7 @@ export function SlideCanvas({
                       </div>
                       {editable({
                         as: "p",
-                        value: asset.caption ?? "",
+                        value: normalizeSnsMetric(asset.caption ?? ""),
                         slotKey: `sns.${idx}.caption`,
                         label: `SNS ${idx + 1} 지표`,
                         fontSize: 15,
