@@ -87,14 +87,14 @@ function renderInlineTokens(text: string, keyPrefix: string): React.ReactNode[] 
         (part.startsWith("__") && part.endsWith("__") && part.length > 4)
       ) {
         return (
-          <strong key={key} className="font-semibold text-[#111111]">
+          <strong key={key} className="font-semibold text-ink">
             {part.slice(2, -2)}
           </strong>
         );
       }
       if (part.startsWith("*") && part.endsWith("*") && part.length > 2) {
         return (
-          <em key={key} className=" text-[#111111]">
+          <em key={key} className=" text-ink">
             {part.slice(1, -1)}
           </em>
         );
@@ -103,7 +103,7 @@ function renderInlineTokens(text: string, keyPrefix: string): React.ReactNode[] 
         return (
           <code
             key={key}
-            className="rounded-[8px] bg-[#FAFAFA] px-1.5 py-0.5 tabular-nums text-[14px] text-[#111111]"
+            className="rounded-[8px] bg-surface px-1.5 py-0.5 tabular-nums text-[14px] text-ink"
           >
             {part.slice(1, -1)}
           </code>
@@ -118,7 +118,7 @@ function renderInlineTokens(text: string, keyPrefix: string): React.ReactNode[] 
               href={match[2]}
               target="_blank"
               rel="noreferrer"
-              className=" text-[#E9501F] underline underline-offset-2 hover:text-[#111111]"
+              className=" text-emphasis underline underline-offset-2 hover:text-ink"
             >
               {match[1]}
             </a>
@@ -129,7 +129,7 @@ function renderInlineTokens(text: string, keyPrefix: string): React.ReactNode[] 
         return (
           <sup
             key={key}
-            className="ml-0.5 inline-flex items-center rounded-[8px] bg-[#FAFAFA] px-1 py-0 text-[12px] text-[#4A4A4A] align-super"
+            className="ml-0.5 inline-flex items-center rounded-[8px] bg-surface px-1 py-0 text-[12px] text-ink-muted align-super"
           >
             {part.slice(1, -1)}
           </sup>
@@ -161,7 +161,7 @@ export function InlineMarkdown({
         return (
           <mark
             key={`p-${idx}`}
-            className="rounded-[8px] bg-[#FFF3EE] px-1 py-0.5 text-[#111111] ring-1 ring-[#F9C8B8]"
+            className="rounded-[8px] bg-emphasis-soft px-1 py-0.5 text-ink ring-1 ring-emphasis-line"
           >
             {rendered}
           </mark>
@@ -218,7 +218,7 @@ export function MarkdownDocument({
 
     // Horizontal rule
     if (/^(-{3,}|\*{3,}|_{3,})$/.test(trimmed)) {
-      blocks.push(<hr key={`hr-${i}`} className="my-4 border-[#E5E5E5]" />);
+      blocks.push(<hr key={`hr-${i}`} className="my-4 border-line" />);
       i += 1;
       continue;
     }
@@ -232,7 +232,7 @@ export function MarkdownDocument({
         blocks.push(
           <h2
             key={`h-${i}`}
-            className="mt-5 mb-2.5 border-b border-[#E5E5E5] pb-1.5 text-[16px] font-semibold text-[#111111] first:mt-0"
+            className="mt-5 mb-2.5 border-b border-line pb-1.5 text-[16px] font-semibold text-ink first:mt-0"
           >
             <InlineMarkdown text={body} highlightQuotes={highlightQuotes} />
           </h2>
@@ -241,7 +241,7 @@ export function MarkdownDocument({
         blocks.push(
           <h3
             key={`h-${i}`}
-            className="mt-5 mb-2 flex items-center gap-2 border-b border-[#E5E5E5] pb-1.5 text-[16px] font-semibold text-[#111111] first:mt-0"
+            className="mt-5 mb-2 flex items-center gap-2 border-b border-line pb-1.5 text-[16px] font-semibold text-ink first:mt-0"
           >
             <span>
               <InlineMarkdown text={body} highlightQuotes={highlightQuotes} />
@@ -252,7 +252,7 @@ export function MarkdownDocument({
         blocks.push(
           <h4
             key={`h-${i}`}
-            className="mt-4 mb-1.5 text-[14px] font-semibold text-[#111111] first:mt-0"
+            className="mt-4 mb-1.5 text-[14px] font-semibold text-ink first:mt-0"
           >
             <InlineMarkdown text={body} highlightQuotes={highlightQuotes} />
           </h4>
@@ -278,10 +278,10 @@ export function MarkdownDocument({
       blocks.push(
         <div
           key={`tbl-${i}`}
-          className="my-3 overflow-x-auto rounded-[8px] border border-[#E5E5E5] bg-white"
+          className="my-3 overflow-x-auto rounded-[8px] border border-line bg-white"
         >
           <table className="w-full text-left text-[14px]">
-            <thead className="border-b border-[#E5E5E5] bg-[#FAFAFA] text-[#111111]">
+            <thead className="border-b border-line bg-surface text-ink">
               <tr>
                 {headers.map((h, hIdx) => (
                   <th
@@ -293,16 +293,16 @@ export function MarkdownDocument({
                 ))}
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#E5E5E5]">
+            <tbody className="divide-y divide-line">
               {rows.map((row, rIdx) => (
-                <tr key={rIdx} className="hover:bg-[#FAFAFA]">
+                <tr key={rIdx} className="hover:bg-surface">
                   {headers.map((_, cIdx) => (
                     <td
                       key={cIdx}
                       className={`min-w-[110px] px-3 py-2 align-top leading-relaxed ${
                         cIdx === 0
-                          ? " text-[#111111]"
-                          : "text-[#4A4A4A]"
+                          ? " text-ink"
+                          : "text-ink-muted"
                       }`}
                     >
                       <InlineMarkdown
@@ -330,7 +330,7 @@ export function MarkdownDocument({
       blocks.push(
         <blockquote
           key={`bq-${i}`}
-          className="my-3 rounded-[8px] bg-[#FAFAFA] px-3.5 py-2.5 text-[14px] leading-relaxed text-[#111111]"
+          className="my-3 rounded-[8px] bg-surface px-3.5 py-2.5 text-[14px] leading-relaxed text-ink"
         >
           <InlineMarkdown
             text={quoteLines.join(" ")}
@@ -353,9 +353,9 @@ export function MarkdownDocument({
           {listItems.map((item, idx) => (
             <li
               key={idx}
-              className="flex items-start gap-2.5 text-[14px] leading-relaxed text-[#111111]"
+              className="flex items-start gap-2.5 text-[14px] leading-relaxed text-ink"
             >
-              <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-[#E9501F]" />
+              <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-emphasis" />
               <span className="min-w-0 flex-1">
                 <InlineMarkdown text={item} highlightQuotes={highlightQuotes} />
               </span>
@@ -378,9 +378,9 @@ export function MarkdownDocument({
           {orderedItems.map((item, idx) => (
             <li
               key={idx}
-              className="flex items-start gap-2.5 text-[14px] leading-relaxed text-[#111111]"
+              className="flex items-start gap-2.5 text-[14px] leading-relaxed text-ink"
             >
-              <span className="mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-[8px] bg-[#FAFAFA] tabular-nums text-[14px] font-semibold text-[#111111]">
+              <span className="mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-[8px] bg-surface tabular-nums text-[14px] font-semibold text-ink">
                 {idx + 1}
               </span>
               <span className="min-w-0 flex-1">
@@ -414,7 +414,7 @@ export function MarkdownDocument({
       i += 1;
     }
     blocks.push(
-      <p key={`p-${i}`} className="my-2 text-[14px] leading-7 text-[#111111] first:mt-0">
+      <p key={`p-${i}`} className="my-2 text-[14px] leading-7 text-ink first:mt-0">
         <InlineMarkdown
           text={paraLines.join(" ")}
           highlightQuotes={highlightQuotes}

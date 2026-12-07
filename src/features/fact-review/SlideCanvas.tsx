@@ -36,6 +36,22 @@ import {
   type SlideVisualAsset,
 } from "@/lib/types";
 
+// SNS 캡션의 보이지 않는 공백 문자(점자 공백 U+2800·한글 채움 문자·폭 없는 공백)를 지워
+// 문장이 들여쓴 것처럼 보이지 않게 한다
+const cleanSnsText = (text: string): string =>
+  text.replace(/[\u2800\u3164\u115F\u1160\u200B\uFEFF]/g, "").trim();
+
+// 조회수가 없는 게시물(인스타그램 사진)도 "조회 -" 칸을 두어 줄마다 지표 모양을 맞추고,
+// 지표 사이 가운뎃점(·) 대신 넓은 공백(em space)으로 띄운다
+const normalizeSnsMetric = (text: string): string => {
+  const parts = text
+    .split(/\s*[·/]\s*/)
+    .map((p) => p.trim())
+    .filter(Boolean);
+  if (parts.length > 0 && parts[0].startsWith("좋아요")) parts.unshift("조회 -");
+  return parts.join("\u2003");
+};
+
 const LOGICAL_WIDTH = 1280;
 const LOGICAL_HEIGHT = 720;
 
@@ -175,8 +191,8 @@ function EditableText({
       }}
       className={`cursor-text outline-none ${
         isSelected
-          ? "rounded-[8px] ring-1 ring-[#E9501F] ring-offset-1"
-          : "hover:rounded-[8px] hover:outline-1 hover:outline-dashed hover:outline-[#E9501F]/45"
+          ? "rounded-[8px] ring-1 ring-emphasis ring-offset-1"
+          : "hover:rounded-[8px] hover:outline-1 hover:outline-dashed hover:outline-emphasis/45"
       } ${className}`}
     >
       {value}
@@ -274,11 +290,11 @@ function renderFormattedTableCell(text: string, colHeader?: string): React.React
     const [, listPrice, salePrice, extra] = priceMatch;
     return (
       <span className="inline-flex flex-wrap items-baseline justify-end gap-1.5 tabular-nums">
-        <span className="text-[0.88em] text-[#8C8C8C] line-through">{listPrice}</span>
-        <span className="text-[#8C8C8C]">→</span>
-        <span className="font-semibold text-[#111111]">{salePrice}</span>
+        <span className="text-[0.88em] text-ink-subtle line-through">{listPrice}</span>
+        <span className="text-ink-subtle">→</span>
+        <span className="font-semibold text-ink">{salePrice}</span>
         {extra && (
-          <span className="font-semibold text-[#E9501F]">({extra})</span>
+          <span className="font-semibold text-emphasis">({extra})</span>
         )}
       </span>
     );
@@ -300,14 +316,14 @@ function renderFormattedTableCell(text: string, colHeader?: string): React.React
               const sign = m[1];
               const colorClass =
                 sign === "+"
-                  ? "text-[#111111]"
+                  ? "text-ink"
                   : sign === "-"
                     ? isDiscountContext
-                      ? "text-[#E9501F]"
-                      : "text-[#DC2626]"
+                      ? "text-emphasis"
+                      : "text-negative"
                     : isDiscountContext
-                      ? "text-[#E9501F]"
-                      : "text-[#111111]";
+                      ? "text-emphasis"
+                      : "text-ink";
               return (
                 <span key={i} className={`font-semibold ${colorClass}`}>
                   {seg}
@@ -358,7 +374,7 @@ function SlideStage({ children }: { children: React.ReactNode }) {
           width: `${Math.round(LOGICAL_WIDTH * scale)}px`,
           height: `${Math.round(LOGICAL_HEIGHT * scale)}px`,
         }}
-        className="relative shrink-0 overflow-hidden rounded-[8px] border border-[#E5E5E5]"
+        className="relative shrink-0 overflow-hidden rounded-[8px] border border-line"
       >
         <div
           style={{
@@ -379,11 +395,11 @@ function renderChartAsset(asset: SlideVisualAsset, bundle: ProjectBundle) {
   return (
     <div className="flex h-full flex-col justify-between bg-white py-0.5">
       <div className="mb-2 flex shrink-0 items-center justify-between gap-2">
-        <span className="break-keep text-[15px] font-semibold text-[#111111]">
+        <span className="break-keep text-[15px] font-semibold text-ink">
           {asset.title}
         </span>
         {asset.annotation_text && (
-          <span className="shrink-0 text-[13px] font-semibold text-[#E9501F]">
+          <span className="shrink-0 text-[13px] font-semibold text-emphasis">
             {asset.annotation_text}
           </span>
         )}
@@ -573,49 +589,55 @@ function renderChartAsset(asset: SlideVisualAsset, bundle: ProjectBundle) {
               };
               const cols = [
                 {
-                  title: "① 자사 브랜드 태그",
+                  title: "자사 브랜드 태그",
                   tags: h3.own_tags ?? [],
-                  accent: "text-[#E9501F] border-[#E9501F] bg-[#FFF3EE]",
+                  accent: "text-emphasis border-emphasis",
                 },
                 {
-                  title: "② 경쟁사 태그",
+                  title: "경쟁사 태그",
                   tags: h3.competitor_tags ?? [],
-                  accent: "text-[#111111] border-[#111111] bg-[#FAFAFA]",
+                  accent: "text-ink border-ink",
                 },
                 {
-                  title: "③ 소비자 행동·포맷 트렌드 태그",
+                  title: "소비자 행동·포맷 트렌드 태그",
                   tags: h3.behavior_trend_tags ?? [],
-                  accent: "text-[#111111] border-[#111111] bg-[#FAFAFA]",
+                  accent: "text-ink border-ink",
                 },
               ];
               return (
                 <div className="flex h-full flex-col justify-between gap-2.5">
-                  <div className="grid min-h-0 flex-1 grid-cols-3 gap-3.5">
+                  <div className="grid min-h-0 flex-1 grid-cols-3 gap-x-6">
                     {cols.map((col, idx) => (
                       <div
                         key={idx}
-                        className="flex min-h-0 flex-col rounded-[8px] border border-[#E5E5E5] bg-white"
+                        className="flex min-h-0 flex-col"
                       >
-                        <div className={`shrink-0 rounded-t-[8px] border-b px-3 py-2 text-[13px] font-semibold ${col.accent}`}>
+                        <div className={`shrink-0 border-t pt-2.5 pb-3 text-[16px] font-semibold ${col.accent}`}>
                           {col.title}
                         </div>
-                        <div className="flex-1 space-y-1.5 p-3">
+                        <div
+                          className="grid min-h-0 flex-1"
+                          style={{
+                            // 세 열이 같은 행 수로 나눠 행 구분선이 같은 높이에 온다
+                            gridTemplateRows: `repeat(${Math.max(1, ...cols.map((c) => Math.min(c.tags.length, 6)))}, minmax(0, 1fr))`,
+                          }}
+                        >
                           {col.tags.length === 0 ? (
-                            <p className="text-[12px] text-[#8C8C8C]">-</p>
+                            <p className="border-t border-line pt-2.5 text-[17px] text-ink-subtle">-</p>
                           ) : (
                             col.tags.slice(0, 6).map((t, tIdx) => (
                               <div
                                 key={t.tag}
-                                className="flex items-center justify-between gap-2 rounded-[8px] bg-[#FAFAFA] px-2.5 py-1.5 text-[12px]"
+                                className="flex min-h-0 items-center justify-between gap-2 border-t border-line text-[15px]"
                               >
                                 <span
                                   className={`break-keep font-semibold ${
-                                    tIdx === 0 ? "text-[#111111]" : "text-[#4A4A4A]"
+                                    tIdx === 0 ? "text-ink" : "text-ink-muted"
                                   }`}
                                 >
                                   {t.tag}
                                 </span>
-                                <span className="shrink-0 tabular-nums text-[11px] text-[#4A4A4A] tabular-nums">
+                                <span className="shrink-0 tabular-nums text-[14px] text-ink-muted">
                                   {t.count}건 ({t.share_pct.toFixed(1)}%)
                                 </span>
                               </div>
@@ -625,11 +647,11 @@ function renderChartAsset(asset: SlideVisualAsset, bundle: ProjectBundle) {
                       </div>
                     ))}
                   </div>
-                  <div className="flex shrink-0 items-center justify-between gap-3 rounded-[8px] border border-[#E5E5E5] bg-[#FAFAFA] px-3.5 py-2 text-[12px]">
-                    <span className="shrink-0 font-semibold text-[#E9501F] tabular-nums">
+                  <div className="flex shrink-0 items-center justify-between gap-3 border-y border-line py-2.5 text-[14px]">
+                    <span className="shrink-0 font-semibold text-emphasis tabular-nums">
                       자사 채널 포맷 일치율 {(h3.owned_format_alignment_pct ?? 0).toFixed(1)}%
                     </span>
-                    <span className="break-keep text-[#111111]">
+                    <span className="break-keep text-ink">
                       {h3.format_gap_diagnosis || "소비자 행동 트렌드와 자사 콘텐츠 포맷 비교"}
                     </span>
                   </div>
@@ -640,7 +662,7 @@ function renderChartAsset(asset: SlideVisualAsset, bundle: ProjectBundle) {
       </div>
 
       {asset.caption && (
-        <p className="mt-1.5 shrink-0 break-keep text-[12px] text-[#4A4A4A]">
+        <p className="mt-1.5 shrink-0 break-keep text-[12px] text-ink-muted">
           {asset.caption}
         </p>
       )}
@@ -811,10 +833,10 @@ export function SlideCanvas({
   if (compact) {
     if (isCover) {
       return (
-        <div className="relative flex aspect-[16/9] w-full flex-col justify-between overflow-hidden rounded-[8px] border border-[#111111] bg-[#111111] p-4 text-left text-white">
+        <div className="relative flex aspect-[16/9] w-full flex-col justify-between overflow-hidden rounded-[8px] border border-ink bg-ink p-4 text-left text-white">
           <div className="space-y-1.5">
             <div className="flex items-center justify-between gap-2">
-              <span className="rounded-[8px] bg-[#E9501F] px-2 py-0.5 text-[11px] font-semibold text-white">
+              <span className="rounded-[8px] bg-emphasis px-2 py-0.5 text-[11px] font-semibold text-white">
                 COVER · 표지
               </span>
               <StatusBadge tone={statusBadge.tone}>{statusBadge.label}</StatusBadge>
@@ -822,9 +844,9 @@ export function SlideCanvas({
             <h4 className="line-clamp-2 text-[14px] font-semibold leading-snug text-white">
               {slide.title}
             </h4>
-            <p className="line-clamp-1 text-[12px] text-[#E5E5E5]">{slide.headcopy}</p>
+            <p className="line-clamp-1 text-[12px] text-line">{slide.headcopy}</p>
           </div>
-          <div className="flex items-center justify-between border-t border-white/15 pt-1.5 text-[11px] text-[#8C8C8C] tabular-nums">
+          <div className="flex items-center justify-between border-t border-white/15 pt-1.5 text-[11px] text-ink-subtle tabular-nums">
             <span>{bundle.project.brand_name}</span>
             <span>{bundle.project.period_start} ~ {bundle.project.period_end}</span>
           </div>
@@ -835,25 +857,25 @@ export function SlideCanvas({
     if (isIndex) {
       const partRows = slide.table?.rows ?? [];
       return (
-        <div className="relative flex aspect-[16/9] w-full flex-col justify-between overflow-hidden rounded-[8px] border border-[#E5E5E5] bg-white p-4 text-left">
+        <div className="relative flex aspect-[16/9] w-full flex-col justify-between overflow-hidden rounded-[8px] border border-line bg-white p-4 text-left">
           <div className="flex items-start justify-between gap-2">
             <div>
-              <p className="text-[18px] font-semibold text-[#111111]">
+              <p className="text-[18px] font-semibold text-ink">
                 목차
               </p>
             </div>
             <StatusBadge tone={statusBadge.tone}>{statusBadge.label}</StatusBadge>
           </div>
-          <div className="space-y-0.5 border-t border-[#E5E5E5] pt-1.5 text-[11px] text-[#4A4A4A]">
+          <div className="space-y-0.5 border-t border-line pt-1.5 text-[11px] text-ink-muted">
             {partRows.slice(0, 4).map((r, i) => (
               <div key={i} className="flex items-center justify-between gap-2 truncate">
-                <span className="truncate text-[#111111]">
-                  <span className="mr-1.5 tabular-nums font-semibold text-[#E9501F]">
+                <span className="truncate text-ink">
+                  <span className="mr-1.5 tabular-nums font-semibold text-emphasis">
                     {String(i).padStart(2, "0")}
                   </span>
                   {r[1]}
                 </span>
-                <span className="shrink-0 tabular-nums text-[#8C8C8C]">{r[3]}</span>
+                <span className="shrink-0 tabular-nums text-ink-subtle">{r[3]}</span>
               </div>
             ))}
           </div>
@@ -863,10 +885,10 @@ export function SlideCanvas({
 
     if (isDivider) {
       return (
-        <div className="relative flex aspect-[16/9] w-full flex-col justify-between overflow-hidden rounded-[8px] border border-[#111111] bg-[#111111] p-4 text-left text-white">
+        <div className="relative flex aspect-[16/9] w-full flex-col justify-between overflow-hidden rounded-[8px] border border-ink bg-ink p-4 text-left text-white">
           <div className="space-y-1.5">
             <div className="flex items-center justify-between gap-2">
-              <span className="rounded-[8px] bg-[#E9501F] px-2 py-0.5 text-[12px] font-semibold text-white">
+              <span className="rounded-[8px] bg-emphasis px-2 py-0.5 text-[12px] font-semibold text-white">
                 {SECTION_LABELS[slide.section_code]}
               </span>
               <StatusBadge tone={statusBadge.tone}>{statusBadge.label}</StatusBadge>
@@ -874,11 +896,11 @@ export function SlideCanvas({
             <h4 className="line-clamp-2 text-[14px] font-semibold leading-snug text-white">
               {slide.title}
             </h4>
-            <p className="line-clamp-2 text-[12px] text-[#E5E5E5]">
+            <p className="line-clamp-2 text-[12px] text-line">
               {slide.headcopy}
             </p>
           </div>
-          <div className="flex items-center justify-between border-t border-white/15 pt-1.5 text-[12px] text-[#8C8C8C] tabular-nums">
+          <div className="flex items-center justify-between border-t border-white/15 pt-1.5 text-[12px] text-ink-subtle tabular-nums">
             <span>섹션 구분</span>
             <span>{String(slide.slide_order).padStart(2, "0")}</span>
           </div>
@@ -889,30 +911,30 @@ export function SlideCanvas({
     return (
       <div
         className={`flex aspect-[16/9] w-full flex-col justify-between overflow-hidden rounded-[8px] border bg-white p-3.5 text-left ${
-          isIndex ? "border-[#F9C8B8] bg-[#FFF3EE]" : "border-[#E5E5E5]"
+          isIndex ? "border-emphasis-line bg-emphasis-soft" : "border-line"
         }`}
       >
         <div className="space-y-1.5">
           <div className="flex items-center justify-between gap-2">
-            <span className="text-[12px] font-semibold text-[#E9501F]">
+            <span className="text-[12px] font-semibold text-ink-muted">
               {isIndex ? "목차" : SECTION_LABELS[slide.section_code]}
             </span>
             <StatusBadge tone={statusBadge.tone}>{statusBadge.label}</StatusBadge>
           </div>
-          <h4 className="line-clamp-2 text-[13px] font-semibold leading-snug text-[#111111]">
+          <h4 className="line-clamp-2 text-[13px] font-semibold leading-snug text-ink">
             {slide.title}
           </h4>
-          <p className="line-clamp-2 text-[12px] text-[#4A4A4A]">
+          <p className="line-clamp-2 text-[12px] text-ink-muted">
             {slide.headcopy}
           </p>
         </div>
 
-        <div className="flex items-center justify-between border-t border-[#E5E5E5] pt-1.5 text-[12px] text-[#8C8C8C] tabular-nums">
+        <div className="flex items-center justify-between border-t border-line pt-1.5 text-[12px] text-ink-subtle tabular-nums">
           <span>
             핵심 지표 {slide.kpi_cards.length} · 근거 {slide.bullets.length}
           </span>
           {slide.qc_flag && (
-            <span className="font-semibold text-[#E9501F]">{slide.qc_flag}</span>
+            <span className="font-semibold text-emphasis">{slide.qc_flag}</span>
           )}
         </div>
       </div>
@@ -923,10 +945,10 @@ export function SlideCanvas({
   if (isCover) {
     return (
       <SlideStage>
-        <div className="relative flex h-[720px] w-[1280px] flex-col justify-between overflow-hidden border border-[#111111] bg-[#111111] px-14 py-12 text-white">
+        <div className="relative flex h-[720px] w-[1280px] flex-col justify-between overflow-hidden border border-ink bg-ink px-14 py-12 text-white">
 
           <div className="flex items-center justify-between">
-            <span className="text-[13px] font-semibold text-[#E9501F]">
+            <span className="text-[13px] font-semibold text-emphasis">
               {bundle.project.industry_category}
             </span>
           </div>
@@ -958,14 +980,14 @@ export function SlideCanvas({
               onSelectSlot={onSelectSlot}
               onEditingChange={setIsActivelyEditing}
               onCommit={(val) => onPatchSlide?.({ headcopy: val })}
-              className="mt-5 text-[22px] font-semibold text-[#E5E5E5] break-keep"
+              className="mt-5 text-[22px] font-semibold text-line break-keep"
             />
-            <p className="mt-4 text-[15px] text-[#8C8C8C] tabular-nums">
+            <p className="mt-4 text-[15px] text-ink-subtle tabular-nums">
               조사 기간: {bundle.project.period_start} ~ {bundle.project.period_end}
             </p>
           </div>
 
-          <div className="flex items-center justify-between border-t border-white/15 pt-4 text-[13px] text-[#8C8C8C]">
+          <div className="flex items-center justify-between border-t border-white/15 pt-4 text-[13px] text-ink-subtle">
             <EditableText
               value={slide.footnote ?? "PTKOREA"}
               slotKey="footnote"
@@ -999,15 +1021,15 @@ export function SlideCanvas({
 
     return (
       <SlideStage>
-        <div className="relative flex h-[720px] w-[1280px] flex-col justify-between overflow-hidden border border-[#E5E5E5] bg-white px-14 py-11 text-[#111111]">
+        <div className="relative flex h-[720px] w-[1280px] flex-col justify-between overflow-hidden border border-line bg-white px-14 py-11 text-ink">
 
           <div className="my-auto grid grid-cols-[340px_1fr] items-start gap-12">
             {/* Left Minimal Anchor */}
             <div className="pt-2">
-              <h2 className="text-[52px] font-semibold leading-[1.15] text-[#111111]">
+              <h2 className="text-[52px] font-semibold leading-[1.15] text-ink">
                 목차
               </h2>
-              <p className="mt-5 text-[17px] font-semibold text-[#111111]">
+              <p className="mt-5 text-[17px] font-semibold text-ink">
                 {bundle.project.brand_name} · {bundle.project.product_name}
               </p>
               {editable({
@@ -1017,12 +1039,12 @@ export function SlideCanvas({
                 label: "목차 부제",
                 fontSize: 14,
                 onCommit: (val) => onPatchSlide?.({ headcopy: val }),
-                className: "mt-1.5 text-[14px] text-[#4A4A4A] tabular-nums",
+                className: "mt-1.5 text-[14px] text-ink-muted tabular-nums",
               })}
             </div>
 
             {/* Right Clean Hairline List */}
-            <div className="divide-y divide-[#E5E5E5] border-y border-[#E5E5E5]">
+            <div className="divide-y divide-line border-y border-line">
               {rows.map((row, idx) => {
                 const rawPart = String(row[0] ?? `PART ${idx}`);
                 const numCode = rawPart.replace("PART ", "").padStart(2, "0");
@@ -1052,12 +1074,12 @@ export function SlideCanvas({
                         })}
                     className={`flex w-full items-center justify-between gap-6 py-5 text-left transition-colors ${
                       targetSlide && onSelectSlide && !isEditMode
-                        ? "hover:bg-[#FAFAFA] cursor-pointer px-2 -mx-2 rounded-[8px]"
+                        ? "hover:bg-surface cursor-pointer px-2 -mx-2 rounded-[8px]"
                         : ""
                     }`}
                   >
                     <div className="flex min-w-0 items-center gap-5">
-                      <span className="w-9 shrink-0 tabular-nums text-[19px] font-semibold text-[#E9501F] tabular-nums">
+                      <span className="w-9 shrink-0 tabular-nums text-[19px] font-semibold text-ink-muted tabular-nums">
                         {numCode}
                       </span>
                       {editable({
@@ -1067,15 +1089,15 @@ export function SlideCanvas({
                         fontSize: 19,
                         singleLine: true,
                         onCommit: (val) => commitTableCell(idx, 1, val),
-                        className: "break-keep text-[19px] font-semibold text-[#111111]",
+                        className: "break-keep text-[19px] font-semibold text-ink",
                       })}
                     </div>
                     <div className="flex shrink-0 items-center gap-3 tabular-nums">
-                      <span className=" tabular-nums text-[15px] font-semibold text-[#111111]">
+                      <span className=" tabular-nums text-[15px] font-semibold text-ink">
                         {pageLabel}
                       </span>
                       {countLabel && (
-                        <span className="w-11 text-right text-[13px] text-[#8C8C8C]">
+                        <span className="w-11 text-right text-[13px] text-ink-subtle">
                           {countLabel}
                         </span>
                       )}
@@ -1086,7 +1108,7 @@ export function SlideCanvas({
             </div>
           </div>
 
-          <div className="flex items-center justify-between border-t border-[#E5E5E5] pt-3 text-[12px] text-[#4A4A4A]">
+          <div className="flex items-center justify-between border-t border-line pt-3 text-[12px] text-ink-muted">
             {editable({
               value:
                 slide.footnote ??
@@ -1110,25 +1132,25 @@ export function SlideCanvas({
   if (isDivider) {
     return (
       <SlideStage>
-        <div className="relative flex h-[720px] w-[1280px] flex-col justify-between overflow-hidden border border-[#111111] bg-[#111111] px-14 py-12 text-white">
+        <div className="relative flex h-[720px] w-[1280px] flex-col justify-between overflow-hidden border border-ink bg-ink px-14 py-12 text-white">
 
           <div className="flex shrink-0 items-center justify-between gap-3">
             <div className="flex items-center gap-2.5 text-[12px] font-semibold">
-              <span className=" tabular-nums text-[#E9501F]">
+              <span className=" tabular-nums text-ink-subtle">
                 {String(slide.slide_order).padStart(2, "0")}
               </span>
-              <span className="text-[#4A4A4A]">|</span>
-              <span className="text-[#E5E5E5]">
+              <span className="text-ink-muted">|</span>
+              <span className="text-line">
                 {bundle.project.brand_name} · {bundle.project.product_name}
               </span>
             </div>
-            <span className=" tabular-nums text-[12px] text-[#4A4A4A] tabular-nums">
+            <span className=" tabular-nums text-[12px] text-ink-muted tabular-nums">
               {String(slide.slide_order).padStart(2, "0")} / {String(bundle.slides.length).padStart(2, "0")}
             </span>
           </div>
 
           <div className="my-auto space-y-4">
-            <p className="text-[14px] font-semibold text-[#E9501F]">
+            <p className="text-[14px] font-semibold text-emphasis">
               {SECTION_LABELS[slide.section_code]}
             </p>
             <EditableText
@@ -1157,11 +1179,11 @@ export function SlideCanvas({
               onSelectSlot={onSelectSlot}
               onEditingChange={setIsActivelyEditing}
               onCommit={(val) => onPatchSlide?.({ headcopy: val })}
-              className="max-w-4xl text-[19px] leading-relaxed text-[#E5E5E5] break-keep"
+              className="max-w-4xl text-[19px] leading-relaxed text-line break-keep"
             />
           </div>
 
-          <div className="flex shrink-0 items-center justify-between border-t border-white/15 pt-4 text-[13px] text-[#8C8C8C]">
+          <div className="flex shrink-0 items-center justify-between border-t border-white/15 pt-4 text-[13px] text-ink-subtle">
             <EditableText
               value={slide.footnote ?? "PTKOREA"}
               slotKey="footnote"
@@ -1293,15 +1315,15 @@ export function SlideCanvas({
       <div className="flex h-full flex-col justify-start">
         {dedupedSourceTag && (
           <div className="mb-1.5 flex shrink-0 justify-end">
-            <span className="text-[12px] text-[#4A4A4A]">
+            <span className="text-[12px] text-ink-muted">
               기준: {dedupedSourceTag}
             </span>
           </div>
         )}
         {/* 한 장에 들어갈 만큼만 행이 온다 (BE slide_pagination 이 넘치는 표를 이어지는 장으로 나눔) — 스크롤 없음 */}
-        <div className="border-t border-b border-[#111111] border-b-[#E5E5E5] bg-white">
+        <div className="border-t border-b border-ink border-b-line bg-white">
           <table className={`w-full text-left ${tblTextSize}`}>
-            <thead className="bg-[#FAFAFA] text-[#111111]">
+            <thead className="bg-surface text-ink">
               <tr>
                 {headers.map((header, idx) => {
                   const origCol = origColIndices[idx] ?? idx;
@@ -1309,7 +1331,7 @@ export function SlideCanvas({
                   return (
                     <th
                       key={idx}
-                      className={`whitespace-nowrap border-b border-[#111111] ${isAppendix ? "px-3" : "px-4"} font-semibold ${thTextSize} ${
+                      className={`whitespace-nowrap border-b border-ink ${isAppendix ? "px-3" : "px-4"} font-semibold ${thTextSize} ${
                         numericCols[idx] ? "text-right" : "text-left"
                       }`}
                     >
@@ -1331,9 +1353,9 @@ export function SlideCanvas({
                 })}
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#E5E5E5]">
+            <tbody className="divide-y divide-line">
               {rows.map((row, rIdx) => (
-                <tr key={rIdx} className={rIdx % 2 === 1 ? "bg-[#FAFAFA]" : "bg-white"}>
+                <tr key={rIdx} className={rIdx % 2 === 1 ? "bg-surface" : "bg-white"}>
                   {row.map((cell, cIdx) => {
                     const trimmed = String(cell ?? "").trim();
                     const headerName = headers[cIdx] ?? "";
@@ -1349,8 +1371,8 @@ export function SlideCanvas({
                           isNumCol ? "text-right tabular-nums " : ""
                         }${
                           cIdx === 0
-                            ? `${trimmed.length <= 18 ? "whitespace-nowrap " : ""}font-semibold text-[#111111]`
-                            : "text-[#111111]"
+                            ? `${trimmed.length <= 18 ? "whitespace-nowrap " : ""}font-semibold text-ink`
+                            : "text-ink"
                         }`}
                       >
                         {/* URL 칸은 편집 모드에서도 줄인 링크로 보인다 (긴 원문 URL 이 장 밖으로 넘치지 않게) */}
@@ -1361,17 +1383,17 @@ export function SlideCanvas({
                               target="_blank"
                               rel="noreferrer"
                               title={trimmed}
-                              className="break-all font-semibold text-[#E9501F] underline decoration-[#E9501F]/40 underline-offset-2 hover:text-[#111111]"
+                              className="break-all font-semibold text-emphasis underline decoration-emphasis/40 underline-offset-2 hover:text-ink"
                             >
                               {shortUrlLabel(trimmed)} ↗
                             </a>
                           ) : (
-                            <span className="whitespace-nowrap text-[#4A4A4A]">
+                            <span className="whitespace-nowrap text-ink-muted">
                               {formatUrlHost(trimmed)}
                             </span>
                           )
                         ) : isPagePillCol && !isEditMode ? (
-                          <span className="whitespace-nowrap tabular-nums text-[13px] font-semibold text-[#E9501F]">
+                          <span className="whitespace-nowrap tabular-nums text-[13px] font-semibold text-emphasis">
                             {trimmed}
                           </span>
                         ) : isEditMode ? (
@@ -1440,11 +1462,11 @@ export function SlideCanvas({
     return (
       <div
         key={idx}
-        className={`flex flex-col justify-center border-b border-[#E5E5E5] last:border-b-0 ${padCls}`}
+        className={`flex flex-col justify-center border-b border-line last:border-b-0 ${padCls}`}
       >
         <div className="flex items-start gap-3">
           <span
-            className={`flex shrink-0 items-center tabular-nums font-semibold text-[#E9501F] tabular-nums ${lineHCls} ${numCls}`}
+            className={`flex shrink-0 items-center tabular-nums font-semibold text-ink-muted tabular-nums ${lineHCls} ${numCls}`}
           >
             {String(idx + 1).padStart(2, "0")}
           </span>
@@ -1456,11 +1478,11 @@ export function SlideCanvas({
               label: `핵심 발견 ${idx + 1}`,
               fontSize: sizeMode === "full" ? 18 : sizeMode === "panel" ? 15.5 : 14,
               onCommit: (val) => commitBullet(idx, val),
-              className: `break-keep font-semibold text-[#111111] ${claimCls}`,
+              className: `break-keep font-semibold text-ink ${claimCls}`,
             })}
             {bullet.evidence_quote &&
               !bullet.claim.includes(bullet.evidence_quote) && (
-                <p className={`break-keep text-[#4A4A4A] ${quoteCls}`}>
+                <p className={`break-keep text-ink-muted ${quoteCls}`}>
                   {bullet.evidence_quote}
                 </p>
               )}
@@ -1473,32 +1495,18 @@ export function SlideCanvas({
   // Main 16:9 (1280 x 720) Horizontal Slide Frame
   return (
     <SlideStage>
-      <div className="relative flex h-[720px] w-[1280px] flex-col justify-between overflow-hidden border border-[#E5E5E5] bg-white px-7 py-4">
+      <div className="relative flex h-[720px] w-[1280px] flex-col justify-between overflow-hidden border border-line bg-white px-7 py-4">
 
         {/* Top Slide Header — 3-Second Rule Visual Hierarchy (Breadcrumb small -> Action Title HERO) */}
-        <div className="shrink-0 space-y-1 border-b border-[#E5E5E5] pb-2.5">
+        <div className="shrink-0 space-y-1 border-b border-line pb-2.5">
           <div className="flex items-center justify-between gap-2 text-[13px]">
             <div className="flex min-w-0 items-center gap-2">
-              <span className="shrink-0 font-semibold text-[#E9501F]">
+              <span className="shrink-0 font-semibold text-ink-muted">
                 {isIndex ? "00. 목차" : SECTION_LABELS[slide.section_code]}
               </span>
-              <span className="text-[#E5E5E5]">·</span>
-              <EditableText
-                value={slide.title}
-                slotKey="title"
-                label="장표 소제목"
-                defaultFontSize={13}
-                isEditMode={isEditMode}
-                selectedSlotKey={selectedSlotKey}
-                styleOverride={styleMap.title}
-                onSelectSlot={onSelectSlot}
-                onEditingChange={setIsActivelyEditing}
-                singleLine
-                onCommit={(val) => onPatchSlide?.({ title: val })}
-                className="break-keep text-[#4A4A4A]"
-              />
+
             </div>
-            <span className="shrink-0 tabular-nums font-semibold text-[#8C8C8C] tabular-nums">
+            <span className="shrink-0 tabular-nums font-semibold text-ink-subtle tabular-nums">
               {String(slide.slide_order).padStart(2, "0")} / {String(bundle.slides.length).padStart(2, "0")}
             </span>
           </div>
@@ -1515,7 +1523,7 @@ export function SlideCanvas({
             onSelectSlot={onSelectSlot}
             onEditingChange={setIsActivelyEditing}
             onCommit={(val) => onPatchSlide?.({ headcopy: val })}
-            className={`break-keep font-semibold text-[#111111] ${
+            className={`break-keep font-semibold text-ink ${
               slide.headcopy.length <= 44
                 ? "text-[26px] leading-[1.24]"
                 : slide.headcopy.length <= 68
@@ -1528,7 +1536,7 @@ export function SlideCanvas({
         {/* Optional Minimalist KPI Strip on Light Surface */}
         {visibleKpiCards.length > 0 && !hasSns && (
           <div
-            className={`mt-2.5 grid shrink-0 gap-5 rounded-[8px] border border-[#E5E5E5] bg-[#FAFAFA] px-4 py-2.5 ${
+            className={`mt-2.5 grid shrink-0 gap-5 ${
               visibleKpiCards.length === 1
                 ? "grid-cols-1"
                 : visibleKpiCards.length === 2
@@ -1553,7 +1561,7 @@ export function SlideCanvas({
                   disabled={isActivelyEditing}
                   onSelectFact={onSelectFact}
                   className={`border-t pt-2 ${
-                    idx === 0 ? "border-[#E9501F]" : "border-[#111111]"
+                    idx === 0 ? "border-emphasis" : "border-ink"
                   }`}
                 >
                   <EditableText
@@ -1574,7 +1582,7 @@ export function SlideCanvas({
                       );
                       onPatchSlide?.({ kpi_cards: next });
                     }}
-                    className="break-keep text-[13px] font-semibold text-[#4A4A4A]"
+                    className="break-keep text-[13px] font-semibold text-ink-muted"
                   />
                   <div className="mt-0.5 flex items-baseline gap-2.5">
                     <EditableText
@@ -1595,7 +1603,7 @@ export function SlideCanvas({
                         onPatchSlide?.({ kpi_cards: next });
                       }}
                       className={`whitespace-nowrap text-[28px] font-semibold leading-tight tabular-nums ${
-                        idx === 0 ? "text-[#E9501F]" : "text-[#111111]"
+                        idx === 0 ? "text-emphasis" : "text-ink"
                       }`}
                     />
                     {kpi.delta && (
@@ -1617,13 +1625,13 @@ export function SlideCanvas({
                           onPatchSlide?.({ kpi_cards: next });
                         }}
                         className={`break-keep text-[13px] font-semibold tabular-nums ${
-                          kpi.delta.startsWith("-") ? "text-[#DC2626]" : "text-[#111111]"
+                          kpi.delta.startsWith("-") ? "text-negative" : "text-ink"
                         }`}
                       />
                     )}
                   </div>
                   {kpi.basis && (
-                    <p className="break-keep text-[12px] text-[#8C8C8C]">{kpi.basis}</p>
+                    <p className="break-keep text-[12px] text-ink-subtle">{kpi.basis}</p>
                   )}
                 </EvidenceHoverWrap>
               );
@@ -1633,9 +1641,9 @@ export function SlideCanvas({
 
         {/* UX 1-④: '읽는 법(How to Read)' Guide Strip */}
         {readingGuide && !hasSns && !isAsIsToBe && (
-          <div className="mt-2 flex shrink-0 items-center gap-2 rounded-[8px] bg-[#FAFAFA] px-3 py-1.5 text-[12px]">
-            <span className="shrink-0 font-semibold text-[#E9501F]">읽는 법</span>
-            <span className="text-[#E5E5E5]">|</span>
+          <div className="mt-2 flex shrink-0 items-center gap-2 border-t border-line pt-1.5 text-[12px]">
+            <span className="shrink-0 font-semibold text-ink-muted">읽는 법</span>
+            <span className="text-line">|</span>
             {editable({
               value: readingGuide,
               slotKey: "reading_guide",
@@ -1650,7 +1658,7 @@ export function SlideCanvas({
                   patchAsset(readingGuideRef.asset, { caption: val });
                 }
               },
-              className: "break-keep text-[#4A4A4A]",
+              className: "break-keep text-ink-muted",
             })}
           </div>
         )}
@@ -1661,18 +1669,13 @@ export function SlideCanvas({
             <div className="flex h-full flex-col justify-between gap-3">
               {/* Top Hero Insights for SNS TOP 5 (Why viral + common pattern) */}
               {slide.bullets.length > 0 && (
-                <div className="grid shrink-0 grid-cols-3 gap-5 border-b border-[#E5E5E5] pb-3">
+                <div className="grid shrink-0 grid-cols-3 gap-5 border-b border-line pb-3">
                   {slide.bullets.slice(0, 3).map((b, i) => (
                     <div
                       key={i}
-                      className={`border-t pt-2 ${
-                        i === 0 ? "border-[#E9501F]" : "border-[#111111]"
-                      }`}
+                      className="min-w-0"
                     >
-                      <div className="flex items-start gap-2.5">
-                        <span className="flex h-[21px] shrink-0 items-center tabular-nums text-[14px] font-semibold text-[#E9501F] tabular-nums">
-                          {String(i + 1).padStart(2, "0")}
-                        </span>
+                      <div>
                         {editable({
                           as: "p",
                           value: b.claim,
@@ -1680,7 +1683,7 @@ export function SlideCanvas({
                           label: `SNS 발견 ${i + 1}`,
                           fontSize: 15,
                           onCommit: (val) => commitBullet(i, val),
-                          className: "break-keep text-[15px] font-semibold leading-[21px] text-[#111111]",
+                          className: "break-keep text-[15px] font-semibold leading-[21px] text-ink",
                         })}
                       </div>
                     </div>
@@ -1688,16 +1691,10 @@ export function SlideCanvas({
                 </div>
               )}
 
-              {/* Bottom Clean 5-Column Visual Proof Strip (Thumbnails expand dynamically) */}
-              {/* 카드마다 제목·썸네일·설명 줄을 같은 높이로 맞춘다(subgrid) — 설명이 길어도 잘리지 않음 */}
+              {/* 인기 게시물은 가로 순위 목록 — 행마다 썸네일 · 제목·본문 · 지표 칸의 x 위치가 같다 */}
               <div
-                className={`grid min-h-0 flex-1 grid-rows-[auto_minmax(0,1fr)_auto] gap-x-4 ${
-                  snsAssets.length >= 4
-                    ? "grid-cols-5"
-                    : snsAssets.length === 3
-                      ? "grid-cols-3"
-                      : "grid-cols-2"
-                }`}
+                className="grid min-h-0 flex-1 border-b border-line"
+                style={{ gridTemplateRows: `repeat(${Math.max(1, Math.min(snsAssets.length, 5))}, minmax(0, 1fr))` }}
               >
                 {snsAssets.slice(0, 5).map((asset, idx) => {
                   const matchedPost = snsPostsForSlide[idx];
@@ -1707,32 +1704,11 @@ export function SlideCanvas({
                   return (
                     <div
                       key={`${asset.title}-${idx}`}
-                      className={`row-span-3 grid min-h-0 grid-rows-subgrid border-t pt-2 ${
-                        idx === 0 ? "border-[#E9501F]" : "border-[#E5E5E5]"
+                      className={`grid min-h-0 grid-cols-[184px_minmax(0,1fr)_260px] items-center gap-5 py-1.5 ${
+                        idx === 0 ? "" : "border-t border-line"
                       }`}
                     >
-                      <div className="mb-1.5 flex items-start justify-between gap-1 text-[14px] font-semibold">
-                        <span
-                          className={`break-keep ${
-                            idx === 0 ? "text-[#E9501F]" : "text-[#111111]"
-                          }`}
-                        >
-                          {editable({
-                            value: asset.title,
-                            slotKey: `sns.${idx}.title`,
-                            label: `SNS ${idx + 1} 제목`,
-                            fontSize: 14,
-                            singleLine: true,
-                            onCommit: (val) => patchAsset(asset, { title: val }),
-                          })}
-                        </span>
-                        {Boolean(asset.metadata?.is_collab) && (
-                          <span className="shrink-0 text-[12px] font-semibold text-[#4A4A4A]">
-                            협업
-                          </span>
-                        )}
-                      </div>
-                      <div className="min-h-0 overflow-hidden bg-[#FAFAFA]">
+                      <div className="h-full min-h-0 w-full overflow-hidden">
                         {thumbUrl ? (
                           <img
                             src={thumbUrl}
@@ -1742,48 +1718,59 @@ export function SlideCanvas({
                               (e.currentTarget as HTMLImageElement).style.display = "none";
                             }}
                           />
-                        ) : (
-                          <div className="flex h-full items-center justify-center text-[13px] text-[#8C8C8C]">
-                            썸네일 미제공
-                          </div>
-                        )}
+                        ) : null}
                       </div>
-                      <div className="mt-2 space-y-1">
-                        {editable({
-                          as: "p",
-                          value: asset.caption ?? "",
-                          slotKey: `sns.${idx}.caption`,
-                          label: `SNS ${idx + 1} 지표`,
-                          fontSize: 14,
-                          singleLine: true,
-                          onCommit: (val) => patchAsset(asset, { caption: val }),
-                          className: "break-keep text-[14px] font-semibold leading-tight text-[#111111] tabular-nums",
-                        })}
+                      <div className="min-w-0">
+                        <p className="flex items-baseline gap-2 text-[15px] font-semibold">
+                          <span className={`break-keep ${idx === 0 ? "text-emphasis" : "text-ink"}`}>
+                            {editable({
+                              value: asset.title,
+                              slotKey: `sns.${idx}.title`,
+                              label: `SNS ${idx + 1} 제목`,
+                              fontSize: 15,
+                              singleLine: true,
+                              onCommit: (val) => patchAsset(asset, { title: val }),
+                            })}
+                          </span>
+                          {Boolean(asset.metadata?.is_collab) && (
+                            <span className="shrink-0 text-[13px] font-semibold text-ink-muted">협업</span>
+                          )}
+                        </p>
                         {asset.annotation_text &&
                           editable({
                             as: "p",
-                            value: asset.annotation_text,
+                            value: cleanSnsText(asset.annotation_text),
                             slotKey: `sns.${idx}.annotation`,
                             label: `SNS ${idx + 1} 설명`,
-                            fontSize: 13,
+                            fontSize: 14,
                             onCommit: (val) => patchAsset(asset, { annotation_text: val }),
-                            className: "break-keep text-[13px] leading-snug text-[#4A4A4A]",
+                            className: "mt-1 line-clamp-2 break-keep text-[14px] leading-snug text-ink-muted",
                           })}
                       </div>
+                      {editable({
+                        as: "p",
+                        value: normalizeSnsMetric(asset.caption ?? ""),
+                        slotKey: `sns.${idx}.caption`,
+                        label: `SNS ${idx + 1} 지표`,
+                        fontSize: 15,
+                        singleLine: true,
+                        onCommit: (val) => patchAsset(asset, { caption: val }),
+                        className: "break-keep text-right text-[15px] font-semibold leading-snug text-ink tabular-nums",
+                      })}
                     </div>
                   );
                 })}
               </div>
             </div>
           ) : isAsIsToBe && slide.as_is_to_be ? (
-            <div className="grid h-full grid-cols-3 divide-x divide-[#E5E5E5]">
-              <div className="flex flex-col border-t border-t-[#111111] pr-6 pt-3">
-                <span className="shrink-0 text-[17px] font-semibold text-[#4A4A4A]">
+            <div className="grid h-full grid-cols-3 divide-x divide-line">
+              <div className="flex flex-col border-t border-t-ink pr-6 pt-3">
+                <span className="shrink-0 text-[17px] font-semibold text-ink-muted">
                   현재 진단
                 </span>
                 <ul className="mt-4 flex flex-1 flex-col justify-evenly">
                   {slide.as_is_to_be.as_is_points.map((pt, idx) => (
-                    <li key={idx} className="flex items-start gap-1.5 break-keep text-[16px] leading-[1.55] text-[#111111]">
+                    <li key={idx} className="flex items-start gap-1.5 break-keep text-[16px] leading-[1.55] text-ink">
                       <span className="shrink-0">{idx + 1}.</span>
                       <EditableText
                         value={pt}
@@ -1811,13 +1798,13 @@ export function SlideCanvas({
                 </ul>
               </div>
 
-              <div className="flex flex-col border-t border-t-[#E9501F] px-6 pt-3">
-                <span className="shrink-0 text-[17px] font-semibold text-[#E9501F]">
+              <div className="flex flex-col border-t border-t-emphasis px-6 pt-3">
+                <span className="shrink-0 text-[17px] font-semibold text-emphasis">
                   핵심 과제
                 </span>
                 <ul className="mt-4 flex flex-1 flex-col justify-evenly">
                   {slide.as_is_to_be.key_issues.map((pt, idx) => (
-                    <li key={idx} className="flex items-start gap-1.5 break-keep text-[16px] leading-[1.55] text-[#111111]">
+                    <li key={idx} className="flex items-start gap-1.5 break-keep text-[16px] leading-[1.55] text-ink">
                       <span className="shrink-0">{idx + 1}.</span>
                       <EditableText
                         value={pt}
@@ -1845,13 +1832,13 @@ export function SlideCanvas({
                 </ul>
               </div>
 
-              <div className="flex flex-col border-t border-t-[#111111] pl-6 pt-3">
-                <span className="shrink-0 text-[17px] font-semibold text-[#111111]">
+              <div className="flex flex-col border-t border-t-ink pl-6 pt-3">
+                <span className="shrink-0 text-[17px] font-semibold text-ink">
                   개선 방향
                 </span>
                 <ul className="mt-4 flex flex-1 flex-col justify-evenly">
                   {slide.as_is_to_be.to_be_directions.map((pt, idx) => (
-                    <li key={idx} className="flex items-start gap-1.5 break-keep text-[16px] font-semibold leading-[1.55] text-[#111111]">
+                    <li key={idx} className="flex items-start gap-1.5 break-keep text-[16px] font-semibold leading-[1.55] text-ink">
                       <span className="shrink-0">{idx + 1}.</span>
                       <EditableText
                         value={pt}
@@ -1938,13 +1925,13 @@ export function SlideCanvas({
                       <div
                         key={origRowIdx}
                         style={{ gridTemplateColumns }}
-                        className={`grid min-h-0 shrink-0 items-center gap-5 rounded-[8px] border bg-white px-5 ${
+                        className={`grid min-h-0 shrink-0 items-center gap-5 border-t border-line ${
                           compactRows ? "py-2.5" : "py-4"
-                        } ${isPrimary ? "border-[#E9501F]" : "border-[#E5E5E5]"}`}
+                        }`}
                       >
                         {anyImage && (
                           <div
-                            className="flex items-center justify-center overflow-hidden rounded-[8px] bg-[#FAFAFA]"
+                            className="flex items-center justify-center overflow-hidden"
                             style={{ width: imgPx, height: imgPx }}
                           >
                             {extra?.local_path ? (
@@ -1962,13 +1949,13 @@ export function SlideCanvas({
                             <div className="flex items-center gap-2">
                               <span
                                 className={` tabular-nums text-[13px] font-semibold tabular-nums ${
-                                  isPrimary ? "text-[#E9501F]" : "text-[#8C8C8C]"
+                                  isPrimary ? "text-emphasis" : "text-ink-subtle"
                                 }`}
                               >
                                 {String(rIdx + 1).padStart(2, "0")}
                               </span>
                               {isPrimary && (
-                                <span className="rounded-[8px] bg-[#FFF3EE] px-2 py-0.5 text-[11px] font-semibold text-[#E9501F]">
+                                <span className="text-[11px] font-semibold text-emphasis">
                                   주력 라인업
                                 </span>
                               )}
@@ -1986,7 +1973,7 @@ export function SlideCanvas({
                               onEditingChange={setIsActivelyEditing}
                               singleLine
                               onCommit={(val) => commitProdCell(origRowIdx, 0, val)}
-                              className="mt-1 block break-keep text-[19px] font-semibold leading-snug text-[#111111]"
+                              className="mt-1 block break-keep text-[19px] font-semibold leading-snug text-ink"
                             />
                           </div>
                         </div>
@@ -1995,17 +1982,17 @@ export function SlideCanvas({
                           evidence={cardEv}
                           disabled={isActivelyEditing}
                           onSelectFact={onSelectFact}
-                          className="rounded-[8px] bg-[#FAFAFA] px-4 py-3"
+                          className=""
                         >
                           <span
-                            className={`text-[12px] font-semibold ${isPrimary ? "text-[#E9501F]" : "text-[#4A4A4A]"}`}
+                            className={`text-[12px] font-semibold ${isPrimary ? "text-emphasis" : "text-ink-muted"}`}
                           >
                             핵심 스펙 · 차별점
                           </span>
                           <ul className={compactRows ? "mt-1 flex flex-wrap gap-x-4 gap-y-0.5" : "mt-1.5 space-y-1"}>
                             {(specs.length > 0 ? specs : ["-"]).map((spec, sIdx) => (
-                              <li key={sIdx} className="flex items-start gap-2 text-[15px] font-semibold leading-snug text-[#111111]">
-                                <span className={`mt-[7px] h-1.5 w-1.5 shrink-0 rounded-full ${isPrimary ? "bg-[#E9501F]" : "bg-[#111111]"}`} />
+                              <li key={sIdx} className="flex items-start gap-2 text-[15px] font-semibold leading-snug text-ink">
+                                <span className={`mt-[7px] h-1.5 w-1.5 shrink-0 rounded-full ${isPrimary ? "bg-emphasis" : "bg-ink"}`} />
                                 <EditableText
                                   value={spec}
                                   slotKey={`prod.${origRowIdx}.1.${sIdx}`}
@@ -2032,7 +2019,7 @@ export function SlideCanvas({
                         <div className="min-w-0 space-y-2">
                           {sideItems.map((it) => (
                             <div key={it.col}>
-                              <span className="text-[11px] font-semibold text-[#4A4A4A]">{it.label}</span>
+                              <span className="text-[11px] font-semibold text-ink-muted">{it.label}</span>
                               <EditableText
                                 as="p"
                                 value={it.text}
@@ -2045,7 +2032,7 @@ export function SlideCanvas({
                                 onSelectSlot={onSelectSlot}
                                 onEditingChange={setIsActivelyEditing}
                                 onCommit={(val) => commitProdCell(origRowIdx, it.col, val)}
-                                className="mt-0.5 break-keep text-[14px] leading-snug text-[#111111]"
+                                className="mt-0.5 break-keep text-[14px] leading-snug text-ink"
                               />
                             </div>
                           ))}
@@ -2054,8 +2041,8 @@ export function SlideCanvas({
                         {anyReview && (
                           <div className="min-w-0">
                             {reviews.length > 0 ? (
-                              <div className="rounded-[8px] border border-[#E5E5E5] px-3.5 py-2.5">
-                                <span className="text-[11px] font-semibold text-[#4A4A4A]">
+                              <div>
+                                <span className="text-[11px] font-semibold text-ink-muted">
                                   {reviewIsSummary ? "소비자 후기 요약" : "소비자 후기"}
                                 </span>
                                 <ul className="mt-1 space-y-1">
@@ -2066,17 +2053,17 @@ export function SlideCanvas({
                                         <span
                                           className={`mr-1 font-semibold ${
                                             tone === "POSITIVE"
-                                              ? "text-[#111111]"
+                                              ? "text-ink"
                                               : tone === "NEGATIVE"
-                                                ? "text-[#DC2626]"
-                                                : "text-[#8C8C8C]"
+                                                ? "text-negative"
+                                                : "text-ink-subtle"
                                           }`}
                                         >
                                           {tone === "POSITIVE" ? "+" : tone === "NEGATIVE" ? "−" : "·"}
                                         </span>
-                                        <span className="text-[#111111]">{rv.text}</span>
+                                        <span className="text-ink">{rv.text}</span>
                                         {rv.source_name ? (
-                                          <span className="ml-1.5 text-[11px] text-[#8C8C8C]">
+                                          <span className="ml-1.5 text-[11px] text-ink-subtle">
                                             {/^[a-z_]+$/.test(rv.source_name) // 채널 키(naver_blog 등)는 사람이 읽는 이름으로
                                               ? CHANNEL_META[normalizeChannelKey(rv.source_name)].label
                                               : rv.source_name}
@@ -2128,11 +2115,11 @@ export function SlideCanvas({
               const badges = (meta.metrics_badges ?? []).slice(0, 3);
               return (
                 <div className="grid h-full grid-cols-12 items-stretch gap-5">
-                  <div className="col-span-7 flex min-h-0 flex-col justify-between border-b border-[#E5E5E5] pb-2">
-                    <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-[8px] border border-[#E5E5E5] bg-white">
-                      <div className="flex shrink-0 items-center justify-between gap-2 border-b border-[#E5E5E5] bg-[#FAFAFA] px-3.5 py-2 text-[12px]">
+                  <div className="col-span-7 flex min-h-0 flex-col justify-between border-b border-line pb-2">
+                    <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
+                      <div className="flex shrink-0 items-center justify-between gap-2 border-b border-line pb-2 text-[12px]">
                         <div className="flex min-w-0 items-center gap-2">
-                          <span className="shrink-0 rounded-[8px] bg-[#111111] px-2 py-0.5 text-[10px] font-semibold text-white">
+                          <span className="shrink-0 text-[10px] font-semibold text-ink">
                             {chType}
                           </span>
                           {meta.source_url && isHttpUrl(meta.source_url) ? (
@@ -2140,26 +2127,26 @@ export function SlideCanvas({
                               href={meta.source_url}
                               target="_blank"
                               rel="noreferrer"
-                              className="break-all font-semibold text-[#E9501F] underline decoration-[#E9501F]/40 underline-offset-2 hover:text-[#111111]"
+                              className="break-all font-semibold text-emphasis underline decoration-emphasis/40 underline-offset-2 hover:text-ink"
                             >
                               {domain} ↗
                             </a>
                           ) : (
-                            <span className="break-all font-semibold text-[#4A4A4A]">{domain}</span>
+                            <span className="break-all font-semibold text-ink-muted">{domain}</span>
                           )}
                         </div>
-                        <span className="shrink-0 tabular-nums text-[11px] text-[#4A4A4A] tabular-nums">
+                        <span className="shrink-0 tabular-nums text-[11px] text-ink-muted tabular-nums">
                           {meta.published_at ?? "-"}
                         </span>
                       </div>
 
                       {/* Structured 3 Explicit Content Zones (clean evidence frame without floating pins) */}
-                      <div className="flex min-h-0 flex-1 flex-col justify-between gap-3 p-4">
+                      <div className="flex min-h-0 flex-1 flex-col justify-between gap-3 pt-3">
                         {/* Zone ①: Thumbnail & Headline */}
                         <div className="flex min-h-0 flex-1 items-start gap-3.5">
                           <div className="flex min-w-0 flex-1 items-start gap-3.5">
                             {imgUrl && (
-                              <div className="h-full max-h-36 w-40 shrink-0 overflow-hidden rounded-[8px] border border-[#E5E5E5] bg-[#FAFAFA]">
+                              <div className="h-full max-h-36 w-40 shrink-0 overflow-hidden">
                                 <img
                                   src={imgUrl}
                                   alt={meta.screen_title ?? screenAsset.title}
@@ -2171,10 +2158,10 @@ export function SlideCanvas({
                               </div>
                             )}
                             <div className="min-w-0 flex-1">
-                              <span className="text-[11px] font-semibold text-[#4A4A4A]">
+                              <span className="text-[11px] font-semibold text-ink-muted">
                                 수집 원문 제목 · 비주얼
                               </span>
-                              <h3 className="mt-1 break-keep text-[16px] font-semibold leading-snug text-[#111111]">
+                              <h3 className="mt-1 break-keep text-[16px] font-semibold leading-snug text-ink">
                                 {editable({
                                   value: meta.screen_title ?? screenAsset.title,
                                   slotKey: "screen.title",
@@ -2188,23 +2175,21 @@ export function SlideCanvas({
                         </div>
 
                         {/* Zone ②: Metrics Bar */}
-                        <div className="flex shrink-0 items-center gap-3 rounded-[8px] border border-[#E5E5E5] bg-[#FAFAFA] px-3.5 py-2.5">
-                          <div className="flex min-w-0 flex-wrap items-center gap-2">
+                        <div className="flex shrink-0 items-center gap-3 border-t border-line pt-2.5">
+                          <div className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-1">
                             {badges.length > 0 ? (
                               badges.map((b, bIdx) => (
                                 <span
                                   key={bIdx}
-                                  className={`rounded-[8px] border px-2.5 py-1 text-[12px] font-semibold tabular-nums ${
-                                    bIdx === 0
-                                      ? "border-[#E5E5E5] bg-[#FFF3EE] text-[#E9501F]"
-                                      : "border-[#E5E5E5] bg-white text-[#111111]"
+                                  className={`text-[12px] font-semibold tabular-nums ${
+                                    bIdx === 0 ? "text-emphasis" : "text-ink"
                                   }`}
                                 >
                                   {b}
                                 </span>
                               ))
                             ) : (
-                              <span className="text-[12px] text-[#4A4A4A]">
+                              <span className="text-[12px] text-ink-muted">
                                 핵심 반응 지표
                               </span>
                             )}
@@ -2212,8 +2197,8 @@ export function SlideCanvas({
                         </div>
 
                         {/* Zone ③: Excerpt / Caption Evidence */}
-                        <div className="flex shrink-0 items-start gap-3 rounded-[8px] border border-dashed border-[#E5E5E5] bg-white px-3.5 py-3">
-                          <p className="min-w-0 flex-1 break-keep text-[13px] leading-relaxed text-[#111111]">
+                        <div className="flex shrink-0 items-start gap-3 border-t border-line pt-2.5">
+                          <p className="min-w-0 flex-1 break-keep text-[13px] leading-relaxed text-ink">
                             &ldquo;
                             {editable({
                               value: meta.screen_snippet ?? screenAsset.caption ?? "",
@@ -2229,21 +2214,14 @@ export function SlideCanvas({
                     </div>
                   </div>
 
-                  <div className="col-span-5 flex min-h-0 flex-col justify-between gap-3 border-b border-[#E5E5E5] pb-2">
+                  <div className="col-span-5 flex min-h-0 flex-col justify-between divide-y divide-line border-b border-line pb-2">
                     {annotations.map((ann, aIdx) => (
                       <div
                         key={aIdx}
-                        className={`flex flex-1 items-center gap-3.5 rounded-[8px] border px-4 py-3 ${
-                          aIdx === 0
-                            ? "border-[#E9501F] bg-[#FAFAFA]"
-                            : "border-[#E5E5E5] bg-white"
-                        }`}
+                        className="flex flex-1 items-center gap-3.5 py-3"
                       >
-                        <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#E9501F] text-[13px] font-semibold text-white">
-                          {ann.num ?? aIdx + 1}
-                        </span>
                         <div className="min-w-0 flex-1">
-                          <p className="break-keep text-[15px] font-semibold text-[#111111]">
+                          <p className="break-keep text-[15px] font-semibold text-ink">
                             {editable({
                               value: ann.label ?? `포인트 ${aIdx + 1}`,
                               slotKey: `screen.ann.${aIdx}.label`,
@@ -2257,7 +2235,7 @@ export function SlideCanvas({
                                 })),
                             })}
                           </p>
-                          <p className="mt-1 break-keep text-[14px] leading-relaxed text-[#4A4A4A]">
+                          <p className="mt-1 break-keep text-[14px] leading-relaxed text-ink-muted">
                             {editable({
                               value: ann.detail ?? "",
                               slotKey: `screen.ann.${aIdx}.detail`,
@@ -2329,18 +2307,18 @@ export function SlideCanvas({
                     return (
                       <div
                         key={idx}
-                        className={`flex flex-col justify-between gap-4 rounded-[8px] border border-[#E5E5E5] bg-[#FAFAFA] p-5 ${
+                        className={`flex flex-col justify-between gap-4 border-t border-line pt-4 ${
                           hasViews ? "min-h-[250px]" : "min-h-[150px]"
                         }`}
                       >
                         <div className="flex items-center gap-3">
                           <ChannelGlyph channelKey={key} size={34} />
                           <div className="min-w-0 flex-1">
-                            <p className="text-[17px] font-semibold text-[#111111]">{CHANNEL_META[key].label}</p>
-                            {channelCell(idx, 1, String(row[1] ?? ""), `채널 ${idx + 1} 계정`, 14, "block break-all text-[14px] text-[#4A4A4A]")}
+                            <p className="text-[17px] font-semibold text-ink">{CHANNEL_META[key].label}</p>
+                            {channelCell(idx, 1, String(row[1] ?? ""), `채널 ${idx + 1} 계정`, 14, "block break-all text-[14px] text-ink-muted")}
                           </div>
                           {r && r >= 2 ? (
-                            <span className="shrink-0 rounded-[8px] bg-[#E9501F] px-3 py-1 text-[13px] font-semibold text-white tabular-nums">
+                            <span className="shrink-0 text-[13px] font-semibold text-emphasis tabular-nums">
                               팔로워의 {channelCell(idx, 4, m.ratioText, `채널 ${idx + 1} 팔로워 대비`, 13, "")}
                             </span>
                           ) : null}
@@ -2349,16 +2327,16 @@ export function SlideCanvas({
                           <>
                             <div className="grid grid-cols-2 gap-4">
                               <div>
-                                <p className="text-[13px] font-semibold text-[#4A4A4A]">팔로워·구독자</p>
-                                <p className="text-[28px] font-semibold leading-tight tabular-nums text-[#111111]">
+                                <p className="text-[13px] font-semibold text-ink-muted">팔로워·구독자</p>
+                                <p className="text-[28px] font-semibold leading-tight tabular-nums text-ink">
                                   {channelCell(idx, 2, String(row[2] ?? "-"), `채널 ${idx + 1} 팔로워`, 28, "")}
                                 </p>
                               </div>
                               <div>
-                                <p className="text-[13px] font-semibold text-[#4A4A4A]">인기 게시물 평균 조회</p>
+                                <p className="text-[13px] font-semibold text-ink-muted">인기 게시물 평균 조회</p>
                                 <p
                                   className={`text-[28px] font-semibold leading-tight tabular-nums ${
-                                    m.avgText ? "text-[#E9501F]" : "text-[#8C8C8C]"
+                                    m.avgText ? "text-emphasis" : "text-ink-subtle"
                                   }`}
                                 >
                                   {channelCell(idx, 3, m.avgText || "-", `채널 ${idx + 1} 평균 조회`, 28, "")}
@@ -2368,12 +2346,12 @@ export function SlideCanvas({
                             {m.avgText ? (
                               <div className="space-y-1.5">
                                 {[
-                                  { label: "팔로워", pct: followerPct, cls: "bg-[#8C8C8C]" },
-                                  { label: "평균 조회", pct: viewPct, cls: "bg-[#E9501F]" },
+                                  { label: "팔로워", pct: followerPct, cls: "bg-ink-subtle" },
+                                  { label: "평균 조회", pct: viewPct, cls: "bg-emphasis" },
                                 ].map((b) => (
                                   <div key={b.label} className="flex items-center gap-3">
-                                    <span className="w-[64px] shrink-0 text-[12px] text-[#4A4A4A]">{b.label}</span>
-                                    <div className="h-[10px] flex-1 bg-[#E5E5E5]">
+                                    <span className="w-[64px] shrink-0 text-[12px] text-ink-muted">{b.label}</span>
+                                    <div className="h-[10px] flex-1 bg-line">
                                       <div className={`h-full ${b.cls}`} style={{ width: `${b.pct}%` }} />
                                     </div>
                                   </div>
@@ -2381,17 +2359,17 @@ export function SlideCanvas({
                               </div>
                             ) : null}
                             {m.basis ? (
-                              <p className="text-[12px] text-[#8C8C8C]">
+                              <p className="text-[12px] text-ink-subtle">
                                 {channelCell(idx, 5, m.basis, `채널 ${idx + 1} 집계 기준`, 12, "")}
                               </p>
                             ) : null}
                           </>
                         ) : (
                           <div>
-                            <p className="text-[13px] font-semibold text-[#4A4A4A]">팔로워·구독자</p>
+                            <p className="text-[13px] font-semibold text-ink-muted">팔로워·구독자</p>
                             <p
                               className={`text-[30px] font-semibold leading-tight tabular-nums ${
-                                idx === 0 ? "text-[#E9501F]" : "text-[#111111]"
+                                idx === 0 ? "text-emphasis" : "text-ink"
                               }`}
                             >
                               {channelCell(idx, 2, String(row[2] ?? "-"), `채널 ${idx + 1} 팔로워`, 30, "")}
@@ -2412,42 +2390,46 @@ export function SlideCanvas({
             >
               {slide.table.rows.slice(0, 3).map((row, idx) => {
                 const cell = (i: number) => String(row[i] ?? "").trim();
+                // 세 칸이 같은 높이에 정렬되도록 빈 값도 자리를 지키고 "-" 로 보인다
                 const parts: Array<{ label: string; text: string; cls: string; col: number }> = [
-                  { label: "제약", text: cell(1), cls: "text-[#4A4A4A]", col: 1 },
-                  { label: "얻는 것", text: cell(2), cls: "text-[#111111]", col: 2 },
-                  { label: "잃는 것", text: cell(3), cls: "text-[#DC2626]", col: 3 },
-                ].filter((p) => p.text && p.text !== "-");
+                  { label: "제약", text: cell(1), cls: "text-ink-muted", col: 1 },
+                  { label: "얻는 것", text: cell(2), cls: "text-ink", col: 2 },
+                  { label: "잃는 것", text: cell(3), cls: "text-negative", col: 3 },
+                ].map((p) => ({ ...p, text: p.text || "-" }));
                 return (
                   <div
                     key={idx}
-                    className={`flex min-h-0 flex-col gap-3 rounded-[8px] border bg-white p-5 ${
-                      idx === 0 ? "border-[#E9501F]" : "border-[#E5E5E5]"
-                    }`}
+                    className="flex min-h-0 flex-col border-t border-line pt-4"
                   >
                     {editable({
                       as: "p",
                       value: cell(0),
                       slotKey: `scenario.${idx}.0`,
                       label: `시나리오 ${idx + 1} 이름`,
-                      fontSize: 18,
+                      fontSize: 22,
                       singleLine: true,
                       onCommit: (val) => commitTableCell(idx, 0, val),
-                      className: `break-keep text-[18px] font-semibold ${idx === 0 ? "text-[#E9501F]" : "text-[#111111]"}`,
+                      className: `shrink-0 break-keep pb-4 text-[22px] font-semibold leading-snug ${idx === 0 ? "text-emphasis" : "text-ink"}`,
                     })}
+                    <div className="grid min-h-0 flex-1 grid-rows-3">
                     {parts.map((p) => (
-                      <div key={p.label}>
-                        <p className={`text-[13px] font-semibold ${p.cls}`}>{p.label}</p>
+                      <div key={p.label} className="min-h-0 border-t border-line pt-3">
+                        <p className={`text-[14px] font-semibold ${p.cls}`}>{p.label}</p>
                         {editable({
                           as: "p",
                           value: p.text,
                           slotKey: `scenario.${idx}.${p.col}`,
                           label: `시나리오 ${idx + 1} ${p.label}`,
-                          fontSize: 15,
+                          fontSize: p.text.length <= 18 ? 20 : p.text.length <= 34 ? 18 : 16,
                           onCommit: (val) => commitTableCell(idx, p.col, val),
-                          className: "mt-0.5 break-keep text-[15px] leading-snug text-[#111111]",
+                          // 칸을 채우되 긴 문장은 한 단계씩 줄여 넘치지 않게 한다
+                          className: `mt-1.5 break-keep leading-snug text-ink ${
+                            p.text.length <= 18 ? "text-[20px]" : p.text.length <= 34 ? "text-[18px]" : "text-[16px]"
+                          }`,
                         })}
                       </div>
                     ))}
+                    </div>
                   </div>
                 );
               })}
@@ -2483,14 +2465,10 @@ export function SlideCanvas({
                       return (
                         <div
                           key={idx}
-                          className={`flex gap-3 rounded-[8px] border p-3 ${
-                            idx === 0
-                              ? "border-[#E9501F] bg-[#FFF3EE]"
-                              : "border-[#E5E5E5] bg-[#FAFAFA]"
-                          }`}
+                          className="flex gap-3 border-t border-line pt-3"
                         >
                           {imgUrl && (
-                            <div className="h-20 w-24 shrink-0 overflow-hidden rounded-[8px] border border-[#E5E5E5] bg-white">
+                            <div className="h-20 w-24 shrink-0 overflow-hidden">
                               <img
                                 src={imgUrl}
                                 alt={fr.title ?? `CUT ${idx + 1}`}
@@ -2503,17 +2481,15 @@ export function SlideCanvas({
                           )}
                           <div className="min-w-0 flex-1 space-y-1">
                             <span
-                              className={`inline-block rounded-[8px] px-1.5 py-0.5 text-[11px] font-semibold ${
-                                idx === 0
-                                  ? "bg-[#E9501F] text-white"
-                                  : "bg-[#111111] text-white"
+                              className={`inline-block text-[13px] font-semibold ${
+                                idx === 0 ? "text-emphasis" : "text-ink"
                               }`}
                             >
                               {fr.tag ?? `CUT 0${idx + 1}`}
                             </span>
-                            <p className="break-keep text-[13px] font-semibold leading-snug text-[#111111]">
+                            <p className="break-keep text-[15px] font-semibold leading-snug text-ink">
                               {editable({
-                                value: fr.title ?? "-",
+                                value: cleanSnsText(fr.title ?? "") || "-",
                                 slotKey: `case.frame.${idx}.title`,
                                 label: `컷 ${idx + 1} 제목`,
                                 fontSize: 13.5,
@@ -2525,9 +2501,9 @@ export function SlideCanvas({
                               })}
                             </p>
                             {fr.caption && (
-                              <p className="break-keep text-[12px] text-[#4A4A4A]">
+                              <p className="break-keep text-[14px] text-ink-muted">
                                 {editable({
-                                  value: fr.caption,
+                                  value: /좋아요|조회/.test(fr.caption) ? normalizeSnsMetric(fr.caption) : fr.caption,
                                   slotKey: `case.frame.${idx}.caption`,
                                   label: `컷 ${idx + 1} 캡션`,
                                   fontSize: 12,
@@ -2547,113 +2523,122 @@ export function SlideCanvas({
                   </div>
                   )}
 
-                  <div className="grid min-h-0 flex-1 grid-cols-12 items-stretch gap-4">
+                  {(() => {
+                    // 왼쪽(핵심 수치·진행 방식)과 오른쪽(소비자 반응)이 같은 격자를 써서
+                    // 위 구분선·행 구분선·아래 끝이 같은 높이에 맞춰진다
+                    const rowCount = Math.max(execPts.length, vocBubbles.length, 1);
+                    const rowsStyle = { gridTemplateRows: `repeat(${rowCount}, minmax(0, 1fr))` };
+                    const leftSpan = hasRight ? "col-span-5" : "col-span-12";
+                    const rightSpan = hasLeft ? "col-span-7" : "col-span-12";
+                    return (
+                  <div className="grid min-h-0 flex-1 grid-cols-12 grid-rows-[auto_minmax(0,1fr)] gap-x-6">
                     {hasLeft && (
-                    <div className={`${hasRight ? "col-span-5" : "col-span-12"} flex min-h-0 flex-col justify-between gap-2.5 border-b border-[#E5E5E5] pb-2`}>
-                      {heroValue && (
-                      <div className="shrink-0 rounded-[8px] border border-[#E5E5E5] bg-[#FFF3EE] px-4 py-3">
-                        <p className="text-[26px] font-semibold leading-tight text-[#E9501F] tabular-nums">
-                          {editable({
-                            value: heroValue,
-                            slotKey: "case.hero.value",
-                            label: "핵심 수치",
-                            fontSize: 26,
-                            singleLine: true,
-                            onCommit: (val) => patchAssetMetadata(caseAsset, (m) => ({ ...m, hero_metric_value: val })),
-                          })}
-                        </p>
-                        {meta.hero_metric_label && (
-                        <p className="mt-0.5 break-keep text-[12px] font-semibold text-[#4A4A4A]">
-                          {editable({
-                            value: meta.hero_metric_label,
-                            slotKey: "case.hero.label",
-                            label: "핵심 수치 설명",
-                            fontSize: 12.5,
-                            singleLine: true,
-                            onCommit: (val) => patchAssetMetadata(caseAsset, (m) => ({ ...m, hero_metric_label: val })),
-                          })}
-                        </p>
+                      <div className={`${leftSpan} border-t border-emphasis pt-2.5 pb-3`}>
+                        {heroValue ? (
+                          <>
+                            <p className="text-[30px] font-semibold leading-tight text-emphasis tabular-nums">
+                              {editable({
+                                value: heroValue,
+                                slotKey: "case.hero.value",
+                                label: "핵심 수치",
+                                fontSize: 30,
+                                singleLine: true,
+                                onCommit: (val) => patchAssetMetadata(caseAsset, (m) => ({ ...m, hero_metric_value: val })),
+                              })}
+                            </p>
+                            {meta.hero_metric_label && (
+                              <p className="mt-1 break-keep text-[15px] font-semibold text-ink-muted">
+                                {editable({
+                                  value: meta.hero_metric_label,
+                                  slotKey: "case.hero.label",
+                                  label: "핵심 수치 설명",
+                                  fontSize: 15,
+                                  singleLine: true,
+                                  onCommit: (val) => patchAssetMetadata(caseAsset, (m) => ({ ...m, hero_metric_label: val })),
+                                })}
+                              </p>
+                            )}
+                          </>
+                        ) : (
+                          <p className="text-[16px] font-semibold text-ink">진행 방식</p>
                         )}
                       </div>
-                      )}
-                      {execPts.length > 0 && (
-                      <div className="flex min-h-0 flex-1 flex-col justify-start gap-1.5 rounded-[8px] border border-[#E5E5E5] bg-white p-3.5">
-                        <p className="shrink-0 text-[13px] font-semibold text-[#111111]">
-                          진행 방식
+                    )}
+                    {hasRight && (
+                      <div className={`${rightSpan} border-t border-ink pt-2.5 pb-3`}>
+                        <p className="text-[16px] font-semibold text-ink">소비자 반응 (VOC)</p>
+                      </div>
+                    )}
+
+                    {hasLeft && (
+                      <div className={`${leftSpan} flex min-h-0 flex-col border-b border-line`}>
+                        <p className="shrink-0 pb-1.5 text-[14px] font-semibold text-ink-muted">
+                          {heroValue && execPts.length > 0 ? "진행 방식" : " "}
                         </p>
-                        <ul className="space-y-1.5">
+                        <ol className="grid min-h-0 flex-1" style={rowsStyle}>
                           {execPts.map((pt, pIdx) => (
                             <li
                               key={pIdx}
-                              className="break-keep text-[13px] leading-snug text-[#111111]"
+                              className="flex min-h-0 gap-2 border-t border-line pt-2.5 break-keep text-[15px] leading-snug text-ink"
                             >
-                              <span className="mr-1.5 tabular-nums font-semibold text-[#E9501F]">
+                              <span className="shrink-0 tabular-nums font-semibold text-ink-muted">
                                 {pIdx + 1}.
                               </span>
-                              {editable({
-                                value: pt,
-                                slotKey: `case.exec.${pIdx}`,
-                                label: `진행 방식 ${pIdx + 1}`,
-                                fontSize: 13,
-                                onCommit: (val) =>
-                                  patchAssetMetadata(caseAsset, (m) => ({
-                                    ...m,
-                                    execution_points: replaceAt(meta.execution_points, pIdx, val),
-                                  })),
-                              })}
+                              <span className="min-w-0">
+                                {editable({
+                                  value: pt,
+                                  slotKey: `case.exec.${pIdx}`,
+                                  label: `진행 방식 ${pIdx + 1}`,
+                                  fontSize: 15,
+                                  onCommit: (val) =>
+                                    patchAssetMetadata(caseAsset, (m) => ({
+                                      ...m,
+                                      execution_points: replaceAt(meta.execution_points, pIdx, val),
+                                    })),
+                                })}
+                              </span>
                             </li>
                           ))}
-                        </ul>
+                        </ol>
                       </div>
-                      )}
-                    </div>
                     )}
 
                     {hasRight && (
-                    <div className={`${hasLeft ? "col-span-7" : "col-span-12"} flex min-h-0 flex-col justify-between gap-2 border-b border-[#E5E5E5] pb-2`}>
-                      <div className="flex shrink-0 items-center justify-between">
-                        <span className="text-[13px] font-semibold text-[#111111]">
-                          소비자 반응 (VOC)
-                        </span>
-                      </div>
-                      <div className="flex min-h-0 flex-1 flex-col justify-start gap-2">
-                        {vocBubbles.map((bub, bIdx) => {
-                          const tone = bub.tone ?? "neutral";
-                          const barCls =
-                            tone === "positive"
-                              ? "bg-[#111111]"
-                              : tone === "negative"
-                                ? "bg-[#DC2626]"
-                                : "bg-[#E9501F]";
-                          const txtCls =
-                            tone === "positive"
-                              ? "text-[#111111]"
-                              : tone === "negative"
-                                ? "text-[#DC2626]"
-                                : "text-[#E9501F]";
-                          return (
-                            <EvidenceHoverWrap
-                              key={bIdx}
-                              evidence={findEvidenceForText(bub.quote ?? "", slide, bundle)}
-                              disabled={isActivelyEditing}
-                              onSelectFact={onSelectFact}
-                              className="flex gap-3 rounded-[8px] border border-[#E5E5E5] bg-white px-3.5 py-2.5"
-                            >
-                              <div className="min-w-0 flex-1">
-                                <p className={`break-keep text-[11px] font-semibold ${txtCls}`}>
+                      <div className={`${rightSpan} flex min-h-0 flex-col border-b border-line`}>
+                        <p className="shrink-0 pb-1.5 text-[14px] font-semibold text-transparent" aria-hidden>
+                          &nbsp;
+                        </p>
+                        <div className="grid min-h-0 flex-1" style={rowsStyle}>
+                          {vocBubbles.map((bub, bIdx) => {
+                            const tone = bub.tone ?? "neutral";
+                            const txtCls =
+                              tone === "positive"
+                                ? "text-ink"
+                                : tone === "negative"
+                                  ? "text-negative"
+                                  : "text-ink-muted";
+                            return (
+                              <EvidenceHoverWrap
+                                key={bIdx}
+                                evidence={findEvidenceForText(bub.quote ?? "", slide, bundle)}
+                                disabled={isActivelyEditing}
+                                onSelectFact={onSelectFact}
+                                className="min-h-0 border-t border-line pt-2.5"
+                              >
+                                <p className={`break-keep text-[13px] font-semibold ${txtCls}`}>
                                   {bub.source
                                     ? /^[a-z_]+$/.test(bub.source) // 채널 키(news_press 등)만 사람이 읽는 이름으로
                                       ? CHANNEL_META[normalizeChannelKey(bub.source)].label
                                       : bub.source
                                     : "소비자 반응"}
                                 </p>
-                                <p className="mt-0.5 break-keep text-[13px] leading-snug text-[#111111]">
+                                <p className="mt-1 break-keep text-[15px] leading-snug text-ink">
                                   &ldquo;
                                   {editable({
                                     value: bub.quote ?? "",
                                     slotKey: `case.voc.${bIdx}`,
                                     label: `소비자 반응 ${bIdx + 1}`,
-                                    fontSize: 13.5,
+                                    fontSize: 15,
                                     onCommit: (val) =>
                                       patchAssetMetadata(caseAsset, (m) => ({
                                         ...m,
@@ -2662,14 +2647,15 @@ export function SlideCanvas({
                                   })}
                                   &rdquo;
                                 </p>
-                              </div>
-                            </EvidenceHoverWrap>
-                          );
-                        })}
+                              </EvidenceHoverWrap>
+                            );
+                          })}
+                        </div>
                       </div>
-                    </div>
                     )}
                   </div>
+                    );
+                  })()}
                 </div>
               );
             })()
@@ -2744,35 +2730,41 @@ export function SlideCanvas({
                 return <div className="h-full min-h-0">{renderTable(slide.table)}</div>;
               }
               return (
-                <div className="grid h-full grid-cols-2 items-stretch gap-5">
+                <div className="grid h-full grid-cols-2 items-stretch gap-x-6">
                   {[
                     {
                       title: `긍정 소비자 반응 (${posQuotes.length}건)`,
                       items: posQuotes.slice(0, 4),
-                      accent: "text-[#111111] border-[#111111] bg-[#FAFAFA]",
-                      bar: "bg-[#111111]",
+                      accent: "text-ink border-ink",
+                      bar: "bg-ink",
                     },
                     {
                       title: `부정·개선 요구 반응 (${negQuotes.length}건)`,
                       items: negQuotes.slice(0, 4),
-                      accent: "text-[#DC2626] border-[#DC2626] bg-[#FAFAFA]",
-                      bar: "bg-[#DC2626]",
+                      accent: "text-negative border-negative",
+                      bar: "bg-negative",
                     },
                   ].map((col, cIdx) => (
                     <div
                       key={cIdx}
-                      className="flex h-full min-h-0 flex-col justify-between border-b border-[#E5E5E5] pb-2"
+                      className="flex h-full min-h-0 flex-col border-b border-line"
                     >
-                      <div className="flex min-h-0 flex-1 flex-col gap-2.5 overflow-hidden">
-                        <div className={`shrink-0 rounded-[8px] border px-3.5 py-2 text-[14px] font-semibold ${col.accent}`}>
+                      <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
+                        <div className={`shrink-0 border-t pt-2.5 pb-3 text-[16px] font-semibold ${col.accent}`}>
                           {col.title}
                         </div>
                         {col.items.length === 0 ? (
-                          <div className="flex flex-1 items-center justify-center rounded-[8px] border border-dashed border-[#E5E5E5] bg-[#FAFAFA] text-[13px] text-[#4A4A4A]">
+                          <div className="flex-1 border-t border-line pt-2.5 text-[17px] text-ink-muted">
                             -
                           </div>
                         ) : (
-                          <div className="flex min-h-0 flex-1 flex-col justify-start gap-2.5">
+                          // 두 열이 같은 행 수로 나눠 행 구분선이 같은 높이에 온다
+                          <div
+                            className="grid min-h-0 flex-1"
+                            style={{
+                              gridTemplateRows: `repeat(${Math.max(Math.min(posQuotes.length, 4), Math.min(negQuotes.length, 4), 1)}, minmax(0, 1fr))`,
+                            }}
+                          >
                             {col.items.map((item, qIdx) => {
                               const ev = findEvidenceForText(item.text, slide, bundle);
                               const vKey = `voc.${cIdx}.${qIdx}`;
@@ -2782,20 +2774,20 @@ export function SlideCanvas({
                                   evidence={ev}
                                   disabled={isActivelyEditing}
                                   onSelectFact={onSelectFact}
-                                  className="flex gap-3 rounded-[8px] border border-[#E5E5E5] bg-white px-3.5 py-2.5"
+                                  className="flex min-h-0 gap-3 border-t border-line pt-3"
                                 >
                                   <div className="min-w-0 flex-1">
-                                    <p className="break-keep text-[12px] font-semibold text-[#4A4A4A]">
+                                    <p className="break-keep text-[13px] font-semibold text-ink-muted">
                                       {item.src}
                                     </p>
                                     {item.col >= 0 ? (
-                                      <p className="mt-0.5 break-keep text-[14px] leading-snug text-[#111111]">
+                                      <p className={`mt-0.5 break-keep leading-snug text-ink ${item.text.length <= 26 ? "text-[19px]" : item.text.length <= 52 ? "text-[17px]" : "text-[15px]"}`}>
                                         {isTwoColContrast ? null : <>&ldquo;</>}
                                         {editable({
                                           value: item.text,
                                           slotKey: vKey,
                                           label: `VOC 발화 (${cIdx === 0 ? "긍정" : "부정"} ${qIdx + 1})`,
-                                          fontSize: 14,
+                                          fontSize: item.text.length <= 26 ? 19 : item.text.length <= 52 ? 17 : 15,
                                           onCommit: (val) => {
                                             const clean = val.replace(/^["“]|["”]$/g, "");
                                             commitTableCell(
@@ -2808,7 +2800,7 @@ export function SlideCanvas({
                                         {isTwoColContrast ? null : <>&rdquo;</>}
                                       </p>
                                     ) : (
-                                      <p className="mt-0.5 break-keep text-[14px] leading-snug text-[#111111]">
+                                      <p className={`mt-0.5 break-keep leading-snug text-ink ${item.text.length <= 26 ? "text-[19px]" : item.text.length <= 52 ? "text-[17px]" : "text-[15px]"}`}>
                                         &ldquo;{item.text}&rdquo;
                                       </p>
                                     )}
@@ -2840,12 +2832,12 @@ export function SlideCanvas({
               const headLabels = [bHeaders[0] || "브랜드", bHeaders[1] || "긍정", bHeaders[2] || "우려", bHeaders[3] || "의미"];
               const brandCardList = (
                 <div className="flex h-full min-h-0 flex-col">
-                  <div className="grid shrink-0 border-b border-[#111111] pb-2" style={bCols}>
+                  <div className="grid shrink-0 border-b border-ink pb-2" style={bCols}>
                     {headLabels.map((h, c) => (
                       <span
                         key={c}
                         className={`px-3 text-[13px] font-semibold ${
-                          c === 1 ? "text-[#111111]" : c === 2 ? "text-[#DC2626]" : "text-[#8C8C8C]"
+                          c === 1 ? "text-ink" : c === 2 ? "text-negative" : "text-ink-subtle"
                         }`}
                       >
                         {h}
@@ -2862,7 +2854,7 @@ export function SlideCanvas({
                       return (
                         <div
                           key={rIdx}
-                          className="grid min-h-0 flex-1 items-center border-b border-[#E5E5E5] last:border-b-0"
+                          className="grid min-h-0 flex-1 items-center border-b border-line last:border-b-0"
                           style={bCols}
                         >
                           <div className="flex items-center gap-2.5 px-3">
@@ -2874,16 +2866,16 @@ export function SlideCanvas({
                                 label: `브랜드 ${rIdx + 1} 이름`,
                                 fontSize: 15,
                                 onCommit: (val) => commitTableCell(rIdx, 0, val),
-                                className: `break-keep text-[15px] font-semibold leading-snug ${own ? "text-[#E9501F]" : "text-[#111111]"}`,
+                                className: `break-keep text-[15px] font-semibold leading-snug ${own ? "text-emphasis" : "text-ink"}`,
                               })}
-                              {own && <p className="text-[11px] font-semibold text-[#E9501F]">자사</p>}
+                              {own && <p className="text-[11px] font-semibold text-emphasis">자사</p>}
                             </div>
                           </div>
                           <EvidenceHoverWrap
                             evidence={findEvidenceForText(`${brandName} ${posChip}`, slide, bundle)}
                             disabled={isActivelyEditing}
                             onSelectFact={onSelectFact}
-                            className="break-keep px-3 text-[14px] font-semibold leading-snug text-[#111111]"
+                            className="break-keep px-3 text-[14px] font-semibold leading-snug text-ink"
                           >
                             {editable({
                               value: posChip,
@@ -2897,7 +2889,7 @@ export function SlideCanvas({
                             evidence={findEvidenceForText(`${brandName} ${negChip}`, slide, bundle)}
                             disabled={isActivelyEditing}
                             onSelectFact={onSelectFact}
-                            className="break-keep px-3 text-[14px] font-semibold leading-snug text-[#DC2626]"
+                            className="break-keep px-3 text-[14px] font-semibold leading-snug text-negative"
                           >
                             {editable({
                               value: negChip,
@@ -2907,7 +2899,7 @@ export function SlideCanvas({
                               onCommit: (val) => commitTableCell(rIdx, 2, val),
                             })}
                           </EvidenceHoverWrap>
-                          <div className="break-keep px-3 text-[14px] leading-snug text-[#4A4A4A]">
+                          <div className="break-keep px-3 text-[14px] leading-snug text-ink-muted">
                             {editable({
                               value: note,
                               slotKey: `brand.${rIdx}.3`,
@@ -2926,10 +2918,10 @@ export function SlideCanvas({
               if (sentAsset) {
                 return (
                   <div className="grid h-full grid-cols-12 items-stretch gap-4">
-                    <div className="col-span-5 flex min-h-0 flex-col border-b border-[#E5E5E5] pb-2">
+                    <div className="col-span-5 flex min-h-0 flex-col border-b border-line pb-2">
                       {renderChartAsset(sentAsset, bundle)}
                     </div>
-                    <div className="col-span-7 flex min-h-0 flex-col border-b border-[#E5E5E5] pb-2">
+                    <div className="col-span-7 flex min-h-0 flex-col border-b border-line pb-2">
                       {brandCardList}
                     </div>
                   </div>
@@ -2946,9 +2938,9 @@ export function SlideCanvas({
               const gridCols = { gridTemplateColumns: `minmax(150px, 0.8fr) repeat(${nCols - 1}, minmax(0, 2fr))` };
               return (
                 <div className="flex h-full min-h-0 flex-col">
-                  <div className="grid shrink-0 border-b border-[#111111] pb-2" style={gridCols}>
+                  <div className="grid shrink-0 border-b border-ink pb-2" style={gridCols}>
                     {Array.from({ length: nCols }, (_, c) => (
-                      <span key={c} className="px-4 text-[13px] font-semibold text-[#8C8C8C]">
+                      <span key={c} className="px-4 text-[13px] font-semibold text-ink-subtle">
                         {headers[c] ?? ""}
                       </span>
                     ))}
@@ -2957,7 +2949,7 @@ export function SlideCanvas({
                     {rows.map((row, rIdx) => (
                       <div
                         key={rIdx}
-                        className="grid min-h-0 flex-1 items-center border-b border-[#E5E5E5] last:border-b-0"
+                        className="grid min-h-0 flex-1 items-center border-b border-line last:border-b-0"
                         style={gridCols}
                       >
                         {Array.from({ length: nCols }, (_, c) => {
@@ -2973,7 +2965,7 @@ export function SlideCanvas({
                                   fontSize: 17,
                                   singleLine: true,
                                   onCommit: (v) => commitTableCell(rIdx, 0, v),
-                                  className: "break-keep text-[17px] font-semibold text-[#111111]",
+                                  className: "break-keep text-[17px] font-semibold text-ink",
                                 })}
                               </div>
                             );
@@ -2983,7 +2975,7 @@ export function SlideCanvas({
                             <div
                               key={c}
                               className={`break-keep px-4 text-[16px] leading-snug tabular-nums ${
-                                isCompetitor ? "font-semibold text-[#111111]" : "text-[#4A4A4A]"
+                                isCompetitor ? "font-semibold text-ink" : "text-ink-muted"
                               }`}
                             >
                               {isEditMode
@@ -3006,35 +2998,32 @@ export function SlideCanvas({
             })()
           ) : hasChart && hasTable && slide.table ? (
             <div className="grid h-full grid-cols-12 items-stretch gap-4">
-              <div className="col-span-6 flex min-h-0 flex-col border-b border-[#E5E5E5] pb-2">
+              <div className="col-span-6 flex min-h-0 flex-col border-b border-line pb-2">
                 {renderChartAsset(chartAssets[0], bundle)}
               </div>
-              <div className="col-span-6 flex min-h-0 flex-col border-b border-[#E5E5E5] pb-2">
+              <div className="col-span-6 flex min-h-0 flex-col border-b border-line pb-2">
                 {renderTable(slide.table)}
               </div>
             </div>
           ) : hasChart ? (
-            <div className="flex h-full min-h-0 flex-col border-b border-[#E5E5E5] pb-2">
+            <div className="flex h-full min-h-0 flex-col border-b border-line pb-2">
               {renderChartAsset(chartAssets[0], bundle)}
             </div>
           ) : hasTable && slide.table ? (
             <div className="h-full min-h-0">{renderTable(slide.table)}</div>
           ) : (
-            <div className="flex h-full flex-col justify-evenly border-t border-[#111111] pt-2">
+            <div className="flex h-full flex-col justify-evenly border-t border-ink pt-2">
               {slide.bullets.map((b, i) => renderBulletCard(b, i, "full"))}
             </div>
           )}
         </div>
 
-        {/* UX 1-② & 1-⑤: Fixed 15% Bottom 3-Column Insight Strip ('핵심 발견' ① ② ③ + Bridge) */}
+        {/* UX 1-② & 1-⑤: Fixed 15% Bottom 3-Column Insight Strip ('핵심 발견' 3단 + Bridge, 라벨·번호 없이) */}
         {showBottomInsightStrip && (
-          <div className="shrink-0 border-t border-[#E5E5E5] py-2.5">
-            <div className="flex items-center gap-4">
-              <div className="shrink-0 whitespace-nowrap border-r border-[#E5E5E5] pr-4 text-[14px] font-semibold leading-[22px] text-[#E9501F]">
-                핵심 발견
-              </div>
+          <div className="shrink-0 border-t border-line py-2.5">
+            <div className="flex items-center">
               <div
-                className={`grid min-w-0 flex-1 items-center gap-4 ${
+                className={`grid min-w-0 flex-1 items-start gap-6 ${
                   Math.min(slide.bullets.length, 3) === 1
                     ? "grid-cols-1"
                     : Math.min(slide.bullets.length, 3) === 2
@@ -3053,18 +3042,9 @@ export function SlideCanvas({
                       evidence={bEv}
                       disabled={isActivelyEditing}
                       onSelectFact={onSelectFact}
-                      className={`min-w-0 ${
-                        isBridge
-                          ? "rounded-[8px] border border-[#E5E5E5] bg-[#FAFAFA] px-2.5 py-1.5"
-                          : ""
-                      }`}
+                      className="min-w-0"
                     >
-                      <div className="flex items-start gap-2">
-                        <span className="flex h-[24px] shrink-0 items-center">
-                          <span className="inline-flex h-[22px] w-[22px] items-center justify-center rounded-full border border-[#E9501F] text-[13px] font-semibold leading-none text-[#E9501F] tabular-nums">
-                            {i + 1}
-                          </span>
-                        </span>
+                      <div className="flex items-start">
                         <div className="min-w-0 flex-1">
                           <EditableText
                             as="p"
@@ -3084,7 +3064,7 @@ export function SlideCanvas({
                               );
                               onPatchSlide?.({ bullets: next });
                             }}
-                            className="break-keep text-[17px] font-semibold leading-[24px] text-[#111111]"
+                            className="break-keep text-[17px] font-semibold leading-[24px] text-ink"
                           />
                         </div>
                       </div>
@@ -3097,7 +3077,7 @@ export function SlideCanvas({
         )}
 
         {/* Footnote Bar */}
-        <div className="flex shrink-0 items-center justify-between gap-4 border-t border-[#E5E5E5] pt-2 text-[12px] text-[#4A4A4A]">
+        <div className="flex shrink-0 items-center justify-between gap-4 border-t border-line pt-2 text-[12px] text-ink-muted">
           <EditableText
             value={
               slide.footnote ??

@@ -29,14 +29,14 @@ export function AsyncActionButton({
 
   const variantCls = {
     primary:
-      "bg-[#111111] text-white hover:bg-[#4A4A4A] border border-[#111111]",
-    dark: "bg-[#111111] text-white hover:bg-[#4A4A4A] border border-[#111111]",
+      "bg-ink text-white hover:bg-ink-muted border border-ink",
+    dark: "bg-ink text-white hover:bg-ink-muted border border-ink",
     secondary:
-      "bg-white text-[#111111] hover:bg-[#FAFAFA] border border-[#E5E5E5]",
+      "bg-white text-ink hover:bg-surface border border-line",
     ghost:
-      "bg-transparent text-[#4A4A4A] hover:bg-[#FAFAFA] hover:text-[#111111] border border-transparent",
+      "bg-transparent text-ink-muted hover:bg-surface hover:text-ink border border-transparent",
     danger:
-      "bg-white text-[#DC2626] hover:bg-[#FAFAFA] border border-[#E5E5E5]",
+      "bg-white text-negative hover:bg-surface border border-line",
   }[variant];
 
   const sizeCls = {

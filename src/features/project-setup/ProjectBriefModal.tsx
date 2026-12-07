@@ -62,7 +62,7 @@ export function ProjectBriefModal({
       }
     >
       <div className="space-y-4">
-        <div className="flex items-center gap-2 flex-wrap p-3 rounded-[8px] bg-[#FAFAFA] border border-[#E5E5E5]">
+        <div className="flex items-center gap-2 flex-wrap p-3 rounded-[8px] bg-surface border border-line">
           <StatusBadge tone="obsidian">
             단일 타겟: {project.brand_name} · {project.product_name}
           </StatusBadge>
@@ -77,63 +77,63 @@ export function ProjectBriefModal({
         </div>
 
         <div>
-          <label className="block text-[14px] text-[#4A4A4A] mb-1.5">
+          <label className="block text-[14px] text-ink-muted mb-1.5">
             팩트북 제목
           </label>
           <input
             type="text"
             value={name}
             onChange={(e) => setName(e.target.value)}
-            className="w-full h-10 px-3 rounded-[8px] border border-[#E5E5E5] bg-white text-[14px] text-[#111111] focus:outline-none focus:border-[#111111]"
+            className="w-full h-10 px-3 rounded-[8px] border border-line bg-white text-[14px] text-ink focus:outline-none focus:border-ink"
           />
         </div>
 
         <div className="grid grid-cols-2 gap-3">
           <div>
-            <label className="block text-[14px] text-[#4A4A4A] mb-1.5">
+            <label className="block text-[14px] text-ink-muted mb-1.5">
               조사 시작일
             </label>
             <input
               type="date"
               value={periodStart}
               onChange={(e) => setPeriodStart(e.target.value)}
-              className="w-full h-10 px-3 rounded-[8px] border border-[#E5E5E5] bg-white text-[14px] text-[#111111] tabular-nums focus:outline-none focus:border-[#111111]"
+              className="w-full h-10 px-3 rounded-[8px] border border-line bg-white text-[14px] text-ink tabular-nums focus:outline-none focus:border-ink"
             />
           </div>
           <div>
-            <label className="block text-[14px] text-[#4A4A4A] mb-1.5">
+            <label className="block text-[14px] text-ink-muted mb-1.5">
               조사 종료일
             </label>
             <input
               type="date"
               value={periodEnd}
               onChange={(e) => setPeriodEnd(e.target.value)}
-              className="w-full h-10 px-3 rounded-[8px] border border-[#E5E5E5] bg-white text-[14px] text-[#111111] tabular-nums focus:outline-none focus:border-[#111111]"
+              className="w-full h-10 px-3 rounded-[8px] border border-line bg-white text-[14px] text-ink tabular-nums focus:outline-none focus:border-ink"
             />
           </div>
         </div>
 
         <div>
-          <label className="block text-[14px] text-[#4A4A4A] mb-1.5">
+          <label className="block text-[14px] text-ink-muted mb-1.5">
             기획자 요청 사항 (Global Brief)
           </label>
           <textarea
             rows={3}
             value={briefNote}
             onChange={(e) => setBriefNote(e.target.value)}
-            className="w-full p-3 rounded-[8px] border border-[#E5E5E5] bg-white text-[14px] text-[#111111] focus:outline-none focus:border-[#111111]"
+            className="w-full p-3 rounded-[8px] border border-line bg-white text-[14px] text-ink focus:outline-none focus:border-ink"
           />
         </div>
 
         <div>
-          <label className="block text-[14px] text-[#4A4A4A] mb-1.5">
+          <label className="block text-[14px] text-ink-muted mb-1.5">
             비교 경쟁 제품 ({project.competitors.length}종)
           </label>
           <div className="flex flex-wrap gap-2">
             {project.competitors.map((c) => (
               <span
                 key={c.id}
-                className="px-2.5 py-1 rounded-[8px] bg-[#FAFAFA] border border-[#E5E5E5] text-[14px] text-[#111111]"
+                className="px-2.5 py-1 rounded-[8px] bg-surface border border-line text-[14px] text-ink"
               >
                 {c.brand_name} · {c.product_name}
               </span>

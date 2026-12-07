@@ -136,7 +136,7 @@ export function DataLabTrendChart({
   const activeSeries = filterSeriesByMetric(seriesList, metricType);
   if (activeSeries.length === 0) {
     return (
-      <div className="flex h-48 items-center justify-center rounded-[8px] border border-dashed border-[#E5E5E5] bg-[#FAFAFA] text-xs text-[#8C8C8C]">
+      <div className="flex h-48 items-center justify-center text-xs text-ink-subtle">
         수집된 데이터랩 시계열 데이터가 없습니다.
       </div>
     );
@@ -274,7 +274,7 @@ export function DataLabSosBarChart({
     );
     if (labels.length === 0) {
       return (
-        <div className="flex h-44 items-center justify-center rounded-[8px] border border-dashed border-[#E5E5E5] bg-[#FAFAFA] text-xs text-[#8C8C8C]">
+        <div className="flex h-44 items-center justify-center text-xs text-ink-subtle">
           검색 점유율 데이터가 없습니다.
         </div>
       );
@@ -351,7 +351,7 @@ export function DataLabSosBarChart({
   const activeSeries = filterSeriesByMetric(seriesList, metricType);
   if (activeSeries.length === 0) {
     return (
-      <div className="flex h-44 items-center justify-center rounded-[8px] border border-dashed border-[#E5E5E5] bg-[#FAFAFA] text-xs text-[#8C8C8C]">
+      <div className="flex h-44 items-center justify-center text-xs text-ink-subtle">
         검색 점유율 데이터가 없습니다.
       </div>
     );
@@ -530,18 +530,18 @@ export function VocSentimentChart({
     <div className={`flex flex-col gap-3 ${fillHeight ? "h-full min-h-[260px] w-full" : "h-72 w-full"}`}>
       <div className="min-h-[120px] flex-[1.1]">{sentimentChart}</div>
       <div className="flex-1">
-        <p className="mb-1.5 text-[13px] font-semibold text-[#111111]">채널별 소비자 발화 수</p>
+        <p className="mb-1.5 text-[13px] font-semibold text-ink">채널별 소비자 발화 수</p>
         <ul className="flex flex-col gap-1.5">
           {channelRows.map((c) => (
             <li key={c.label} className="flex items-center gap-2 text-[12px]">
-              <span className="w-[110px] shrink-0 truncate font-semibold text-[#111111]">{c.label}</span>
-              <span className="relative h-4 flex-1 rounded-[8px] bg-[#FAFAFA]">
+              <span className="w-[110px] shrink-0 truncate font-semibold text-ink">{c.label}</span>
+              <span className="relative h-4 flex-1 rounded-[8px] bg-surface">
                 <span
-                  className="absolute inset-y-0 left-0 rounded-[8px] bg-[#111111]"
+                  className="absolute inset-y-0 left-0 rounded-[8px] bg-ink"
                   style={{ width: `${(Number(c.value) / channelMax) * 100}%` }}
                 />
               </span>
-              <span className="w-[88px] shrink-0 text-right font-semibold tabular-nums text-[#111111]">
+              <span className="w-[88px] shrink-0 text-right font-semibold tabular-nums text-ink">
                 {c.value}건{c.share_pct !== undefined ? ` (${Math.round(c.share_pct)}%)` : ""}
               </span>
             </li>
@@ -563,7 +563,7 @@ export function HorizontalDataBarChart({
 }) {
   if (!items || items.length === 0) {
     return (
-      <div className="flex h-40 items-center justify-center rounded-[8px] border border-dashed border-[#E5E5E5] bg-[#FAFAFA] text-xs text-[#8C8C8C]">
+      <div className="flex h-40 items-center justify-center text-xs text-ink-subtle">
         수집된 비교 수치 데이터가 없습니다.
       </div>
     );
@@ -636,7 +636,7 @@ export function PriceDiscountChart({
 }) {
   if (!items || items.length === 0) {
     return (
-      <div className="flex h-44 items-center justify-center rounded-[8px] border border-dashed border-[#E5E5E5] bg-[#FAFAFA] text-[12px] text-[#8C8C8C]">
+      <div className="flex h-44 items-center justify-center text-[12px] text-ink-subtle">
         수집된 정가·할인가 비교 데이터가 없습니다.
       </div>
     );
@@ -652,14 +652,14 @@ export function PriceDiscountChart({
 
   return (
     <div className={`flex flex-col ${fillHeight ? "h-full min-h-[220px]" : "h-[205px]"} w-full`}>
-      <div className="mb-2 flex items-center gap-4 text-[12px] text-[#4A4A4A]">
+      <div className="mb-2 flex items-center gap-4 text-[12px] text-ink-muted">
         <span className="flex items-center gap-1.5">
-          <span className="h-2.5 w-2.5 rounded-full bg-[#8C8C8C]" />공식 정가
+          <span className="h-2.5 w-2.5 rounded-full bg-ink-subtle" />공식 정가
         </span>
         <span className="flex items-center gap-1.5">
-          <span className="h-2.5 w-2.5 rounded-full bg-[#E9501F]" />실판매/할인가
+          <span className="h-2.5 w-2.5 rounded-full bg-emphasis" />실판매/할인가
         </span>
-        <span className="ml-auto text-[11px] text-[#8C8C8C]">단위: {unit}</span>
+        <span className="ml-auto text-[11px] text-ink-subtle">단위: {unit}</span>
       </div>
       <ul className="flex flex-1 flex-col justify-around">
         {items.map((it) => {
@@ -671,27 +671,27 @@ export function PriceDiscountChart({
           const right = Math.max(list, sale);
           return (
             <li key={it.label} className="flex items-center gap-3">
-              <span className="w-[120px] shrink-0 truncate text-[13px] font-semibold text-[#111111]">{it.label}</span>
+              <span className="w-[120px] shrink-0 truncate text-[13px] font-semibold text-ink">{it.label}</span>
               <span className="relative h-5 flex-1">
                 <span
-                  className="absolute top-1/2 h-[4px] -translate-y-1/2 rounded-full bg-[#E5E5E5]"
+                  className="absolute top-1/2 h-[4px] -translate-y-1/2 rounded-full bg-line"
                   style={{ left: pos(left), width: `calc(${pos(right)} - ${pos(left)})` }}
                 />
                 <span
-                  className="absolute top-1/2 h-3.5 w-3.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#8C8C8C]"
+                  className="absolute top-1/2 h-3.5 w-3.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-ink-subtle"
                   style={{ left: pos(list) }}
                   title={`공식 정가 ${list}${unit}`}
                 />
                 <span
-                  className="absolute top-1/2 h-3.5 w-3.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#E9501F]"
+                  className="absolute top-1/2 h-3.5 w-3.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-emphasis"
                   style={{ left: pos(sale) }}
                   title={`실판매가 ${sale}${unit}`}
                 />
               </span>
-              <span className="w-[112px] shrink-0 text-right text-[13px] font-semibold tabular-nums text-[#111111]">
+              <span className="w-[112px] shrink-0 text-right text-[13px] font-semibold tabular-nums text-ink">
                 {sale}
                 {unit}
-                {disc ? <span className="ml-1 text-[#E9501F]">-{Math.round(disc)}%</span> : null}
+                {disc ? <span className="ml-1 text-emphasis">-{Math.round(disc)}%</span> : null}
               </span>
             </li>
           );
@@ -710,7 +710,7 @@ export function PressMonthlyChart({
 }) {
   if (!items || items.length === 0) {
     return (
-      <div className="flex h-44 items-center justify-center rounded-[8px] border border-dashed border-[#E5E5E5] bg-[#FAFAFA] text-[12px] text-[#8C8C8C]">
+      <div className="flex h-44 items-center justify-center text-[12px] text-ink-subtle">
         집계된 월별 언론 보도 데이터가 없습니다.
       </div>
     );
@@ -797,7 +797,7 @@ export function PressBrandTopicStackedChart({
     .filter((r) => Number(r.total) > 0);
   if (data.length === 0 || topicList.length === 0) {
     return (
-      <div className="flex h-44 items-center justify-center rounded-[8px] border border-dashed border-[#E5E5E5] bg-[#FAFAFA] text-[12px] text-[#8C8C8C]">
+      <div className="flex h-44 items-center justify-center text-[12px] text-ink-subtle">
         브랜드별 보도 주제 데이터가 없습니다.
       </div>
     );
@@ -893,7 +893,7 @@ export function MarketingHeatmapChart({
 }) {
   if (!rows || rows.length === 0 || !brands || brands.length === 0) {
     return (
-      <div className="flex h-44 items-center justify-center rounded-[8px] border border-dashed border-[#E5E5E5] bg-[#FAFAFA] text-[12px] text-[#8C8C8C]">
+      <div className="flex h-44 items-center justify-center text-[12px] text-ink-subtle">
         마케팅 활동 강도 히트맵 데이터가 없습니다.
       </div>
     );
@@ -911,19 +911,19 @@ export function MarketingHeatmapChart({
     <div className={fillHeight ? "h-full" : "overflow-x-auto"}>
       <table className={`w-full border-collapse ${fillHeight ? "h-full text-[13px]" : "text-[12px]"}`}>
         <thead>
-          <tr className="border-b border-[#E5E5E5]">
-            <th className="py-1.5 pr-2.5 text-left font-semibold text-[#111111]">마케팅 6분류</th>
+          <tr className="border-b border-line">
+            <th className="py-1.5 pr-2.5 text-left font-semibold text-ink">마케팅 6분류</th>
             {brands.map((b) => (
-              <th key={b} className="px-1.5 py-1.5 text-center font-semibold text-[#111111]">
+              <th key={b} className="px-1.5 py-1.5 text-center font-semibold text-ink">
                 {b}
               </th>
             ))}
           </tr>
         </thead>
-        <tbody className="divide-y divide-[#E5E5E5]">
+        <tbody className="divide-y divide-line">
           {rows.map((row) => (
             <tr key={row.axis}>
-              <td className={`${fillHeight ? "py-2" : "py-1"} pr-2.5 font-semibold text-[#111111] whitespace-nowrap`}>
+              <td className={`${fillHeight ? "py-2" : "py-1"} pr-2.5 font-semibold text-ink whitespace-nowrap`}>
                 {row.axis}
               </td>
               {brands.map((b, idx) => {
@@ -932,7 +932,7 @@ export function MarketingHeatmapChart({
                 const st = scoreStyle(sc);
                 const box = (
                   <div
-                    className={`mx-auto flex min-w-[66px] items-center justify-center rounded-[8px] border border-[#E5E5E5] px-2 font-semibold tabular-nums ${
+                    className={`mx-auto flex min-w-[66px] items-center justify-center rounded-[8px] border border-line px-2 font-semibold tabular-nums ${
                       fillHeight ? "h-9 text-[13px]" : "h-6 text-[12px]"
                     }`}
                     style={{ backgroundColor: st.bg, color: st.text }}
@@ -981,7 +981,7 @@ export function PositioningMap2x2Chart({
       <div
         className={`${
           fillHeight ? "h-full min-h-[220px]" : "h-[240px]"
-        } flex items-center justify-center rounded-[8px] border border-dashed border-[#E5E5E5] bg-[#FAFAFA] text-xs text-[#4A4A4A]`}
+        } flex items-center justify-center text-xs text-ink-muted`}
       >
         2x2 위치 비교도를 그리기 위한 비교 브랜드 검색 데이터가 부족합니다.
       </div>
@@ -997,13 +997,13 @@ export function PositioningMap2x2Chart({
 
   return (
     <div className={`relative w-full ${fillHeight ? "h-full min-h-[240px]" : "h-[260px]"}`}>
-      <div className="pointer-events-none absolute right-3 top-2 z-10 text-[11px] font-semibold text-[#111111]">
+      <div className="pointer-events-none absolute right-3 top-2 z-10 text-[11px] font-semibold text-ink">
         고점유 · 고성장 (Lead)
       </div>
-      <div className="pointer-events-none absolute left-14 top-2 z-10 text-[11px] font-semibold text-[#E9501F]">
+      <div className="pointer-events-none absolute left-14 top-2 z-10 text-[11px] font-semibold text-emphasis">
         저점유 · 고성장 (Rising)
       </div>
-      <div className="pointer-events-none absolute bottom-9 right-3 z-10 text-[11px] text-[#4A4A4A]">
+      <div className="pointer-events-none absolute bottom-9 right-3 z-10 text-[11px] text-ink-muted">
         고점유 · 정체 (Defend)
       </div>
       <ResponsiveContainer width="100%" height="100%">
@@ -1102,28 +1102,26 @@ export function DecouplingDualChart({
       growth: decoupling.macro_growth_pct,
       points: decoupling.macro_points,
       color: macroColor,
-      badgeBg: macroPos ? "bg-[#FAFAFA] text-[#111111] border-[#E5E5E5]" : "bg-[#FAFAFA] text-[#4A4A4A] border-[#E5E5E5]",
+      badgeBg: macroPos ? "text-ink" : "text-ink-muted",
     },
     {
       title: decoupling.own_label,
       growth: decoupling.own_growth_pct,
       points: decoupling.own_points,
       color: ownColor,
-      badgeBg: ownNeg ? "bg-[#FAFAFA] text-[#DC2626] border-[#E5E5E5]" : "bg-[#FFF3EE] text-[#E9501F] border-[#E5E5E5]",
+      badgeBg: ownNeg ? "text-negative" : "text-emphasis",
     },
   ];
 
   return (
     <div className={`flex flex-col justify-between gap-2 ${fillHeight ? "h-full min-h-[240px]" : "h-[260px]"}`}>
-      <div className="flex shrink-0 items-center justify-between rounded-[8px] border border-[#E5E5E5] bg-[#FAFAFA] px-3 py-1.5">
-        <span className="text-[12px] font-semibold text-[#111111]">
+      <div className="flex shrink-0 items-center justify-between border-b border-line pb-1.5">
+        <span className="text-[12px] font-semibold text-ink">
           거시 수요 vs 자사 검색 디커플링 교차 비교
         </span>
         <span
-          className={`rounded-[8px] px-2 py-0.5 text-[11px] font-semibold tabular-nums ${
-            decoupling.gap_pct < 0
-              ? "bg-[#FAFAFA] text-[#DC2626]"
-              : "bg-[#FAFAFA] text-[#111111]"
+          className={`text-[11px] font-semibold tabular-nums ${
+            decoupling.gap_pct < 0 ? "text-negative" : "text-ink"
           }`}
         >
           격차 {decoupling.gap_pct >= 0 ? "+" : ""}
@@ -1135,13 +1133,13 @@ export function DecouplingDualChart({
         {panels.map((p, idx) => (
           <div
             key={idx}
-            className="flex min-h-0 flex-col rounded-[8px] border border-[#E5E5E5] bg-white p-2.5"
+            className="flex min-h-0 flex-col"
           >
             <div className="mb-1 flex shrink-0 items-center justify-between gap-2">
-              <span className="truncate text-[12px] font-semibold text-[#111111]">
+              <span className="truncate text-[12px] font-semibold text-ink">
                 {p.title}
               </span>
-              <span className={`shrink-0 rounded-[8px] border px-1.5 py-0.5 text-[11px] font-semibold tabular-nums ${p.badgeBg}`}>
+              <span className={`shrink-0 text-[11px] font-semibold tabular-nums ${p.badgeBg}`}>
                 {p.growth >= 0 ? "+" : ""}
                 {p.growth.toFixed(1)}%
               </span>
