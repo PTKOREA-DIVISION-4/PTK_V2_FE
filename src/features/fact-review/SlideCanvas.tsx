@@ -578,17 +578,17 @@ function renderChartAsset(asset: SlideVisualAsset, bundle: ProjectBundle) {
               };
               const cols = [
                 {
-                  title: "① 자사 브랜드 태그",
+                  title: "자사 브랜드 태그",
                   tags: h3.own_tags ?? [],
                   accent: "text-emphasis border-emphasis",
                 },
                 {
-                  title: "② 경쟁사 태그",
+                  title: "경쟁사 태그",
                   tags: h3.competitor_tags ?? [],
                   accent: "text-ink border-ink",
                 },
                 {
-                  title: "③ 소비자 행동·포맷 트렌드 태그",
+                  title: "소비자 행동·포맷 트렌드 태그",
                   tags: h3.behavior_trend_tags ?? [],
                   accent: "text-ink border-ink",
                 },
@@ -1493,21 +1493,7 @@ export function SlideCanvas({
               <span className="shrink-0 font-semibold text-ink-muted">
                 {isIndex ? "00. 목차" : SECTION_LABELS[slide.section_code]}
               </span>
-              <span className="text-line">·</span>
-              <EditableText
-                value={slide.title}
-                slotKey="title"
-                label="장표 소제목"
-                defaultFontSize={13}
-                isEditMode={isEditMode}
-                selectedSlotKey={selectedSlotKey}
-                styleOverride={styleMap.title}
-                onSelectSlot={onSelectSlot}
-                onEditingChange={setIsActivelyEditing}
-                singleLine
-                onCommit={(val) => onPatchSlide?.({ title: val })}
-                className="break-keep text-ink-muted"
-              />
+
             </div>
             <span className="shrink-0 tabular-nums font-semibold text-ink-subtle tabular-nums">
               {String(slide.slide_order).padStart(2, "0")} / {String(bundle.slides.length).padStart(2, "0")}
@@ -1678,10 +1664,7 @@ export function SlideCanvas({
                       key={i}
                       className="min-w-0"
                     >
-                      <div className="flex items-start gap-2.5">
-                        <span className="flex h-[21px] shrink-0 items-center tabular-nums text-[14px] font-semibold text-ink-muted tabular-nums">
-                          {String(i + 1).padStart(2, "0")}
-                        </span>
+                      <div>
                         {editable({
                           as: "p",
                           value: b.claim,
@@ -1697,16 +1680,10 @@ export function SlideCanvas({
                 </div>
               )}
 
-              {/* Bottom Clean 5-Column Visual Proof Strip (Thumbnails expand dynamically) */}
-              {/* 카드마다 제목·썸네일·설명 줄을 같은 높이로 맞춘다(subgrid) — 설명이 길어도 잘리지 않음 */}
+              {/* 인기 게시물은 가로 순위 목록 — 행마다 썸네일 · 제목·본문 · 지표 칸의 x 위치가 같다 */}
               <div
-                className={`grid min-h-0 flex-1 grid-rows-[auto_minmax(0,1fr)_auto] gap-x-4 ${
-                  snsAssets.length >= 4
-                    ? "grid-cols-5"
-                    : snsAssets.length === 3
-                      ? "grid-cols-3"
-                      : "grid-cols-2"
-                }`}
+                className="grid min-h-0 flex-1 border-b border-line"
+                style={{ gridTemplateRows: `repeat(${Math.max(1, Math.min(snsAssets.length, 5))}, minmax(0, 1fr))` }}
               >
                 {snsAssets.slice(0, 5).map((asset, idx) => {
                   const matchedPost = snsPostsForSlide[idx];
@@ -1716,30 +1693,11 @@ export function SlideCanvas({
                   return (
                     <div
                       key={`${asset.title}-${idx}`}
-                      className="row-span-3 grid min-h-0 grid-rows-subgrid"
+                      className={`grid min-h-0 grid-cols-[auto_minmax(0,1fr)_200px] items-center gap-5 py-2 ${
+                        idx === 0 ? "" : "border-t border-line"
+                      }`}
                     >
-                      <div className="mb-2 flex items-baseline justify-between gap-1 text-[14px] font-semibold">
-                        <span
-                          className={`break-keep ${
-                            idx === 0 ? "text-emphasis" : "text-ink"
-                          }`}
-                        >
-                          {editable({
-                            value: asset.title,
-                            slotKey: `sns.${idx}.title`,
-                            label: `SNS ${idx + 1} 제목`,
-                            fontSize: 14,
-                            singleLine: true,
-                            onCommit: (val) => patchAsset(asset, { title: val }),
-                          })}
-                        </span>
-                        {Boolean(asset.metadata?.is_collab) && (
-                          <span className="shrink-0 text-[12px] font-semibold text-ink-muted">
-                            협업
-                          </span>
-                        )}
-                      </div>
-                      <div className="min-h-0 overflow-hidden">
+                      <div className="aspect-square h-full max-h-[96px] min-h-0 overflow-hidden">
                         {thumbUrl ? (
                           <img
                             src={thumbUrl}
@@ -1749,34 +1707,45 @@ export function SlideCanvas({
                               (e.currentTarget as HTMLImageElement).style.display = "none";
                             }}
                           />
-                        ) : (
-                          <div className="flex h-full items-center justify-center text-[13px] text-ink-subtle">
-                            썸네일 미제공
-                          </div>
-                        )}
+                        ) : null}
                       </div>
-                      <div className="mt-2 space-y-1">
-                        {editable({
-                          as: "p",
-                          value: asset.caption ?? "",
-                          slotKey: `sns.${idx}.caption`,
-                          label: `SNS ${idx + 1} 지표`,
-                          fontSize: 14,
-                          singleLine: true,
-                          onCommit: (val) => patchAsset(asset, { caption: val }),
-                          className: "break-keep text-[14px] font-semibold leading-tight text-ink tabular-nums",
-                        })}
+                      <div className="min-w-0">
+                        <p className="flex items-baseline gap-2 text-[15px] font-semibold">
+                          <span className={`break-keep ${idx === 0 ? "text-emphasis" : "text-ink"}`}>
+                            {editable({
+                              value: asset.title,
+                              slotKey: `sns.${idx}.title`,
+                              label: `SNS ${idx + 1} 제목`,
+                              fontSize: 15,
+                              singleLine: true,
+                              onCommit: (val) => patchAsset(asset, { title: val }),
+                            })}
+                          </span>
+                          {Boolean(asset.metadata?.is_collab) && (
+                            <span className="shrink-0 text-[13px] font-semibold text-ink-muted">협업</span>
+                          )}
+                        </p>
                         {asset.annotation_text &&
                           editable({
                             as: "p",
                             value: cleanSnsText(asset.annotation_text),
                             slotKey: `sns.${idx}.annotation`,
                             label: `SNS ${idx + 1} 설명`,
-                            fontSize: 13,
+                            fontSize: 14,
                             onCommit: (val) => patchAsset(asset, { annotation_text: val }),
-                            className: "break-keep text-[13px] leading-snug text-ink-muted",
+                            className: "mt-1 line-clamp-2 break-keep text-[14px] leading-snug text-ink-muted",
                           })}
                       </div>
+                      {editable({
+                        as: "p",
+                        value: asset.caption ?? "",
+                        slotKey: `sns.${idx}.caption`,
+                        label: `SNS ${idx + 1} 지표`,
+                        fontSize: 15,
+                        singleLine: true,
+                        onCommit: (val) => patchAsset(asset, { caption: val }),
+                        className: "break-keep text-right text-[15px] font-semibold leading-snug text-ink tabular-nums",
+                      })}
                     </div>
                   );
                 })}
@@ -2240,9 +2209,6 @@ export function SlideCanvas({
                         key={aIdx}
                         className="flex flex-1 items-center gap-3.5 py-3"
                       >
-                        <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-ink text-[13px] font-semibold text-white">
-                          {ann.num ?? aIdx + 1}
-                        </span>
                         <div className="min-w-0 flex-1">
                           <p className="break-keep text-[15px] font-semibold text-ink">
                             {editable({
@@ -3041,15 +3007,12 @@ export function SlideCanvas({
           )}
         </div>
 
-        {/* UX 1-② & 1-⑤: Fixed 15% Bottom 3-Column Insight Strip ('핵심 발견' ① ② ③ + Bridge) */}
+        {/* UX 1-② & 1-⑤: Fixed 15% Bottom 3-Column Insight Strip ('핵심 발견' 3단 + Bridge, 라벨·번호 없이) */}
         {showBottomInsightStrip && (
           <div className="shrink-0 border-t border-line py-2.5">
-            <div className="flex items-center gap-4">
-              <div className="shrink-0 whitespace-nowrap border-r border-line pr-4 text-[14px] font-semibold leading-[22px] text-ink">
-                핵심 발견
-              </div>
+            <div className="flex items-center">
               <div
-                className={`grid min-w-0 flex-1 items-center gap-4 ${
+                className={`grid min-w-0 flex-1 items-start gap-6 ${
                   Math.min(slide.bullets.length, 3) === 1
                     ? "grid-cols-1"
                     : Math.min(slide.bullets.length, 3) === 2
@@ -3070,12 +3033,7 @@ export function SlideCanvas({
                       onSelectFact={onSelectFact}
                       className="min-w-0"
                     >
-                      <div className="flex items-start gap-2">
-                        <span className="flex h-[24px] shrink-0 items-center">
-                          <span className="inline-flex h-[22px] w-[22px] items-center justify-center rounded-full border border-ink text-[13px] font-semibold leading-none text-ink tabular-nums">
-                            {i + 1}
-                          </span>
-                        </span>
+                      <div className="flex items-start">
                         <div className="min-w-0 flex-1">
                           <EditableText
                             as="p"
