@@ -214,6 +214,20 @@ export function RightInspector({
                         {src.title}
                       </h5>
 
+                      {src.thumbnail_url && (
+                        <button
+                          type="button"
+                          onClick={() => openEvidenceDrawer(src)}
+                          className="mt-2 block w-full overflow-hidden rounded-[8px] border border-line bg-surface cursor-pointer"
+                        >
+                          <img
+                            src={src.thumbnail_url}
+                            alt={src.title}
+                            className="h-28 w-full object-cover"
+                          />
+                        </button>
+                      )}
+
                       {src.evidence_quote && (
                         <blockquote className="mt-1.5 rounded-[8px] bg-surface px-2.5 py-1.5 text-[14px] leading-relaxed text-ink">
                           “<InlineMarkdown text={src.evidence_quote} />”

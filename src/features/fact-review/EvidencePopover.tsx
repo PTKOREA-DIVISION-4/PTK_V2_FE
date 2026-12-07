@@ -4,6 +4,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Calendar, ExternalLink, FileText } from "lucide-react";
 import type { ProjectBundle, SlideDraft } from "@/lib/types";
+import { resolveMediaUrl } from "@/lib/api";
 import { channelDisplayName } from "@/components/ui/ChannelBadge";
 
 export interface EvidenceInfo {
@@ -16,6 +17,7 @@ export interface EvidenceInfo {
   publishedAt?: string | null;
   sentiment?: string | null;
   factId?: string | null;
+  thumbnailUrl?: string | null;
 }
 
 function normalizeText(raw: string): string {
@@ -66,6 +68,9 @@ export function findEvidenceForText(
           sourceUrl: item.source_url ? String(item.source_url) : null,
           publishedAt: item.published_at ? String(item.published_at) : null,
           sentiment: item.sentiment ? String(item.sentiment) : null,
+          thumbnailUrl: item.thumbnail_path
+            ? resolveMediaUrl(bundle.project.id, String(item.thumbnail_path))
+            : null,
         };
       }
     }
@@ -93,6 +98,7 @@ export function findEvidenceForText(
         sourceUrl: b.source_url || linkedSrc?.source_url || null,
         publishedAt: linkedSrc?.published_at?.slice(0, 10) || null,
         factId: b.fact_id || null,
+        thumbnailUrl: linkedSrc?.thumbnail_url ?? null,
       };
     }
   }
@@ -131,6 +137,7 @@ export function findEvidenceForText(
       sourceUrl: bestSrc.source_url || null,
       publishedAt: bestSrc.published_at ? bestSrc.published_at.slice(0, 10) : null,
       sentiment: bestSrc.sentiment,
+      thumbnailUrl: bestSrc.thumbnail_url ?? null,
     };
   }
 
@@ -147,6 +154,7 @@ export function findEvidenceForText(
         sourceName: `${post.brand_label} 공식 SNS`,
         sourceUrl: post.post_url || null,
         publishedAt: post.published_at ? post.published_at.slice(0, 10) : null,
+        thumbnailUrl: post.media_url ?? null,
       };
     }
   }
@@ -279,6 +287,16 @@ export function EvidenceHoverWrap({
               <p className="mt-2 line-clamp-2 text-[14px] font-semibold leading-snug text-ink">
                 {evidence.title}
               </p>
+            )}
+
+            {evidence.thumbnailUrl && (
+              <div className="mt-2 overflow-hidden rounded-[8px] border border-line bg-surface">
+                <img
+                  src={evidence.thumbnailUrl}
+                  alt={evidence.title || "근거 이미지"}
+                  className="h-28 w-full object-cover"
+                />
+              </div>
             )}
 
             {evidence.quote && (

@@ -93,6 +93,8 @@ export function NewProjectWizard() {
   const [track, setTrack] = useState<AnalysisTrack>("REVIEW_CENTRIC");
   const [periodStart, setPeriodStart] = useState("2026-06-01");
   const [periodEnd, setPeriodEnd] = useState("2026-11-27");
+  const [targetAudience, setTargetAudience] = useState("");
+  const [benchmarkBrandsInput, setBenchmarkBrandsInput] = useState("");
   const [briefNote, setBriefNote] = useState("");
 
   const [competitors, setCompetitors] = useState([
@@ -213,6 +215,28 @@ export function NewProjectWizard() {
         setErrorMsg("조사 종료일은 시작일 이후여야 합니다.");
         return;
       }
+      // 2단계에서 입력한 자사·경쟁사를 3단계 SNS 입력란에 자동 프리필
+      setSnsAccounts((prev) => {
+        const next = prev.map((row) =>
+          row.owner_type === "OWN" && !row.brand_label.trim() && brandName.trim()
+            ? { ...row, brand_label: brandName.trim() }
+            : row
+        );
+        const existingCompBrands = new Set(
+          next
+            .filter((r) => r.owner_type === "COMPETITOR")
+            .map((r) => r.brand_label.trim())
+            .filter(Boolean)
+        );
+        for (const c of competitors) {
+          const cb = c.brand_name.trim();
+          if (cb && !existingCompBrands.has(cb)) {
+            next.push({ owner_type: "COMPETITOR", brand_label: cb, account_url: "" });
+            existingCompBrands.add(cb);
+          }
+        }
+        return next;
+      });
       setStep(3);
       return;
     }
@@ -226,15 +250,26 @@ export function NewProjectWizard() {
     const validComps = competitors.filter(
       (c) => c.brand_name.trim() && c.product_name.trim()
     );
+    const normalizeUrl = (raw: string) => {
+      const t = raw.trim();
+      if (!t) return "";
+      if (t.startsWith("http://") || t.startsWith("https://")) return t;
+      if (t.startsWith("@")) return `https://www.instagram.com/${t.slice(1)}/`;
+      if (/^[A-Za-z0-9._-]+$/.test(t)) return `https://www.instagram.com/${t}/`;
+      return `https://${t}`;
+    };
     const validSns = snsAccounts
       .filter((s) => s.account_url.trim())
-      .map((s) => ({
-        owner_type: s.owner_type,
-        brand_label: s.brand_label.trim() || brandName.trim(),
-        platform: detectPlatform(s.account_url),
-        account_url: s.account_url.trim(),
-        handle: extractHandle(s.account_url),
-      }));
+      .map((s) => {
+        const url = normalizeUrl(s.account_url);
+        return {
+          owner_type: s.owner_type,
+          brand_label: s.brand_label.trim() || brandName.trim(),
+          platform: detectPlatform(url),
+          account_url: url,
+          handle: extractHandle(url),
+        };
+      });
 
     const parseTags = (raw: string) =>
       raw
@@ -251,6 +286,8 @@ export function NewProjectWizard() {
         analysis_track: track,
         period_start: periodStart,
         period_end: periodEnd,
+        target_audience: targetAudience.trim() || undefined,
+        benchmark_brands: parseTags(benchmarkBrandsInput).slice(0, 6),
         brief_note: briefNote.trim(),
         competitors: validComps,
         sns_accounts: validSns,
@@ -637,6 +674,33 @@ export function NewProjectWizard() {
                     </div>
                   </div>
 
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                    <div>
+                      <label className="block text-[14px] text-ink-muted mb-1.5">
+                        핵심 타겟 연령대 (트렌드 동향 분석용, 선택)
+                      </label>
+                      <input
+                        type="text"
+                        value={targetAudience}
+                        onChange={(e) => setTargetAudience(e.target.value)}
+                        placeholder="예: 2030 여성, 2539 직장인"
+                        className="w-full h-10 px-3 rounded-[8px] border border-line text-[14px] focus:outline-none focus:border-ink"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[14px] text-ink-muted mb-1.5">
+                        참고 브랜드 (쉼표 구분, 선택)
+                      </label>
+                      <input
+                        type="text"
+                        value={benchmarkBrandsInput}
+                        onChange={(e) => setBenchmarkBrandsInput(e.target.value)}
+                        placeholder="미입력 시 유사 카테고리 타 브랜드 자동 조사"
+                        className="w-full h-10 px-3 rounded-[8px] border border-line text-[14px] focus:outline-none focus:border-ink"
+                      />
+                    </div>
+                  </div>
+
                   <div>
                     <label className="block text-[14px] text-ink-muted mb-1.5">
                       기획자 사전 요청사항 (Global Brief)
@@ -689,7 +753,7 @@ export function NewProjectWizard() {
                           ? detectPlatform(acc.account_url)
                           : null;
                         return (
-                          <div key={idx} className="grid grid-cols-[116px_150px_1fr] gap-2.5 items-center">
+                          <div key={idx} className="grid grid-cols-[116px_150px_1fr_36px] gap-2.5 items-center">
                             <StyledSelect
                               value={acc.owner_type}
                               onChange={(e) => {
@@ -721,7 +785,7 @@ export function NewProjectWizard() {
                             />
                             <div className="relative">
                               <input
-                                type="url"
+                                type="text"
                                 value={acc.account_url}
                                 onChange={(e) => {
                                   const v = e.target.value;
@@ -731,7 +795,7 @@ export function NewProjectWizard() {
                                     )
                                   );
                                 }}
-                                placeholder="https://www.instagram.com/..."
+                                placeholder="https://www.instagram.com/... 또는 @핸들"
                                 className="w-full h-10 pl-3 pr-24 rounded-[8px] border border-line text-[14px] focus:border-ink focus:outline-none"
                               />
                               {platform && (
@@ -740,6 +804,18 @@ export function NewProjectWizard() {
                                 </span>
                               )}
                             </div>
+                            <button
+                              type="button"
+                              aria-label="SNS 계정 행 삭제"
+                              onClick={() =>
+                                setSnsAccounts((prev) =>
+                                  prev.length > 1 ? prev.filter((_, i) => i !== idx) : prev
+                                )
+                              }
+                              className="inline-flex h-10 w-9 items-center justify-center rounded-[8px] border border-line text-ink-muted hover:text-negative cursor-pointer"
+                            >
+                              <Trash2 className="h-4 w-4" />
+                            </button>
                           </div>
                         );
                       })}

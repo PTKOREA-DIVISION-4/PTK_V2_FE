@@ -21,20 +21,12 @@ import { SlideGenerationMonitor } from "@/features/fact-review/SlideGenerationMo
 import { useFactbookStore } from "@/lib/store";
 import {
   SECTION_LABELS,
+  SECTION_ORDER,
   type ProjectBundle,
   type SectionCode,
   type SlideDraft,
   type SummarySplitMode,
 } from "@/lib/types";
-
-const SECTION_ORDER: SectionCode[] = [
-  "0_OVERVIEW",
-  "1_OWN",
-  "2_MARKET",
-  "3_COMPETITOR",
-  "4_CONSUMER",
-  "5_SUMMARY_CONCLUSION",
-];
 
 export function FactReviewStudio({
   bundle,

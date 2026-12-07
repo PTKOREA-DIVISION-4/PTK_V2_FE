@@ -149,6 +149,7 @@ export interface BackendSourceListResponse {
     sentiment: SourceItemDetail["sentiment"];
     review_status: ReviewStatus;
     has_media: boolean;
+    thumbnail_path?: string | null;
   }>;
   facets: SourceFacetCounts;
   total: number;
@@ -229,6 +230,9 @@ export const factbookApi = {
     period_start: string;
     period_end: string;
     naver_shopping_category_id?: string | null;
+    target_audience?: string | null;
+    benchmark_brands?: string[];
+    brief_note?: string | null;
     competitors: { brand_name: string; product_name: string }[];
     sns_accounts: {
       owner_type: "OWN" | "COMPETITOR";

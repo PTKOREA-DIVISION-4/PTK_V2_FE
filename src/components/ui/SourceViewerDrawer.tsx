@@ -56,6 +56,49 @@ export function SourceViewerDrawer({
             )}
           </div>
 
+          {(() => {
+            const gallery = (source.media_assets ?? [])
+              .map((m) => ({
+                id: m.id,
+                url: m.image_url || m.original_url || null,
+                caption: m.caption || source.title,
+              }))
+              .filter((m): m is { id: string; url: string; caption: string } => Boolean(m.url));
+            if (gallery.length === 0 && source.thumbnail_url) {
+              gallery.push({ id: `${source.id}-thumb`, url: source.thumbnail_url, caption: source.title });
+            }
+            if (gallery.length === 0) return null;
+            return (
+              <div className="space-y-2">
+                <p className="text-[14px] font-semibold text-ink">
+                  원문 수집 이미지 ({gallery.length}건)
+                </p>
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  {gallery.map((img) => (
+                    <a
+                      key={img.id}
+                      href={img.url}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="group block overflow-hidden rounded-[8px] border border-line bg-surface"
+                    >
+                      <div className="aspect-[16/10] w-full overflow-hidden bg-surface">
+                        <img
+                          src={img.url}
+                          alt={img.caption}
+                          className="h-full w-full object-cover transition-transform group-hover:scale-[1.02]"
+                        />
+                      </div>
+                      <p className="truncate border-t border-line bg-white px-2.5 py-1.5 text-[12px] text-ink-muted">
+                        {img.caption}
+                      </p>
+                    </a>
+                  ))}
+                </div>
+              </div>
+            );
+          })()}
+
           {source.evidence_quote && (
             <div className="rounded-[8px] border border-line bg-surface p-3.5">
               <p className="text-[14px] font-semibold text-ink">
