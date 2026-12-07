@@ -41,10 +41,15 @@ import {
 const cleanSnsText = (text: string): string =>
   text.replace(/[\u2800\u3164\u115F\u1160\u200B\uFEFF]/g, "").trim();
 
-// 조회수가 없는 게시물(인스타그램 사진)도 "조회 -" 칸을 두어 줄마다 지표 모양을 맞춘다
+// 조회수가 없는 게시물(인스타그램 사진)도 "조회 -" 칸을 두어 줄마다 지표 모양을 맞추고,
+// 지표 사이 가운뎃점(·) 대신 넓은 공백(em space)으로 띄운다
 const normalizeSnsMetric = (text: string): string => {
-  const t = text.trim();
-  return t.startsWith("좋아요") && !t.includes("조회") ? `조회 - · ${t}` : t;
+  const parts = text
+    .split(/\s*[·/]\s*/)
+    .map((p) => p.trim())
+    .filter(Boolean);
+  if (parts.length > 0 && parts[0].startsWith("좋아요")) parts.unshift("조회 -");
+  return parts.join("\u2003");
 };
 
 const LOGICAL_WIDTH = 1280;
@@ -2498,7 +2503,7 @@ export function SlideCanvas({
                             {fr.caption && (
                               <p className="break-keep text-[14px] text-ink-muted">
                                 {editable({
-                                  value: fr.caption,
+                                  value: /좋아요|조회/.test(fr.caption) ? normalizeSnsMetric(fr.caption) : fr.caption,
                                   slotKey: `case.frame.${idx}.caption`,
                                   label: `컷 ${idx + 1} 캡션`,
                                   fontSize: 12,
