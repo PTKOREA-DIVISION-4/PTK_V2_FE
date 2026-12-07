@@ -36,6 +36,11 @@ import {
   type SlideVisualAsset,
 } from "@/lib/types";
 
+// SNS 캡션의 보이지 않는 공백 문자(점자 공백 U+2800·한글 채움 문자·폭 없는 공백)를 지워
+// 문장이 들여쓴 것처럼 보이지 않게 한다
+const cleanSnsText = (text: string): string =>
+  text.replace(/[\u2800\u3164\u115F\u1160\u200B\uFEFF]/g, "").trim();
+
 const LOGICAL_WIDTH = 1280;
 const LOGICAL_HEIGHT = 720;
 
@@ -596,7 +601,7 @@ function renderChartAsset(asset: SlideVisualAsset, bundle: ProjectBundle) {
                         key={idx}
                         className="flex min-h-0 flex-col"
                       >
-                        <div className={`shrink-0 border-t pt-2.5 pb-3 text-[18px] font-semibold ${col.accent}`}>
+                        <div className={`shrink-0 border-t pt-2.5 pb-3 text-[16px] font-semibold ${col.accent}`}>
                           {col.title}
                         </div>
                         <div
@@ -612,7 +617,7 @@ function renderChartAsset(asset: SlideVisualAsset, bundle: ProjectBundle) {
                             col.tags.slice(0, 6).map((t, tIdx) => (
                               <div
                                 key={t.tag}
-                                className="flex min-h-0 items-center justify-between gap-2 border-t border-line text-[17px]"
+                                className="flex min-h-0 items-center justify-between gap-2 border-t border-line text-[15px]"
                               >
                                 <span
                                   className={`break-keep font-semibold ${
@@ -621,7 +626,7 @@ function renderChartAsset(asset: SlideVisualAsset, bundle: ProjectBundle) {
                                 >
                                   {t.tag}
                                 </span>
-                                <span className="shrink-0 tabular-nums text-[15px] text-ink-muted">
+                                <span className="shrink-0 tabular-nums text-[14px] text-ink-muted">
                                   {t.count}건 ({t.share_pct.toFixed(1)}%)
                                 </span>
                               </div>
@@ -631,7 +636,7 @@ function renderChartAsset(asset: SlideVisualAsset, bundle: ProjectBundle) {
                       </div>
                     ))}
                   </div>
-                  <div className="flex shrink-0 items-center justify-between gap-3 border-y border-line py-2.5 text-[15px]">
+                  <div className="flex shrink-0 items-center justify-between gap-3 border-y border-line py-2.5 text-[14px]">
                     <span className="shrink-0 font-semibold text-emphasis tabular-nums">
                       자사 채널 포맷 일치율 {(h3.owned_format_alignment_pct ?? 0).toFixed(1)}%
                     </span>
@@ -1671,9 +1676,7 @@ export function SlideCanvas({
                   {slide.bullets.slice(0, 3).map((b, i) => (
                     <div
                       key={i}
-                      className={`border-t pt-2 ${
-                        i === 0 ? "border-emphasis" : "border-ink"
-                      }`}
+                      className="min-w-0"
                     >
                       <div className="flex items-start gap-2.5">
                         <span className="flex h-[21px] shrink-0 items-center tabular-nums text-[14px] font-semibold text-ink-muted tabular-nums">
@@ -1713,11 +1716,9 @@ export function SlideCanvas({
                   return (
                     <div
                       key={`${asset.title}-${idx}`}
-                      className={`row-span-3 grid min-h-0 grid-rows-subgrid border-t pt-2 ${
-                        idx === 0 ? "border-emphasis" : "border-line"
-                      }`}
+                      className="row-span-3 grid min-h-0 grid-rows-subgrid"
                     >
-                      <div className="mb-1.5 flex items-start justify-between gap-1 text-[14px] font-semibold">
+                      <div className="mb-2 flex items-baseline justify-between gap-1 text-[14px] font-semibold">
                         <span
                           className={`break-keep ${
                             idx === 0 ? "text-emphasis" : "text-ink"
@@ -1768,7 +1769,7 @@ export function SlideCanvas({
                         {asset.annotation_text &&
                           editable({
                             as: "p",
-                            value: asset.annotation_text,
+                            value: cleanSnsText(asset.annotation_text),
                             slotKey: `sns.${idx}.annotation`,
                             label: `SNS ${idx + 1} 설명`,
                             fontSize: 13,
@@ -2428,25 +2429,25 @@ export function SlideCanvas({
                       value: cell(0),
                       slotKey: `scenario.${idx}.0`,
                       label: `시나리오 ${idx + 1} 이름`,
-                      fontSize: 26,
+                      fontSize: 22,
                       singleLine: true,
                       onCommit: (val) => commitTableCell(idx, 0, val),
-                      className: `shrink-0 break-keep pb-4 text-[26px] font-semibold leading-snug ${idx === 0 ? "text-emphasis" : "text-ink"}`,
+                      className: `shrink-0 break-keep pb-4 text-[22px] font-semibold leading-snug ${idx === 0 ? "text-emphasis" : "text-ink"}`,
                     })}
                     <div className="grid min-h-0 flex-1 grid-rows-3">
                     {parts.map((p) => (
                       <div key={p.label} className="min-h-0 border-t border-line pt-3">
-                        <p className={`text-[16px] font-semibold ${p.cls}`}>{p.label}</p>
+                        <p className={`text-[14px] font-semibold ${p.cls}`}>{p.label}</p>
                         {editable({
                           as: "p",
                           value: p.text,
                           slotKey: `scenario.${idx}.${p.col}`,
                           label: `시나리오 ${idx + 1} ${p.label}`,
-                          fontSize: p.text.length <= 18 ? 24 : p.text.length <= 34 ? 20 : 17,
+                          fontSize: p.text.length <= 18 ? 20 : p.text.length <= 34 ? 18 : 16,
                           onCommit: (val) => commitTableCell(idx, p.col, val),
                           // 칸을 채우되 긴 문장은 한 단계씩 줄여 넘치지 않게 한다
                           className: `mt-1.5 break-keep leading-snug text-ink ${
-                            p.text.length <= 18 ? "text-[24px]" : p.text.length <= 34 ? "text-[20px]" : "text-[17px]"
+                            p.text.length <= 18 ? "text-[20px]" : p.text.length <= 34 ? "text-[18px]" : "text-[16px]"
                           }`,
                         })}
                       </div>
@@ -2511,7 +2512,7 @@ export function SlideCanvas({
                             </span>
                             <p className="break-keep text-[15px] font-semibold leading-snug text-ink">
                               {editable({
-                                value: fr.title ?? "-",
+                                value: cleanSnsText(fr.title ?? "") || "-",
                                 slotKey: `case.frame.${idx}.title`,
                                 label: `컷 ${idx + 1} 제목`,
                                 fontSize: 13.5,
@@ -2558,12 +2559,12 @@ export function SlideCanvas({
                       <div className={`${leftSpan} border-t border-emphasis pt-2.5 pb-3`}>
                         {heroValue ? (
                           <>
-                            <p className="text-[34px] font-semibold leading-tight text-emphasis tabular-nums">
+                            <p className="text-[30px] font-semibold leading-tight text-emphasis tabular-nums">
                               {editable({
                                 value: heroValue,
                                 slotKey: "case.hero.value",
                                 label: "핵심 수치",
-                                fontSize: 34,
+                                fontSize: 30,
                                 singleLine: true,
                                 onCommit: (val) => patchAssetMetadata(caseAsset, (m) => ({ ...m, hero_metric_value: val })),
                               })}
@@ -2582,13 +2583,13 @@ export function SlideCanvas({
                             )}
                           </>
                         ) : (
-                          <p className="text-[18px] font-semibold text-ink">진행 방식</p>
+                          <p className="text-[16px] font-semibold text-ink">진행 방식</p>
                         )}
                       </div>
                     )}
                     {hasRight && (
                       <div className={`${rightSpan} border-t border-ink pt-2.5 pb-3`}>
-                        <p className="text-[18px] font-semibold text-ink">소비자 반응 (VOC)</p>
+                        <p className="text-[16px] font-semibold text-ink">소비자 반응 (VOC)</p>
                       </div>
                     )}
 
@@ -2601,7 +2602,7 @@ export function SlideCanvas({
                           {execPts.map((pt, pIdx) => (
                             <li
                               key={pIdx}
-                              className="flex min-h-0 gap-2 border-t border-line pt-2.5 break-keep text-[17px] leading-snug text-ink"
+                              className="flex min-h-0 gap-2 border-t border-line pt-2.5 break-keep text-[15px] leading-snug text-ink"
                             >
                               <span className="shrink-0 tabular-nums font-semibold text-ink-muted">
                                 {pIdx + 1}.
@@ -2611,7 +2612,7 @@ export function SlideCanvas({
                                   value: pt,
                                   slotKey: `case.exec.${pIdx}`,
                                   label: `진행 방식 ${pIdx + 1}`,
-                                  fontSize: 17,
+                                  fontSize: 15,
                                   onCommit: (val) =>
                                     patchAssetMetadata(caseAsset, (m) => ({
                                       ...m,
@@ -2647,20 +2648,20 @@ export function SlideCanvas({
                                 onSelectFact={onSelectFact}
                                 className="min-h-0 border-t border-line pt-2.5"
                               >
-                                <p className={`break-keep text-[14px] font-semibold ${txtCls}`}>
+                                <p className={`break-keep text-[13px] font-semibold ${txtCls}`}>
                                   {bub.source
                                     ? /^[a-z_]+$/.test(bub.source) // 채널 키(news_press 등)만 사람이 읽는 이름으로
                                       ? CHANNEL_META[normalizeChannelKey(bub.source)].label
                                       : bub.source
                                     : "소비자 반응"}
                                 </p>
-                                <p className="mt-1 break-keep text-[17px] leading-snug text-ink">
+                                <p className="mt-1 break-keep text-[15px] leading-snug text-ink">
                                   &ldquo;
                                   {editable({
                                     value: bub.quote ?? "",
                                     slotKey: `case.voc.${bIdx}`,
                                     label: `소비자 반응 ${bIdx + 1}`,
-                                    fontSize: 17,
+                                    fontSize: 15,
                                     onCommit: (val) =>
                                       patchAssetMetadata(caseAsset, (m) => ({
                                         ...m,
@@ -2772,7 +2773,7 @@ export function SlideCanvas({
                       className="flex h-full min-h-0 flex-col border-b border-line"
                     >
                       <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
-                        <div className={`shrink-0 border-t pt-2.5 pb-3 text-[18px] font-semibold ${col.accent}`}>
+                        <div className={`shrink-0 border-t pt-2.5 pb-3 text-[16px] font-semibold ${col.accent}`}>
                           {col.title}
                         </div>
                         {col.items.length === 0 ? (
@@ -2799,17 +2800,17 @@ export function SlideCanvas({
                                   className="flex min-h-0 gap-3 border-t border-line pt-3"
                                 >
                                   <div className="min-w-0 flex-1">
-                                    <p className="break-keep text-[14px] font-semibold text-ink-muted">
+                                    <p className="break-keep text-[13px] font-semibold text-ink-muted">
                                       {item.src}
                                     </p>
                                     {item.col >= 0 ? (
-                                      <p className={`mt-0.5 break-keep leading-snug text-ink ${item.text.length <= 26 ? "text-[22px]" : item.text.length <= 52 ? "text-[19px]" : "text-[16px]"}`}>
+                                      <p className={`mt-0.5 break-keep leading-snug text-ink ${item.text.length <= 26 ? "text-[19px]" : item.text.length <= 52 ? "text-[17px]" : "text-[15px]"}`}>
                                         {isTwoColContrast ? null : <>&ldquo;</>}
                                         {editable({
                                           value: item.text,
                                           slotKey: vKey,
                                           label: `VOC 발화 (${cIdx === 0 ? "긍정" : "부정"} ${qIdx + 1})`,
-                                          fontSize: item.text.length <= 26 ? 22 : item.text.length <= 52 ? 19 : 16,
+                                          fontSize: item.text.length <= 26 ? 19 : item.text.length <= 52 ? 17 : 15,
                                           onCommit: (val) => {
                                             const clean = val.replace(/^["“]|["”]$/g, "");
                                             commitTableCell(
@@ -2822,7 +2823,7 @@ export function SlideCanvas({
                                         {isTwoColContrast ? null : <>&rdquo;</>}
                                       </p>
                                     ) : (
-                                      <p className={`mt-0.5 break-keep leading-snug text-ink ${item.text.length <= 26 ? "text-[22px]" : item.text.length <= 52 ? "text-[19px]" : "text-[16px]"}`}>
+                                      <p className={`mt-0.5 break-keep leading-snug text-ink ${item.text.length <= 26 ? "text-[19px]" : item.text.length <= 52 ? "text-[17px]" : "text-[15px]"}`}>
                                         &ldquo;{item.text}&rdquo;
                                       </p>
                                     )}
