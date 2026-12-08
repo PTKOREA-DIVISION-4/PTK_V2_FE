@@ -806,7 +806,8 @@ export function SlideCanvas({
       a.asset_type !== "SLIDE_STYLE" &&
       a.asset_type !== "EVIDENCE_INDEX" &&
       a.asset_type !== "MARKETING_BRAND_EVIDENCE" &&
-      a.asset_type !== "TREND_REFERENCE_GALLERY"
+      a.asset_type !== "TREND_REFERENCE_GALLERY" &&
+      a.asset_type !== "TREND_CASE_DETAIL"
   );
 
   const snsPostsForSlide = React.useMemo(() => {
@@ -1552,6 +1553,22 @@ export function SlideCanvas({
                       }`}
                     >
                       {isOwnBrand ? "자사" : "경쟁사"} · {brandName}
+                    </span>
+                  </>
+                );
+              })()}
+              {slide.slide_type === "TREND_BENCHMARK_CASE_DETAIL" && (() => {
+                const caseMeta = slide.visual_assets.find(
+                  (a) => a.asset_type === "TREND_CASE_DETAIL"
+                )?.metadata;
+                const brandName = typeof caseMeta?.brand_name === "string" ? caseMeta.brand_name.trim() : "";
+                const areaName = typeof caseMeta?.area === "string" ? caseMeta.area.trim() : "";
+                if (!brandName) return null;
+                return (
+                  <>
+                    <span className="text-ink-subtle">·</span>
+                    <span className="shrink-0 font-semibold text-emphasis">
+                      {areaName ? `${areaName} · ${brandName}` : brandName}
                     </span>
                   </>
                 );
@@ -3082,6 +3099,108 @@ export function SlideCanvas({
                   <div className="col-span-3 flex min-h-0 flex-col justify-between gap-3 border-l border-line pl-4">
                     <p className="shrink-0 text-[13px] font-semibold text-ink-subtle">
                       수집 근거 이미지
+                    </p>
+                    <div className="flex min-h-0 flex-1 flex-col gap-3">
+                      {refImages.map((img, i) => (
+                        <div key={i} className="flex min-h-0 flex-1 flex-col overflow-hidden">
+                          <div className="min-h-0 flex-1 overflow-hidden rounded-[8px] border border-line bg-surface">
+                            <img
+                              src={img.url}
+                              alt={img.caption}
+                              className="h-full w-full object-cover"
+                            />
+                          </div>
+                          <p className="mt-1 truncate text-[12px] text-ink-muted">
+                            {img.caption || img.channel}
+                          </p>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              );
+            })()
+          ) : slide.slide_type === "TREND_BENCHMARK_CASE_DETAIL" && hasTable && slide.table && slide.table.rows.length > 0 ? (
+            (() => {
+              const caseAsset = slide.visual_assets.find(
+                (a) => a.asset_type === "TREND_CASE_DETAIL"
+              );
+              const meta = (caseAsset?.metadata ?? {}) as Record<string, unknown>;
+              const campName = typeof meta.campaign_name === "string" ? meta.campaign_name.trim() : "";
+              const targetCh = typeof meta.target_channel === "string" ? meta.target_channel.trim() : "";
+              const refImages = Array.isArray(meta.reference_images)
+                ? (meta.reference_images as Array<Record<string, unknown>>)
+                    .map((img) => ({
+                      url: resolveMediaUrl(
+                        bundle.project.id,
+                        typeof img.local_path === "string" ? img.local_path : null
+                      ),
+                      caption: String(img.caption || ""),
+                      channel: String(img.channel || ""),
+                    }))
+                    .filter((img): img is { url: string; caption: string; channel: string } => Boolean(img.url))
+                    .slice(0, 2)
+                : [];
+              const rows = slide.table!.rows.slice(0, 4);
+              const detailPanel = (
+                <div className="flex h-full min-h-0 flex-col">
+                  {(campName || targetCh) && (
+                    <div className="mb-2 flex shrink-0 flex-wrap items-center gap-2 text-[13px] font-semibold text-ink-muted">
+                      {campName && <span className="text-ink">{campName}</span>}
+                      {campName && targetCh && <span className="text-ink-subtle">|</span>}
+                      {targetCh && <span>{targetCh}</span>}
+                    </div>
+                  )}
+                  <div className="flex min-h-0 flex-1 flex-col border-b border-line">
+                    {rows.map((row, rIdx) => {
+                      const label = displayCellText(row[0]);
+                      const detail = displayCellText(row[1]);
+                      const isApply = rIdx === rows.length - 1 || label.includes("적용");
+                      return (
+                        <div
+                          key={rIdx}
+                          className={`grid min-h-0 flex-1 items-center gap-4 border-t py-2.5 ${
+                            isApply ? "border-emphasis" : "border-line"
+                          }`}
+                          style={{ gridTemplateColumns: "184px minmax(0, 1fr)" }}
+                        >
+                          <span
+                            className={`break-keep text-[15px] font-semibold leading-snug ${
+                              isApply ? "text-emphasis" : "text-ink"
+                            }`}
+                          >
+                            {label}
+                          </span>
+                          <div
+                            className={`break-keep text-[15px] leading-[1.46] ${
+                              isApply ? "font-medium text-ink" : "text-ink"
+                            }`}
+                          >
+                            {isEditMode
+                              ? editable({
+                                  value: detail,
+                                  slotKey: `trendcase.${rIdx}.1`,
+                                  label,
+                                  fontSize: 15,
+                                  onCommit: (v) => commitTableCell(rIdx, 1, v),
+                                })
+                              : renderFormattedTableCell(detail, label)}
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              );
+              if (refImages.length === 0) {
+                return detailPanel;
+              }
+              return (
+                <div className="grid h-full min-h-0 grid-cols-12 gap-5">
+                  <div className="col-span-8 min-h-0">{detailPanel}</div>
+                  <div className="col-span-4 flex min-h-0 flex-col justify-between gap-2.5 border-l border-line pl-4">
+                    <p className="shrink-0 text-[13px] font-semibold text-ink-subtle">
+                      사례 참고 이미지
                     </p>
                     <div className="flex min-h-0 flex-1 flex-col gap-3">
                       {refImages.map((img, i) => (
