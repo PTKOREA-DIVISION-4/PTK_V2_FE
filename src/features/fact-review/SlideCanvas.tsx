@@ -1091,12 +1091,13 @@ export function SlideCanvas({
                       s.slide_type !== "INDEX"
                   ) ?? bundle.slides.find((s) => s.section_code === targetSec);
 
-                // 편집 모드에서는 버튼 안에 편집 영역을 두지 않도록 div로 그린다
-                const RowTag = isEditMode ? "div" : "button";
+                // 편집 모드·썸네일 모드에서는 버튼 중첩을 막기 위해 div로 그린다
+                const isStaticRow = isEditMode || thumbnail;
+                const RowTag = isStaticRow ? "div" : "button";
                 return (
                   <RowTag
                     key={idx}
-                    {...(isEditMode
+                    {...(isStaticRow
                       ? {}
                       : {
                           type: "button" as const,
@@ -1104,7 +1105,7 @@ export function SlideCanvas({
                           onClick: () => targetSlide && onSelectSlide?.(targetSlide.id),
                         })}
                     className={`flex w-full items-center justify-between gap-6 py-5 text-left transition-colors ${
-                      targetSlide && onSelectSlide && !isEditMode
+                      targetSlide && onSelectSlide && !isStaticRow
                         ? "hover:bg-surface cursor-pointer px-2 -mx-2 rounded-[8px]"
                         : ""
                     }`}

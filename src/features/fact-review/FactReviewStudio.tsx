@@ -405,9 +405,16 @@ export function FactReviewStudio({
                         <span className="pt-0.5 text-right text-[12px] tabular-nums text-ink-subtle">
                           {sl.slide_order}
                         </span>
-                        <button
-                          type="button"
+                        <div
+                          role="button"
+                          tabIndex={0}
                           onClick={() => onSelectSlide(sl.id)}
+                          onKeyDown={(e) => {
+                            if (e.key === "Enter" || e.key === " ") {
+                              e.preventDefault();
+                              onSelectSlide(sl.id);
+                            }
+                          }}
                           title={sl.title}
                           className={`relative aspect-[16/9] w-full overflow-hidden rounded-[8px] text-left transition-all cursor-pointer ${
                             isDarkThumb ? "bg-ink" : "bg-white"
@@ -425,7 +432,7 @@ export function FactReviewStudio({
                           >
                             {stateLabel}
                           </span>
-                        </button>
+                        </div>
                       </div>
                     );
                   })
