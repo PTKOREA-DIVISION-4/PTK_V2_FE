@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Check, CheckCheck, ChevronLeft, ChevronRight, Layers } from "lucide-react";
 import { AsyncActionButton } from "@/components/ui/AsyncActionButton";
 import { useToast } from "@/components/ui/ToastProvider";
@@ -27,6 +27,62 @@ import {
   type SlideDraft,
   type SummarySplitMode,
 } from "@/lib/types";
+
+const LazySlideThumb = React.memo(function LazySlideThumb({
+  slide,
+  bundle,
+}: {
+  slide: SlideDraft;
+  bundle: ProjectBundle;
+}) {
+  const hostRef = useRef<HTMLDivElement | null>(null);
+  const [visible, setVisible] = useState(false);
+
+  useEffect(() => {
+    const el = hostRef.current;
+    if (!el) return;
+    if (typeof IntersectionObserver === "undefined") {
+      setVisible(true);
+      return;
+    }
+    const io = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((e) => e.isIntersecting)) {
+          setVisible(true);
+          io.disconnect();
+        }
+      },
+      { rootMargin: "320px 0px" }
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
+
+  const isDark = slide.slide_type === "COVER" || slide.slide_type === "SECTION_DIVIDER";
+
+  return (
+    <div
+      ref={hostRef}
+      className={`pointer-events-none select-none h-full w-full overflow-hidden ${
+        isDark ? "bg-ink" : "bg-white"
+      }`}
+    >
+      {visible ? (
+        <SlideCanvas slide={slide} bundle={bundle} thumbnail />
+      ) : (
+        <div className="flex h-full w-full items-center justify-center p-2">
+          <span
+            className={`line-clamp-2 text-[12px] ${
+              isDark ? "text-white/70" : "text-ink-subtle"
+            }`}
+          >
+            {slide.title}
+          </span>
+        </div>
+      )}
+    </div>
+  );
+});
 
 export function FactReviewStudio({
   bundle,
@@ -339,40 +395,33 @@ export function FactReviewStudio({
                           ? "AI"
                           : "초안";
 
-                    const isCoverThumb = sl.slide_type === "COVER";
-                    const isIndexThumb = sl.slide_type === "INDEX";
+                    const isDarkThumb =
+                      sl.slide_type === "COVER" || sl.slide_type === "SECTION_DIVIDER";
                     return (
                       <div
                         key={sl.id}
-                        className="mb-2 grid grid-cols-[16px_1fr] gap-1.5"
+                        className="mb-2 grid grid-cols-[18px_1fr] gap-1.5"
                       >
-                        <span className="pt-0.5 text-right text-[14px] tabular-nums text-ink-subtle">
+                        <span className="pt-0.5 text-right text-[12px] tabular-nums text-ink-subtle">
                           {sl.slide_order}
                         </span>
                         <button
                           type="button"
                           onClick={() => onSelectSlide(sl.id)}
-                          className={`relative aspect-[16/9] w-full overflow-hidden rounded-[8px] p-2 text-left transition-all cursor-pointer ${
-                            isCoverThumb
-                              ? "bg-ink text-white"
-                              : "bg-white text-ink"
+                          title={sl.title}
+                          className={`relative aspect-[16/9] w-full overflow-hidden rounded-[8px] text-left transition-all cursor-pointer ${
+                            isDarkThumb ? "bg-ink" : "bg-white"
                           } ${
                             active
-                              ? "border border-transparent ring-2 ring-ink"
-                              : isCoverThumb
+                              ? "border border-transparent ring-2 ring-emphasis"
+                              : isDarkThumb
                                 ? "border border-ink hover:border-emphasis"
                                 : "border border-line hover:border-ink-subtle"
                           }`}
                         >
-                          <p
-                            className={`mt-1 line-clamp-2 text-[12px] font-semibold leading-tight ${
-                              isCoverThumb ? "text-white" : "text-ink"
-                            }`}
-                          >
-                            {isCoverThumb ? `표지 · ${sl.title}` : isIndexThumb ? "INDEX 목차" : sl.title}
-                          </p>
+                          <LazySlideThumb slide={sl} bundle={bundle} />
                           <span
-                            className={`absolute right-1 bottom-1 rounded-[8px] border bg-white/95 px-1.5 py-[1px] text-[12px] whitespace-nowrap ${stateCls}`}
+                            className={`absolute right-1 bottom-1 z-10 rounded-[8px] border bg-white/95 px-1.5 py-[1px] text-[12px] whitespace-nowrap ${stateCls}`}
                           >
                             {stateLabel}
                           </span>

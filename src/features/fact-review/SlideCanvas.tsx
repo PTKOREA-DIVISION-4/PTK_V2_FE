@@ -341,9 +341,15 @@ function renderFormattedTableCell(text: string, colHeader?: string): React.React
   return text;
 }
 
-function SlideStage({ children }: { children: React.ReactNode }) {
+function SlideStage({
+  children,
+  thumbnail = false,
+}: {
+  children: React.ReactNode;
+  thumbnail?: boolean;
+}) {
   const containerRef = useRef<HTMLDivElement | null>(null);
-  const [scale, setScale] = useState(0.75);
+  const [scale, setScale] = useState(thumbnail ? 0.15 : 0.75);
 
   useEffect(() => {
     const el = containerRef.current;
@@ -353,8 +359,16 @@ function SlideStage({ children }: { children: React.ReactNode }) {
       const { clientWidth, clientHeight } = el;
       if (clientWidth <= 0) return;
       const wScale = clientWidth / LOGICAL_WIDTH;
-      const hScale = clientHeight > 80 ? clientHeight / LOGICAL_HEIGHT : wScale;
-      const next = Math.max(0.28, Math.min(wScale, hScale, 1.35));
+      const hScale =
+        thumbnail
+          ? clientHeight > 20
+            ? clientHeight / LOGICAL_HEIGHT
+            : wScale
+          : clientHeight > 80
+            ? clientHeight / LOGICAL_HEIGHT
+            : wScale;
+      const minScale = thumbnail ? 0.08 : 0.28;
+      const next = Math.max(minScale, Math.min(wScale, hScale, 1.35));
       setScale(next);
     };
 
@@ -362,7 +376,7 @@ function SlideStage({ children }: { children: React.ReactNode }) {
     const ro = new ResizeObserver(update);
     ro.observe(el);
     return () => ro.disconnect();
-  }, []);
+  }, [thumbnail]);
 
   return (
     <div
@@ -375,7 +389,11 @@ function SlideStage({ children }: { children: React.ReactNode }) {
           width: `${Math.round(LOGICAL_WIDTH * scale)}px`,
           height: `${Math.round(LOGICAL_HEIGHT * scale)}px`,
         }}
-        className="relative shrink-0 overflow-hidden rounded-[8px] border border-line"
+        className={
+          thumbnail
+            ? "relative shrink-0 overflow-hidden"
+            : "relative shrink-0 overflow-hidden rounded-[8px] border border-line"
+        }
       >
         <div
           style={{
@@ -675,6 +693,7 @@ export function SlideCanvas({
   slide,
   bundle,
   compact = false,
+  thumbnail = false,
   onSelectFact,
   onSelectSlide,
   isEditMode = false,
@@ -686,6 +705,7 @@ export function SlideCanvas({
   slide: SlideDraft;
   bundle: ProjectBundle;
   compact?: boolean;
+  thumbnail?: boolean;
   onSelectFact?: (factId: string) => void;
   onSelectSlide?: (slideId: string) => void;
   isEditMode?: boolean;
@@ -962,7 +982,7 @@ export function SlideCanvas({
   // Dedicated Dark COVER 16:9 Canvas (1280x720)
   if (isCover) {
     return (
-      <SlideStage>
+      <SlideStage thumbnail={thumbnail}>
         <div className="relative flex h-[720px] w-[1280px] flex-col justify-between overflow-hidden border border-ink bg-ink px-14 py-12 text-white">
 
           <div className="flex items-center justify-between">
@@ -1031,7 +1051,7 @@ export function SlideCanvas({
     const sectionOrderList = SECTION_ORDER;
 
     return (
-      <SlideStage>
+      <SlideStage thumbnail={thumbnail}>
         <div className="relative flex h-[720px] w-[1280px] flex-col justify-between overflow-hidden border border-line bg-white px-14 py-11 text-ink">
 
           <div className="my-auto grid grid-cols-[340px_1fr] items-start gap-12">
@@ -1142,7 +1162,7 @@ export function SlideCanvas({
   // Dedicated Dark SECTION_DIVIDER 16:9 Canvas (1280x720) — Pure Cover-Style Divider
   if (isDivider) {
     return (
-      <SlideStage>
+      <SlideStage thumbnail={thumbnail}>
         <div className="relative flex h-[720px] w-[1280px] flex-col justify-between overflow-hidden border border-ink bg-ink px-14 py-12 text-white">
 
           <div className="flex shrink-0 items-center justify-between gap-3">
@@ -1505,7 +1525,7 @@ export function SlideCanvas({
 
   // Main 16:9 (1280 x 720) Horizontal Slide Frame
   return (
-    <SlideStage>
+    <SlideStage thumbnail={thumbnail}>
       <div className="relative flex h-[720px] w-[1280px] flex-col justify-between overflow-hidden border border-line bg-white px-7 py-4">
 
         {/* Top Slide Header — 3-Second Rule Visual Hierarchy (Breadcrumb small -> Action Title HERO) */}
