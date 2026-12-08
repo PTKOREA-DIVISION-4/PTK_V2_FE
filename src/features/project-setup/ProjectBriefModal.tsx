@@ -99,8 +99,8 @@ export function ProjectBriefModal({
     });
     pushToast({
       tone: "success",
-      title: "요청·자료 설정이 저장되었습니다.",
-      description: "SNS 계정이나 타겟을 변경했다면 해당 소스를 재수집해 반영할 수 있습니다.",
+      title: "설정이 저장되었습니다",
+      description: "변경한 계정, 주요 고객은 재수집 시 반영됩니다",
     });
     onClose();
   };
