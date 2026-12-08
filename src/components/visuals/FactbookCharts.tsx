@@ -511,7 +511,7 @@ export function VocSentimentChart({
           <Bar dataKey="neuPct" name="중립" stackId="sent" fill="#8C8C8C" barSize={rows.length > 1 ? 26 : 34}>
             <LabelList dataKey="neuPct" position="center" formatter={renderPctLabel} style={{ fill: "#FFFFFF", fontSize: "11px", fontWeight: 600 }} />
           </Bar>
-          <Bar dataKey="negPct" name="부정·우려" stackId="sent" fill="#DC2626" barSize={rows.length > 1 ? 26 : 34} radius={[0, 4, 4, 0]}>
+          <Bar dataKey="negPct" name="부정, 우려" stackId="sent" fill="#DC2626" barSize={rows.length > 1 ? 26 : 34} radius={[0, 4, 4, 0]}>
             <LabelList dataKey="negPct" position="center" formatter={renderPctLabel} style={{ fill: "#FFFFFF", fontSize: "11px", fontWeight: 600 }} />
           </Bar>
         </BarChart>
@@ -637,7 +637,7 @@ export function PriceDiscountChart({
   if (!items || items.length === 0) {
     return (
       <div className="flex h-44 items-center justify-center text-[12px] text-ink-subtle">
-        수집된 정가·할인가 비교 데이터가 없습니다.
+        수집된 정가, 할인가 비교 데이터가 없습니다.
       </div>
     );
   }
@@ -900,11 +900,11 @@ export function MarketingHeatmapChart({
   }
 
   const scoreStyle = (score: number): { bg: string; text: string; label: string } => {
-    if (score >= 5) return { bg: "#E9501F", text: "#FFFFFF", label: "5 · 최상" };
-    if (score === 4) return { bg: "#E9501F", text: "#111111", label: "4 · 높음" };
-    if (score === 3) return { bg: "#111111", text: "#FFFFFF", label: "3 · 보통" };
-    if (score === 2) return { bg: "#E5E5E5", text: "#111111", label: "2 · 제한" };
-    return { bg: "#FAFAFA", text: "#8C8C8C", label: "1 · 미미" };
+    if (score >= 5) return { bg: "#E9501F", text: "#FFFFFF", label: "5 (최상)" };
+    if (score === 4) return { bg: "#E9501F", text: "#111111", label: "4 (높음)" };
+    if (score === 3) return { bg: "#111111", text: "#FFFFFF", label: "3 (보통)" };
+    if (score === 2) return { bg: "#E5E5E5", text: "#111111", label: "2 (제한)" };
+    return { bg: "#FAFAFA", text: "#8C8C8C", label: "1 (미미)" };
   };
 
   return (
@@ -998,13 +998,13 @@ export function PositioningMap2x2Chart({
   return (
     <div className={`relative w-full ${fillHeight ? "h-full min-h-[240px]" : "h-[260px]"}`}>
       <div className="pointer-events-none absolute right-3 top-2 z-10 text-[11px] font-semibold text-ink">
-        고점유 · 고성장 (Lead)
+        고점유, 고성장 (Lead)
       </div>
       <div className="pointer-events-none absolute left-14 top-2 z-10 text-[11px] font-semibold text-emphasis">
-        저점유 · 고성장 (Rising)
+        저점유, 고성장 (Rising)
       </div>
       <div className="pointer-events-none absolute bottom-9 right-3 z-10 text-[11px] text-ink-muted">
-        고점유 · 정체 (Defend)
+        고점유, 정체 (Defend)
       </div>
       <ResponsiveContainer width="100%" height="100%">
         <ScatterChart margin={{ top: 26, right: 24, left: 4, bottom: 16 }}>

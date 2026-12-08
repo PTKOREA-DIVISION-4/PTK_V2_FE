@@ -698,16 +698,27 @@ export function DataCollectionView({
                           <button
                             type="button"
                             onClick={() => openSourceDrawer(src)}
-                            className="w-full text-left cursor-pointer"
+                            className="flex w-full items-start gap-3 text-left cursor-pointer"
                           >
-                            <p className="text-[14px] font-semibold text-ink group-hover:underline">
-                              {src.title}
-                            </p>
-                            {src.evidence_quote && (
-                              <p className="mt-1 line-clamp-1 text-[14px] text-ink-muted">
-                                “{stripMarkdownInline(src.evidence_quote)}”
-                              </p>
+                            {src.thumbnail_url && (
+                              <div className="h-12 w-16 shrink-0 overflow-hidden rounded-[8px] border border-line bg-surface">
+                                <img
+                                  src={src.thumbnail_url}
+                                  alt={src.title}
+                                  className="h-full w-full object-cover"
+                                />
+                              </div>
                             )}
+                            <div className="min-w-0 flex-1">
+                              <p className="text-[14px] font-semibold text-ink group-hover:underline">
+                                {src.title}
+                              </p>
+                              {src.evidence_quote && (
+                                <p className="mt-1 line-clamp-1 text-[14px] text-ink-muted">
+                                  “{stripMarkdownInline(src.evidence_quote)}”
+                                </p>
+                              )}
+                            </div>
                           </button>
                         </td>
                         <td className="px-3 py-3 align-top">

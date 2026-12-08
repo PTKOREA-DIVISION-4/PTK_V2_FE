@@ -127,7 +127,7 @@ export function PptExportView({
             </div>
             <h2 className="mt-1.5 text-[16px] font-semibold text-ink">
               {qc.overall_status === "PASS"
-                ? "모든 4대 품질 게이트를 통과했습니다. 바로 16:9 PPTX를 출력할 수 있습니다."
+                ? "모든 5대 품질 게이트를 통과했습니다. 바로 16:9 PPTX를 출력할 수 있습니다."
                 : qc.overall_status === "WARNING"
                   ? "필수 게이트는 통과했으나, 권고 확인 항목(미확정 장표 등)이 있습니다."
                   : "출력 차단(BLOCKER) 항목을 먼저 해결해야 PPTX 내보내기가 활성화됩니다."}
@@ -154,14 +154,14 @@ export function PptExportView({
               <div className="flex items-center gap-2">
                 <ShieldCheck className="h-4 w-4 text-ink" />
                 <h3 className="text-[16px] font-semibold text-ink">
-                  4-Gate Pre-Flight QC 점검표
+                  5-Gate Pre-Flight QC 점검표
                 </h3>
               </div>
               <button
                 type="button"
                 onClick={async () => {
                   await refreshServerQc();
-                  pushToast({ tone: "info", title: "백엔드 4-Gate QC 점검을 갱신했습니다." });
+                  pushToast({ tone: "info", title: "백엔드 5-Gate QC 점검을 갱신했습니다." });
                 }}
                 className="inline-flex items-center gap-1 text-[14px] text-ink-muted hover:text-ink cursor-pointer"
               >

@@ -14,7 +14,6 @@ import {
   Pencil,
   Plus,
   RotateCcw,
-  Sparkles,
   Underline,
   Undo2,
 } from "lucide-react";
@@ -106,7 +105,6 @@ export function SlideFormatToolbar({
   onResetStyle,
   onAddTableRow,
   onRemoveTableRow,
-  onAddBullet,
   canUndo,
   onUndo,
   saveStatus,
@@ -120,7 +118,6 @@ export function SlideFormatToolbar({
   onResetStyle: () => void;
   onAddTableRow: () => void;
   onRemoveTableRow: () => void;
-  onAddBullet: () => void;
   canUndo: boolean;
   onUndo: () => void;
   saveStatus: "idle" | "saving" | "saved";
@@ -132,7 +129,6 @@ export function SlideFormatToolbar({
     activeStyle.fontSize ?? selectedSlot?.defaultFontSize ?? 14;
   const hasSelection = Boolean(isEditMode && selectedSlot);
   const canEditTable = Boolean(slide.table && isEditMode);
-  const canAddBullet = isEditMode && (slide.bullets?.length || 0) < 3;
 
   const preventBlur = (e: React.MouseEvent) => e.preventDefault();
 
@@ -346,45 +342,31 @@ export function SlideFormatToolbar({
           })}
         </div>
 
-        {/* Row & insight structure controls */}
-        {(canEditTable || canAddBullet) && (
+        {/* Table row structure controls */}
+        {canEditTable && (
           <>
             <div className="mx-0.5 h-4 w-px bg-line" />
-            {canEditTable && (
-              <div className="inline-flex items-center gap-1">
-                <button
-                  type="button"
-                  onMouseDown={preventBlur}
-                  onClick={onAddTableRow}
-                  className="inline-flex items-center gap-0.5 rounded-[8px] border border-line bg-surface px-1.5 py-1 text-[12px] font-semibold text-ink hover:bg-line"
-                  title="표에 빈 행 추가"
-                >
-                  <Plus className="h-3 w-3" />행
-                </button>
-                <button
-                  type="button"
-                  disabled={(slide.table?.rows.length || 0) <= 1}
-                  onMouseDown={preventBlur}
-                  onClick={onRemoveTableRow}
-                  className="inline-flex items-center gap-0.5 rounded-[8px] border border-line bg-surface px-1.5 py-1 text-[12px] font-semibold text-ink hover:bg-line disabled:cursor-not-allowed disabled:opacity-40"
-                  title="표 마지막 행 삭제"
-                >
-                  <Minus className="h-3 w-3" />행
-                </button>
-              </div>
-            )}
-            {canAddBullet && (
+            <div className="inline-flex items-center gap-1">
               <button
                 type="button"
                 onMouseDown={preventBlur}
-                onClick={onAddBullet}
+                onClick={onAddTableRow}
                 className="inline-flex items-center gap-0.5 rounded-[8px] border border-line bg-surface px-1.5 py-1 text-[12px] font-semibold text-ink hover:bg-line"
-                title="하단 핵심 발견 추가"
+                title="표에 빈 행 추가"
               >
-                <Sparkles className="h-3 w-3 text-emphasis" />
-                인사이트+
+                <Plus className="h-3 w-3" />행
               </button>
-            )}
+              <button
+                type="button"
+                disabled={(slide.table?.rows.length || 0) <= 1}
+                onMouseDown={preventBlur}
+                onClick={onRemoveTableRow}
+                className="inline-flex items-center gap-0.5 rounded-[8px] border border-line bg-surface px-1.5 py-1 text-[12px] font-semibold text-ink hover:bg-line disabled:cursor-not-allowed disabled:opacity-40"
+                title="표 마지막 행 삭제"
+              >
+                <Minus className="h-3 w-3" />행
+              </button>
+            </div>
           </>
         )}
       </div>

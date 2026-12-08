@@ -64,7 +64,7 @@ export function SlideGenerationMonitor({
                 <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emphasis opacity-75" />
                 <span className="relative inline-flex h-2 w-2 rounded-full bg-emphasis" />
               </span>
-              AI 장표 실시간 생성 중
+              장표 생성중
             </span>
             <span className="text-[14px] font-semibold tabular-nums text-ink">
               {pct}%
@@ -154,10 +154,10 @@ export function SlideGenerationMonitor({
               </div>
               <div>
                 <h2 className="text-[16px] font-semibold text-ink">
-                  AI 팩트북 장표 실시간 생성 중 ({pct}%)
+                  장표 생성중 ({pct}%)
                 </h2>
                 <p className="text-[14px] text-ink-muted">
-                  표지·목차(INDEX) 골격을 먼저 구성한 뒤 8개 AI 배치가 병렬로 각 파트를 실시간 채웁니다.
+                  표지·목차 구성을 먼저 만든 뒤 각 파트를 차례로 채웁니다.
                 </p>
               </div>
             </div>

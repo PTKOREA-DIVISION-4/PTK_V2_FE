@@ -30,6 +30,7 @@ import type {
 import { resolveMediaUrl } from "@/lib/api";
 import {
   SECTION_LABELS,
+  SECTION_ORDER,
   type ProjectBundle,
   type SlideDraft,
   type SlideReviewStatus,
@@ -39,7 +40,22 @@ import {
 // SNS 캡션의 보이지 않는 공백 문자(점자 공백 U+2800·한글 채움 문자·폭 없는 공백)를 지워
 // 문장이 들여쓴 것처럼 보이지 않게 한다
 const cleanSnsText = (text: string): string =>
-  text.replace(/[\u2800\u3164\u115F\u1160\u200B\uFEFF]/g, "").trim();
+  stripMiddleDots(text.replace(/[\u2800\u3164\u115F\u1160\u200B\uFEFF]/g, "").trim());
+
+/** 장표 문구에서 가운뎃점(·, ㆍ, ‧, ・)을 자연스러운 한국어 구분(쉼표·괄호·대시)으로 치환 (URL 보존). */
+export function stripMiddleDots(text: string): string {
+  if (!text || !/[\u00b7\u318d\u2027\u30fb]/.test(text)) return text;
+  const trimmed = text.trim();
+  if (/^https?:\/\//i.test(trimmed)) return text;
+  return text
+    .replace(/(\d+점)\s*[\u00b7\u318d\u2027\u30fb]+\s*([가-힣]+)/g, "$1 ($2)")
+    .replace(/(PART\s*\d+|표지)\s*[\u00b7\u318d\u2027\u30fb]+\s*/g, "$1 — ")
+    .replace(/^\s*[\u00b7\u318d\u2027\u30fb]+\s*|\s*[\u00b7\u318d\u2027\u30fb]+\s*$/g, "")
+    .replace(/\s*[\u00b7\u318d\u2027\u30fb]+\s*/g, ", ")
+    .replace(/,\s*,+/g, ", ")
+    .replace(/[ \t]{2,}/g, " ")
+    .trim();
+}
 
 // 조회수가 없는 게시물(인스타그램 사진)도 "조회 -" 칸을 두어 줄마다 지표 모양을 맞추고,
 // 지표 사이 가운뎃점(·) 대신 넓은 공백(em space)으로 띄운다
@@ -110,12 +126,14 @@ function EditableText({
   const ref = useRef<HTMLElement | null>(null);
   const focusedRef = useRef(false);
 
+  const displayValue = stripMiddleDots(value);
+
   useEffect(() => {
     const el = ref.current;
-    if (el && !focusedRef.current && el.textContent !== value) {
-      el.textContent = value;
+    if (el && !focusedRef.current && el.textContent !== displayValue) {
+      el.textContent = displayValue;
     }
-  }, [value]);
+  }, [displayValue]);
 
   const inlineStyle: React.CSSProperties = {
     ...(styleOverride?.fontSize ? { fontSize: `${styleOverride.fontSize}px` } : {}),
@@ -138,7 +156,7 @@ function EditableText({
   if (!isEditMode) {
     return (
       <Tag style={inlineStyle} className={className}>
-        {value}
+        {displayValue}
       </Tag>
     );
   }
@@ -276,7 +294,7 @@ function isEmptyKpiValue(val: string | null | undefined): boolean {
 /** 장표에서 값이 없을 때는 안내 문구 대신 '-' 하나만 보인다 (예전 덱의 "확인 못 함" 등도 포함). */
 const EMPTY_CELL_TEXT = /^(확인 못 함|확인못함|데이터 (?:찾지 )?못 ?찾음|데이터 찾지 못함|수집 없음|미확인|N\/A|없음)$/i;
 export function displayCellText(text: unknown): string {
-  const t = String(text ?? "").trim();
+  const t = stripMiddleDots(String(text ?? "").trim());
   return !t || t === "—" || EMPTY_CELL_TEXT.test(t) ? "-" : t;
 }
 
@@ -340,9 +358,15 @@ function renderFormattedTableCell(text: string, colHeader?: string): React.React
   return text;
 }
 
-function SlideStage({ children }: { children: React.ReactNode }) {
+function SlideStage({
+  children,
+  thumbnail = false,
+}: {
+  children: React.ReactNode;
+  thumbnail?: boolean;
+}) {
   const containerRef = useRef<HTMLDivElement | null>(null);
-  const [scale, setScale] = useState(0.75);
+  const [scale, setScale] = useState(thumbnail ? 0.15 : 0.75);
 
   useEffect(() => {
     const el = containerRef.current;
@@ -352,8 +376,16 @@ function SlideStage({ children }: { children: React.ReactNode }) {
       const { clientWidth, clientHeight } = el;
       if (clientWidth <= 0) return;
       const wScale = clientWidth / LOGICAL_WIDTH;
-      const hScale = clientHeight > 80 ? clientHeight / LOGICAL_HEIGHT : wScale;
-      const next = Math.max(0.28, Math.min(wScale, hScale, 1.35));
+      const hScale =
+        thumbnail
+          ? clientHeight > 20
+            ? clientHeight / LOGICAL_HEIGHT
+            : wScale
+          : clientHeight > 80
+            ? clientHeight / LOGICAL_HEIGHT
+            : wScale;
+      const minScale = thumbnail ? 0.08 : 0.28;
+      const next = Math.max(minScale, Math.min(wScale, hScale, 1.35));
       setScale(next);
     };
 
@@ -361,7 +393,7 @@ function SlideStage({ children }: { children: React.ReactNode }) {
     const ro = new ResizeObserver(update);
     ro.observe(el);
     return () => ro.disconnect();
-  }, []);
+  }, [thumbnail]);
 
   return (
     <div
@@ -374,7 +406,11 @@ function SlideStage({ children }: { children: React.ReactNode }) {
           width: `${Math.round(LOGICAL_WIDTH * scale)}px`,
           height: `${Math.round(LOGICAL_HEIGHT * scale)}px`,
         }}
-        className="relative shrink-0 overflow-hidden rounded-[8px] border border-line"
+        className={
+          thumbnail
+            ? "relative shrink-0 overflow-hidden"
+            : "relative shrink-0 overflow-hidden rounded-[8px] border border-line"
+        }
       >
         <div
           style={{
@@ -529,7 +565,7 @@ function renderChartAsset(asset: SlideVisualAsset, bundle: ProjectBundle) {
                 return (
                   <EvidenceHoverWrap
                     evidence={{
-                      title: `${cell.brand} · ${axis} (${cell.score}점)`,
+                      title: `${cell.brand} / ${axis} (${cell.score}점)`,
                       quote: cell.note || undefined,
                       fullContent: (cell.evidence ?? [])
                         .map((e) => e.title)
@@ -599,7 +635,7 @@ function renderChartAsset(asset: SlideVisualAsset, bundle: ProjectBundle) {
                   accent: "text-ink border-ink",
                 },
                 {
-                  title: "소비자 행동·포맷 트렌드 태그",
+                  title: "소비자 행동, 포맷 트렌드 태그",
                   tags: h3.behavior_trend_tags ?? [],
                   accent: "text-ink border-ink",
                 },
@@ -674,6 +710,7 @@ export function SlideCanvas({
   slide,
   bundle,
   compact = false,
+  thumbnail = false,
   onSelectFact,
   onSelectSlide,
   isEditMode = false,
@@ -685,6 +722,7 @@ export function SlideCanvas({
   slide: SlideDraft;
   bundle: ProjectBundle;
   compact?: boolean;
+  thumbnail?: boolean;
   onSelectFact?: (factId: string) => void;
   onSelectSlide?: (slideId: string) => void;
   isEditMode?: boolean;
@@ -783,7 +821,10 @@ export function SlideCanvas({
       a.asset_type !== "SNS_TOP5_CARD" &&
       a.asset_type !== "READING_GUIDE" &&
       a.asset_type !== "SLIDE_STYLE" &&
-      a.asset_type !== "EVIDENCE_INDEX"
+      a.asset_type !== "EVIDENCE_INDEX" &&
+      a.asset_type !== "MARKETING_BRAND_EVIDENCE" &&
+      a.asset_type !== "TREND_REFERENCE_GALLERY" &&
+      a.asset_type !== "TREND_CASE_DETAIL"
   );
 
   const snsPostsForSlide = React.useMemo(() => {
@@ -814,16 +855,31 @@ export function SlideCanvas({
     }
     if (slide.slide_type === "OWN_CREATOR_COLLABS") {
       return bundle.sns_top_posts
-        .filter((p) => p.is_creator_collab || p.brand_label === collabLabel)
+        .filter(
+          (p) =>
+            p.owner_type === "OWN" &&
+            (p.is_creator_collab || p.brand_label === collabLabel)
+        )
         .slice(0, 5);
     }
     if (slide.slide_type === "COMPETITOR_SNS_TOP5") {
+      const slideBrands = new Set(
+        slide.visual_assets
+          .filter((a) => a.asset_type === "SNS_TOP5_CARD")
+          .map((a) => String(a.metadata?.brand_label || "").trim())
+          .filter(Boolean)
+      );
       return bundle.sns_top_posts
-        .filter((p) => p.owner_type === "COMPETITOR" && p.brand_label !== collabLabel)
+        .filter(
+          (p) =>
+            p.owner_type === "COMPETITOR" &&
+            p.brand_label !== collabLabel &&
+            (slideBrands.size === 0 || slideBrands.has(p.brand_label))
+        )
         .slice(0, 5);
     }
     return [];
-  }, [bundle.sns_top_posts, collabLabel, slide.slide_type]);
+  }, [bundle.sns_top_posts, collabLabel, slide.slide_type, slide.visual_assets]);
 
   const isCover = slide.slide_type === "COVER";
   const isDivider = slide.slide_type === "SECTION_DIVIDER";
@@ -837,7 +893,7 @@ export function SlideCanvas({
           <div className="space-y-1.5">
             <div className="flex items-center justify-between gap-2">
               <span className="rounded-[8px] bg-emphasis px-2 py-0.5 text-[11px] font-semibold text-white">
-                COVER · 표지
+                COVER | 표지
               </span>
               <StatusBadge tone={statusBadge.tone}>{statusBadge.label}</StatusBadge>
             </div>
@@ -931,7 +987,7 @@ export function SlideCanvas({
 
         <div className="flex items-center justify-between border-t border-line pt-1.5 text-[12px] text-ink-subtle tabular-nums">
           <span>
-            핵심 지표 {slide.kpi_cards.length} · 근거 {slide.bullets.length}
+            핵심 지표 {slide.kpi_cards.length} / 근거 {slide.bullets.length}
           </span>
           {slide.qc_flag && (
             <span className="font-semibold text-emphasis">{slide.qc_flag}</span>
@@ -944,7 +1000,7 @@ export function SlideCanvas({
   // Dedicated Dark COVER 16:9 Canvas (1280x720)
   if (isCover) {
     return (
-      <SlideStage>
+      <SlideStage thumbnail={thumbnail}>
         <div className="relative flex h-[720px] w-[1280px] flex-col justify-between overflow-hidden border border-ink bg-ink px-14 py-12 text-white">
 
           <div className="flex items-center justify-between">
@@ -1010,17 +1066,10 @@ export function SlideCanvas({
   // Dedicated Minimal Swiss Editorial INDEX 16:9 Canvas (1280x720)
   if (isIndex) {
     const rows = slide.table?.rows ?? [];
-    const sectionOrderList = [
-      "0_OVERVIEW",
-      "1_OWN",
-      "2_MARKET",
-      "3_COMPETITOR",
-      "4_CONSUMER",
-      "5_SUMMARY_CONCLUSION",
-    ] as const;
+    const sectionOrderList = SECTION_ORDER;
 
     return (
-      <SlideStage>
+      <SlideStage thumbnail={thumbnail}>
         <div className="relative flex h-[720px] w-[1280px] flex-col justify-between overflow-hidden border border-line bg-white px-14 py-11 text-ink">
 
           <div className="my-auto grid grid-cols-[340px_1fr] items-start gap-12">
@@ -1030,7 +1079,7 @@ export function SlideCanvas({
                 목차
               </h2>
               <p className="mt-5 text-[17px] font-semibold text-ink">
-                {bundle.project.brand_name} · {bundle.project.product_name}
+                {bundle.project.brand_name} | {bundle.project.product_name}
               </p>
               {editable({
                 as: "p",
@@ -1060,12 +1109,13 @@ export function SlideCanvas({
                       s.slide_type !== "INDEX"
                   ) ?? bundle.slides.find((s) => s.section_code === targetSec);
 
-                // 편집 모드에서는 버튼 안에 편집 영역을 두지 않도록 div로 그린다
-                const RowTag = isEditMode ? "div" : "button";
+                // 편집 모드·썸네일 모드에서는 버튼 중첩을 막기 위해 div로 그린다
+                const isStaticRow = isEditMode || thumbnail;
+                const RowTag = isStaticRow ? "div" : "button";
                 return (
                   <RowTag
                     key={idx}
-                    {...(isEditMode
+                    {...(isStaticRow
                       ? {}
                       : {
                           type: "button" as const,
@@ -1073,7 +1123,7 @@ export function SlideCanvas({
                           onClick: () => targetSlide && onSelectSlide?.(targetSlide.id),
                         })}
                     className={`flex w-full items-center justify-between gap-6 py-5 text-left transition-colors ${
-                      targetSlide && onSelectSlide && !isEditMode
+                      targetSlide && onSelectSlide && !isStaticRow
                         ? "hover:bg-surface cursor-pointer px-2 -mx-2 rounded-[8px]"
                         : ""
                     }`}
@@ -1112,7 +1162,7 @@ export function SlideCanvas({
             {editable({
               value:
                 slide.footnote ??
-                `${bundle.project.brand_name} · ${bundle.project.product_name} (${bundle.project.period_start} ~ ${bundle.project.period_end})`,
+                `${bundle.project.brand_name} | ${bundle.project.product_name} (${bundle.project.period_start} ~ ${bundle.project.period_end})`,
               slotKey: "footnote",
               label: "하단 출처",
               fontSize: 12,
@@ -1131,7 +1181,7 @@ export function SlideCanvas({
   // Dedicated Dark SECTION_DIVIDER 16:9 Canvas (1280x720) — Pure Cover-Style Divider
   if (isDivider) {
     return (
-      <SlideStage>
+      <SlideStage thumbnail={thumbnail}>
         <div className="relative flex h-[720px] w-[1280px] flex-col justify-between overflow-hidden border border-ink bg-ink px-14 py-12 text-white">
 
           <div className="flex shrink-0 items-center justify-between gap-3">
@@ -1141,7 +1191,7 @@ export function SlideCanvas({
               </span>
               <span className="text-ink-muted">|</span>
               <span className="text-line">
-                {bundle.project.brand_name} · {bundle.project.product_name}
+                {bundle.project.brand_name} | {bundle.project.product_name}
               </span>
             </div>
             <span className=" tabular-nums text-[12px] text-ink-muted tabular-nums">
@@ -1494,7 +1544,7 @@ export function SlideCanvas({
 
   // Main 16:9 (1280 x 720) Horizontal Slide Frame
   return (
-    <SlideStage>
+    <SlideStage thumbnail={thumbnail}>
       <div className="relative flex h-[720px] w-[1280px] flex-col justify-between overflow-hidden border border-line bg-white px-7 py-4">
 
         {/* Top Slide Header — 3-Second Rule Visual Hierarchy (Breadcrumb small -> Action Title HERO) */}
@@ -1504,7 +1554,42 @@ export function SlideCanvas({
               <span className="shrink-0 font-semibold text-ink-muted">
                 {isIndex ? "00. 목차" : SECTION_LABELS[slide.section_code]}
               </span>
-
+              {slide.slide_type === "COMPETITOR_MARKETING_BRAND_DETAIL" && (() => {
+                const evMeta = slide.visual_assets.find(
+                  (a) => a.asset_type === "MARKETING_BRAND_EVIDENCE"
+                )?.metadata;
+                const brandName = typeof evMeta?.brand === "string" ? evMeta.brand.trim() : "";
+                if (!brandName) return null;
+                const isOwnBrand = Boolean(evMeta?.is_own);
+                return (
+                  <>
+                    <span className="text-ink-subtle">/</span>
+                    <span
+                      className={`shrink-0 font-semibold ${
+                        isOwnBrand ? "text-emphasis" : "text-ink"
+                      }`}
+                    >
+                      {isOwnBrand ? "자사" : "경쟁사"} {brandName}
+                    </span>
+                  </>
+                );
+              })()}
+              {slide.slide_type === "TREND_BENCHMARK_CASE_DETAIL" && (() => {
+                const caseMeta = slide.visual_assets.find(
+                  (a) => a.asset_type === "TREND_CASE_DETAIL"
+                )?.metadata;
+                const brandName = typeof caseMeta?.brand_name === "string" ? caseMeta.brand_name.trim() : "";
+                const areaName = typeof caseMeta?.area === "string" ? caseMeta.area.trim() : "";
+                if (!brandName) return null;
+                return (
+                  <>
+                    <span className="text-ink-subtle">/</span>
+                    <span className="shrink-0 font-semibold text-emphasis">
+                      {areaName ? `${brandName} (${areaName})` : brandName}
+                    </span>
+                  </>
+                );
+              })()}
             </div>
             <span className="shrink-0 tabular-nums font-semibold text-ink-subtle tabular-nums">
               {String(slide.slide_order).padStart(2, "0")} / {String(bundle.slides.length).padStart(2, "0")}
@@ -1914,8 +1999,8 @@ export function SlideCanvas({
                         .filter((p) => !HOLLOW_MARKERS.has(p.toLowerCase()))
                         .join(" / ");
                     const sideItems = [
-                      { label: "주요 고객 · 위치", col: 2, text: dropHollowParts(row[2]) },
-                      { label: "출시 시기 · 가격대", col: 3, text: dropHollowParts(row[3]) },
+                      { label: "주요 고객, 위치", col: 2, text: dropHollowParts(row[2]) },
+                      { label: "출시 시기, 가격대", col: 3, text: dropHollowParts(row[3]) },
                     ].filter((it) => it.text);
                     const cardEv = findEvidenceForText(`${prodName} ${String(row[1] ?? "")}`, slide, bundle);
                     const extra = extras[rIdx];
@@ -1987,7 +2072,7 @@ export function SlideCanvas({
                           <span
                             className={`text-[12px] font-semibold ${isPrimary ? "text-emphasis" : "text-ink-muted"}`}
                           >
-                            핵심 스펙 · 차별점
+                            핵심 스펙 및 차별점
                           </span>
                           <ul className={compactRows ? "mt-1 flex flex-wrap gap-x-4 gap-y-0.5" : "mt-1.5 space-y-1"}>
                             {(specs.length > 0 ? specs : ["-"]).map((spec, sIdx) => (
@@ -2059,7 +2144,7 @@ export function SlideCanvas({
                                                 : "text-ink-subtle"
                                           }`}
                                         >
-                                          {tone === "POSITIVE" ? "+" : tone === "NEGATIVE" ? "−" : "·"}
+                                          {tone === "POSITIVE" ? "+" : tone === "NEGATIVE" ? "−" : "-"}
                                         </span>
                                         <span className="text-ink">{rv.text}</span>
                                         {rv.source_name ? (
@@ -2159,7 +2244,7 @@ export function SlideCanvas({
                             )}
                             <div className="min-w-0 flex-1">
                               <span className="text-[11px] font-semibold text-ink-muted">
-                                수집 원문 제목 · 비주얼
+                                수집 원문 제목 및 비주얼
                               </span>
                               <h3 className="mt-1 break-keep text-[16px] font-semibold leading-snug text-ink">
                                 {editable({
@@ -2327,7 +2412,7 @@ export function SlideCanvas({
                           <>
                             <div className="grid grid-cols-2 gap-4">
                               <div>
-                                <p className="text-[13px] font-semibold text-ink-muted">팔로워·구독자</p>
+                                <p className="text-[13px] font-semibold text-ink-muted">팔로워 / 구독자</p>
                                 <p className="text-[28px] font-semibold leading-tight tabular-nums text-ink">
                                   {channelCell(idx, 2, String(row[2] ?? "-"), `채널 ${idx + 1} 팔로워`, 28, "")}
                                 </p>
@@ -2366,7 +2451,7 @@ export function SlideCanvas({
                           </>
                         ) : (
                           <div>
-                            <p className="text-[13px] font-semibold text-ink-muted">팔로워·구독자</p>
+                            <p className="text-[13px] font-semibold text-ink-muted">팔로워 / 구독자</p>
                             <p
                               className={`text-[30px] font-semibold leading-tight tabular-nums ${
                                 idx === 0 ? "text-emphasis" : "text-ink"
@@ -2698,7 +2783,7 @@ export function SlideCanvas({
                     posQuotes.push(parseBracketSrc(rawP, "긍정 실사용", rowIdx, 0));
                   }
                   if (rawN && rawN !== "-" && !rawN.includes("보완 수집 필요")) {
-                    negQuotes.push(parseBracketSrc(rawN, "부정·우려", rowIdx, 1));
+                    negQuotes.push(parseBracketSrc(rawN, "부정, 우려", rowIdx, 1));
                   }
                 });
               } else {
@@ -2716,7 +2801,7 @@ export function SlideCanvas({
                       : row
                           .map((c) => String(c ?? "").trim())
                           .filter(Boolean)
-                          .join(" · ");
+                          .join(", ");
                   if (!text || text === "-") return;
                   const isNeg = /부정|불만|우려|이슈|허들|-/.test(sent);
                   // 발화 열이 없으면 여러 칸을 이어 붙인 문장이라 원래 칸으로 되돌릴 수 없다 (col = -1)
@@ -2739,7 +2824,7 @@ export function SlideCanvas({
                       bar: "bg-ink",
                     },
                     {
-                      title: `부정·개선 요구 반응 (${negQuotes.length}건)`,
+                      title: `부정 및 개선 요구 반응 (${negQuotes.length}건)`,
                       items: negQuotes.slice(0, 4),
                       accent: "text-negative border-negative",
                       bar: "bg-negative",
@@ -2929,6 +3014,309 @@ export function SlideCanvas({
               }
               return <div className="h-full min-h-0">{brandCardList}</div>;
             })()
+          ) : slide.slide_type === "COMPETITOR_MARKETING_BRAND_DETAIL" && hasTable && slide.table && slide.table.rows.length > 0 ? (
+            (() => {
+              const evAsset = slide.visual_assets.find(
+                (a) => a.asset_type === "MARKETING_BRAND_EVIDENCE"
+              );
+              const refImages = Array.isArray(evAsset?.metadata?.reference_images)
+                ? (evAsset!.metadata!.reference_images as Array<Record<string, unknown>>)
+                    .map((img) => ({
+                      url: resolveMediaUrl(
+                        bundle.project.id,
+                        typeof img.local_path === "string" ? img.local_path : null
+                      ),
+                      caption: String(img.caption || ""),
+                      channel: String(img.channel || ""),
+                    }))
+                    .filter((img): img is { url: string; caption: string; channel: string } => Boolean(img.url))
+                    .slice(0, 2)
+                : [];
+              const headers = slide.table!.headers;
+              const rows = slide.table!.rows.slice(0, 6);
+              const tableNode = (
+                <div className="flex h-full min-h-0 flex-col">
+                  <div
+                    className="grid shrink-0 border-b border-ink pb-2"
+                    style={{ gridTemplateColumns: "152px 116px minmax(0, 1fr)" }}
+                  >
+                    <span className="px-3 text-[13px] font-semibold text-ink-subtle">
+                      {headers[0] ?? "마케팅 영역"}
+                    </span>
+                    <span className="px-3 text-[13px] font-semibold text-ink-subtle">
+                      {headers[1] ?? "등급"}
+                    </span>
+                    <span className="px-3 text-[13px] font-semibold text-ink-subtle">
+                      {headers[2] ?? "대표 캠페인, 실행 사례 및 근거"}
+                    </span>
+                  </div>
+                  <div className="flex min-h-0 flex-1 flex-col">
+                    {rows.map((row, rIdx) => {
+                      const axis = displayCellText(row[0]);
+                      const grade = displayCellText(row[1]);
+                      const detail = displayCellText(row[2]);
+                      const isHigh = /4점|5점|최상|우수/.test(grade);
+                      const ev = findEvidenceForText(`${axis} ${detail}`, slide, bundle);
+                      const rowContent = (
+                        <div
+                          className="grid h-full items-center"
+                          style={{ gridTemplateColumns: "152px 116px minmax(0, 1fr)" }}
+                        >
+                          <span className="break-keep px-3 text-[15px] font-semibold text-ink">
+                            {axis}
+                          </span>
+                          <span
+                            className={`px-3 text-[14px] font-semibold tabular-nums ${
+                              isHigh ? "text-emphasis" : "text-ink-muted"
+                            }`}
+                          >
+                            {grade}
+                          </span>
+                          <div className="break-keep px-3 text-[15px] leading-snug text-ink">
+                            {isEditMode
+                              ? editable({
+                                  value: detail,
+                                  slotKey: `mktbrand.${rIdx}.2`,
+                                  label: `${axis} 근거`,
+                                  fontSize: 15,
+                                  onCommit: (v) => commitTableCell(rIdx, 2, v),
+                                })
+                              : renderFormattedTableCell(detail, headers[2] ?? "")}
+                          </div>
+                        </div>
+                      );
+                      return (
+                        <div
+                          key={rIdx}
+                          className="min-h-0 flex-1 border-b border-line last:border-b-0"
+                        >
+                          {ev ? (
+                            <EvidenceHoverWrap
+                              evidence={ev}
+                              onSelectFact={onSelectFact}
+                              className="h-full"
+                            >
+                              {rowContent}
+                            </EvidenceHoverWrap>
+                          ) : (
+                            rowContent
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              );
+              if (refImages.length === 0) {
+                return tableNode;
+              }
+              return (
+                <div className="grid h-full min-h-0 grid-cols-12 gap-5">
+                  <div className="col-span-9 min-h-0">{tableNode}</div>
+                  <div className="col-span-3 flex min-h-0 flex-col justify-between gap-3 border-l border-line pl-4">
+                    <p className="shrink-0 text-[13px] font-semibold text-ink-subtle">
+                      수집 근거 이미지
+                    </p>
+                    <div className="flex min-h-0 flex-1 flex-col gap-3">
+                      {refImages.map((img, i) => (
+                        <div key={i} className="flex min-h-0 flex-1 flex-col overflow-hidden">
+                          <div className="min-h-0 flex-1 overflow-hidden rounded-[8px] border border-line bg-surface">
+                            <img
+                              src={img.url}
+                              alt={img.caption}
+                              className="h-full w-full object-cover"
+                            />
+                          </div>
+                          <p className="mt-1 truncate text-[12px] text-ink-muted">
+                            {img.caption || img.channel}
+                          </p>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              );
+            })()
+          ) : slide.slide_type === "TREND_BENCHMARK_CASE_DETAIL" && hasTable && slide.table && slide.table.rows.length > 0 ? (
+            (() => {
+              const caseAsset = slide.visual_assets.find(
+                (a) => a.asset_type === "TREND_CASE_DETAIL"
+              );
+              const meta = (caseAsset?.metadata ?? {}) as Record<string, unknown>;
+              const campName = typeof meta.campaign_name === "string" ? meta.campaign_name.trim() : "";
+              const targetCh = typeof meta.target_channel === "string" ? meta.target_channel.trim() : "";
+              const refImages = Array.isArray(meta.reference_images)
+                ? (meta.reference_images as Array<Record<string, unknown>>)
+                    .map((img) => ({
+                      url: resolveMediaUrl(
+                        bundle.project.id,
+                        typeof img.local_path === "string" ? img.local_path : null
+                      ),
+                      caption: String(img.caption || ""),
+                      channel: String(img.channel || ""),
+                    }))
+                    .filter((img): img is { url: string; caption: string; channel: string } => Boolean(img.url))
+                    .slice(0, 2)
+                : [];
+              const rows = slide.table!.rows.slice(0, 4);
+              const detailPanel = (
+                <div className="flex h-full min-h-0 flex-col">
+                  {(campName || targetCh) && (
+                    <div className="mb-2 flex shrink-0 flex-wrap items-center gap-2 text-[13px] font-semibold text-ink-muted">
+                      {campName && <span className="text-ink">{campName}</span>}
+                      {campName && targetCh && <span className="text-ink-subtle">|</span>}
+                      {targetCh && <span>{targetCh}</span>}
+                    </div>
+                  )}
+                  <div className="flex min-h-0 flex-1 flex-col border-b border-line">
+                    {rows.map((row, rIdx) => {
+                      const label = displayCellText(row[0]);
+                      const detail = displayCellText(row[1]);
+                      const isApply = rIdx === rows.length - 1 || label.includes("적용");
+                      return (
+                        <div
+                          key={rIdx}
+                          className={`grid min-h-0 flex-1 items-center gap-4 border-t py-2.5 ${
+                            isApply ? "border-emphasis" : "border-line"
+                          }`}
+                          style={{ gridTemplateColumns: "184px minmax(0, 1fr)" }}
+                        >
+                          <span
+                            className={`break-keep text-[15px] font-semibold leading-snug ${
+                              isApply ? "text-emphasis" : "text-ink"
+                            }`}
+                          >
+                            {label}
+                          </span>
+                          <div
+                            className={`break-keep text-[15px] leading-[1.46] ${
+                              isApply ? "font-medium text-ink" : "text-ink"
+                            }`}
+                          >
+                            {isEditMode
+                              ? editable({
+                                  value: detail,
+                                  slotKey: `trendcase.${rIdx}.1`,
+                                  label,
+                                  fontSize: 15,
+                                  onCommit: (v) => commitTableCell(rIdx, 1, v),
+                                })
+                              : renderFormattedTableCell(detail, label)}
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              );
+              if (refImages.length === 0) {
+                return detailPanel;
+              }
+              return (
+                <div className="grid h-full min-h-0 grid-cols-12 gap-5">
+                  <div className="col-span-8 min-h-0">{detailPanel}</div>
+                  <div className="col-span-4 flex min-h-0 flex-col justify-between gap-2.5 border-l border-line pl-4">
+                    <p className="shrink-0 text-[13px] font-semibold text-ink-subtle">
+                      사례 참고 이미지
+                    </p>
+                    <div className="flex min-h-0 flex-1 flex-col gap-3">
+                      {refImages.map((img, i) => (
+                        <div key={i} className="flex min-h-0 flex-1 flex-col overflow-hidden">
+                          <div className="min-h-0 flex-1 overflow-hidden rounded-[8px] border border-line bg-surface">
+                            <img
+                              src={img.url}
+                              alt={img.caption}
+                              className="h-full w-full object-cover"
+                            />
+                          </div>
+                          <p className="mt-1 truncate text-[12px] text-ink-muted">
+                            {img.caption || img.channel}
+                          </p>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              );
+            })()
+          ) : slide.slide_type === "OWN_SENTIMENT_DEEP_DIVE" && hasTable && slide.table && slide.table.rows.length > 0 ? (
+            (() => {
+              const headers = slide.table!.headers;
+              const rows = slide.table!.rows.slice(0, 6);
+              return (
+                <div className="flex h-full min-h-0 flex-col">
+                  <div
+                    className="grid shrink-0 border-b border-ink pb-2"
+                    style={{ gridTemplateColumns: "80px 156px minmax(0, 1.8fr) minmax(0, 1.1fr)" }}
+                  >
+                    {headers.slice(0, 4).map((h, i) => (
+                      <span key={i} className="px-3 text-[13px] font-semibold text-ink-subtle">
+                        {h}
+                      </span>
+                    ))}
+                  </div>
+                  <div className="flex min-h-0 flex-1 flex-col">
+                    {rows.map((row, rIdx) => {
+                      const polarity = displayCellText(row[0]);
+                      const factor = displayCellText(row[1]);
+                      const reason = displayCellText(row[2]);
+                      const note = displayCellText(row[3]);
+                      const isNeg = /부정|불만|이탈|우려/.test(polarity);
+                      const ev = findEvidenceForText(`${factor} ${reason} ${note}`, slide, bundle);
+                      const inner = (
+                        <div
+                          className="grid h-full items-center"
+                          style={{ gridTemplateColumns: "80px 156px minmax(0, 1.8fr) minmax(0, 1.1fr)" }}
+                        >
+                          <span
+                            className={`px-3 text-[14px] font-semibold ${
+                              isNeg ? "text-negative" : "text-ink"
+                            }`}
+                          >
+                            {polarity}
+                          </span>
+                          <span className="break-keep px-3 text-[15px] font-semibold text-ink">
+                            {factor}
+                          </span>
+                          <div className="break-keep px-3 text-[15px] leading-snug text-ink">
+                            {isEditMode
+                              ? editable({
+                                  value: reason,
+                                  slotKey: `ownsent.${rIdx}.2`,
+                                  label: `${factor} 이유`,
+                                  fontSize: 15,
+                                  onCommit: (v) => commitTableCell(rIdx, 2, v),
+                                })
+                              : renderFormattedTableCell(reason, headers[2] ?? "")}
+                          </div>
+                          <div className="break-keep px-3 text-[14px] leading-snug text-ink-muted">
+                            {renderFormattedTableCell(note, headers[3] ?? "")}
+                          </div>
+                        </div>
+                      );
+                      return (
+                        <div
+                          key={rIdx}
+                          className="min-h-0 flex-1 border-b border-line last:border-b-0"
+                        >
+                          {ev ? (
+                            <EvidenceHoverWrap
+                              evidence={ev}
+                              onSelectFact={onSelectFact}
+                              className="h-full"
+                            >
+                              {inner}
+                            </EvidenceHoverWrap>
+                          ) : (
+                            inner
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              );
+            })()
           ) : isCompDetail && hasTable && slide.table && slide.table.rows.length > 0 ? (
             (() => {
               // 경쟁사 1:1 비교표 — 비교 항목마다 한 줄(항목 | 경쟁사 현황 | 자사 대비 의미), 본문 높이를 고르게 나눠 채운다.
@@ -3096,7 +3484,7 @@ export function SlideCanvas({
             className="min-w-0 flex-1 break-keep"
           />
           <span className="shrink-0 tabular-nums">
-            PTKOREA · {bundle.project.brand_name}
+            PTKOREA | {bundle.project.brand_name}
           </span>
         </div>
       </div>

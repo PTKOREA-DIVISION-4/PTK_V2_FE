@@ -4,7 +4,18 @@ export type SectionCode =
   | "2_MARKET"
   | "3_COMPETITOR"
   | "4_CONSUMER"
+  | "5_TREND_BENCHMARK"
   | "5_SUMMARY_CONCLUSION";
+
+export const SECTION_ORDER: SectionCode[] = [
+  "0_OVERVIEW",
+  "1_OWN",
+  "2_MARKET",
+  "3_COMPETITOR",
+  "4_CONSUMER",
+  "5_TREND_BENCHMARK",
+  "5_SUMMARY_CONCLUSION",
+];
 
 export type AnalysisTrack = "REVIEW_CENTRIC" | "MARKET_CENTRIC";
 
@@ -38,7 +49,8 @@ export const SECTION_LABELS: Record<SectionCode, string> = {
   "2_MARKET": "2. 시장 분석",
   "3_COMPETITOR": "3. 경쟁사 분석",
   "4_CONSUMER": "4. 소비자 분석",
-  "5_SUMMARY_CONCLUSION": "5. 현황 요약 · 결론",
+  "5_TREND_BENCHMARK": "5. 트렌드 동향 분석",
+  "5_SUMMARY_CONCLUSION": "6. 현황 요약 및 결론",
 };
 
 export interface CompetitorTarget {
@@ -77,7 +89,9 @@ export interface Project {
   current_stage: ProjectStage;
   summary_split_mode: SummarySplitMode;
   naver_shopping_category_id?: string | null;
-  brief_note?: string;
+  target_audience?: string | null;
+  benchmark_brands?: string[];
+  brief_note?: string | null;
   competitors: CompetitorTarget[];
   sns_accounts: SnsAccount[];
   keyword_groups: KeywordGroup[];
@@ -112,10 +126,23 @@ export interface HighlightSpan {
   quote: string;
 }
 
+export interface SourceMediaAsset {
+  id: string;
+  asset_type: string;
+  original_url?: string | null;
+  local_path: string;
+  image_url?: string | null;
+  caption?: string | null;
+  annotation_text?: string | null;
+  width: number;
+  height: number;
+  is_valid: boolean;
+}
+
 export interface SourceItemDetail {
   id: string;
   section_code: SectionCode;
-  provider: "PERPLEXITY" | "SCRAPECREATORS" | "APIFY" | "NAVER_DATALAB";
+  provider: "PERPLEXITY" | "SCRAPECREATORS" | "APIFY" | "NAVER_DATALAB" | "KOSIS";
   channel: string;
   title: string;
   content: string;
@@ -127,6 +154,9 @@ export interface SourceItemDetail {
   sentiment: "POSITIVE" | "NEGATIVE" | "NEUTRAL" | "MIXED";
   review_status: ReviewStatus;
   has_media: boolean;
+  thumbnail_path?: string | null;
+  thumbnail_url?: string | null;
+  media_assets?: SourceMediaAsset[];
 }
 
 export interface SourceFacetCounts {

@@ -32,6 +32,7 @@ import {
   SourceFacetCounts,
   SourceItemDetail,
   SummarySplitMode,
+  SECTION_ORDER,
   WorkflowMeta,
 } from "@/lib/types";
 
@@ -43,6 +44,8 @@ export interface CreateProjectWizardInput {
   analysis_track: AnalysisTrack;
   period_start: string;
   period_end: string;
+  target_audience?: string;
+  benchmark_brands?: string[];
   brief_note?: string;
   competitors: { brand_name: string; product_name: string }[];
   sns_accounts: {
@@ -158,7 +161,10 @@ function makeStubPlan(project: Project): ResearchPlan {
   };
 }
 
-function mapSourceItems(res: BackendSourceListResponse | undefined): SourceItemDetail[] {
+function mapSourceItems(
+  projectId: string,
+  res: BackendSourceListResponse | undefined
+): SourceItemDetail[] {
   if (!res?.items) return [];
   return res.items.map((item) => ({
     id: item.id,
@@ -175,6 +181,8 @@ function mapSourceItems(res: BackendSourceListResponse | undefined): SourceItemD
     sentiment: item.sentiment,
     review_status: item.review_status,
     has_media: item.has_media,
+    thumbnail_path: item.thumbnail_path ?? null,
+    thumbnail_url: resolveMediaUrl(projectId, item.thumbnail_path),
   }));
 }
 
@@ -333,7 +341,7 @@ export function FactbookProvider({ children }: { children: React.ReactNode }) {
             ? planRes.value
             : makeStubPlan(summary.project);
         const sources =
-          srcRes.status === "fulfilled" ? mapSourceItems(srcRes.value) : [];
+          srcRes.status === "fulfilled" ? mapSourceItems(projectId, srcRes.value) : [];
         const datalab =
           dlRes.status === "fulfilled"
             ? [...dlRes.value.search_trends, ...dlRes.value.shopping_insights]
@@ -445,7 +453,7 @@ export function FactbookProvider({ children }: { children: React.ReactNode }) {
                   if (b.project.id !== projectId) return b;
                   const nextSources =
                     srcRes.status === "fulfilled"
-                      ? mapSourceItems(srcRes.value)
+                      ? mapSourceItems(projectId, srcRes.value)
                       : b.sources;
                   const nextDl =
                     dlRes.status === "fulfilled"
@@ -571,14 +579,7 @@ export function FactbookProvider({ children }: { children: React.ReactNode }) {
 
   const evaluateQc = useCallback((bundle: ProjectBundle): QcReport => {
     const slides = bundle.slides;
-    const allSections: SectionCode[] = [
-      "0_OVERVIEW",
-      "1_OWN",
-      "2_MARKET",
-      "3_COMPETITOR",
-      "4_CONSUMER",
-      "5_SUMMARY_CONCLUSION",
-    ];
+    const allSections: SectionCode[] = SECTION_ORDER;
     const presentSet = new Set(slides.map((s) => s.section_code));
     const present_sections = allSections.filter((s) => presentSet.has(s));
     const missing_sections = allSections.filter((s) => !presentSet.has(s));
@@ -589,7 +590,7 @@ export function FactbookProvider({ children }: { children: React.ReactNode }) {
         gate_code: "REQUIRED_SECTIONS",
         severity: "BLOCKER",
         message:
-          "생성된 슬라이드 초안이 없습니다. 최소 0~5장 표준 섹션이 모두 존재해야 합니다.",
+          "생성된 슬라이드 초안이 없습니다. 최소 0~6장 표준 섹션이 모두 존재해야 합니다.",
         user_action_hint: "자료 검수를 마친 뒤 '장표 초안 생성'을 실행해 주세요.",
       });
     } else if (missing_sections.length > 0) {
@@ -779,6 +780,9 @@ export function FactbookProvider({ children }: { children: React.ReactNode }) {
           analysis_track: input.analysis_track,
           period_start: input.period_start,
           period_end: input.period_end,
+          target_audience: input.target_audience?.trim() || null,
+          benchmark_brands: (input.benchmark_brands ?? []).filter(Boolean),
+          brief_note: input.brief_note?.trim() || null,
           competitors: input.competitors,
           sns_accounts: input.sns_accounts.map((a) => ({
             owner_type: a.owner_type,
@@ -930,7 +934,19 @@ export function FactbookProvider({ children }: { children: React.ReactNode }) {
 
   const loadSourceDetail = useCallback(
     async (projectId: string, sourceId: string): Promise<SourceItemDetail> => {
-      const detail = await factbookApi.getSourceDetail(projectId, sourceId);
+      const rawDetail = await factbookApi.getSourceDetail(projectId, sourceId);
+      const detail: SourceItemDetail = {
+        ...rawDetail,
+        thumbnail_url:
+          resolveMediaUrl(projectId, rawDetail.thumbnail_path) ??
+          resolveMediaUrl(projectId, rawDetail.media_assets?.[0]?.local_path) ??
+          rawDetail.media_assets?.[0]?.original_url ??
+          null,
+        media_assets: (rawDetail.media_assets ?? []).map((m) => ({
+          ...m,
+          image_url: resolveMediaUrl(projectId, m.local_path) ?? m.original_url ?? null,
+        })),
+      };
       setBundles((prev) =>
         prev.map((b) =>
           b.project.id === projectId
