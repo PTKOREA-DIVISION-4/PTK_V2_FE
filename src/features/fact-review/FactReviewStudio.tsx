@@ -446,15 +446,6 @@ export function FactReviewStudio({
               },
             });
           }}
-          onAddBullet={() => {
-            if (currentSlide.bullets.length >= 3) return;
-            void handlePatchSlide({
-              bullets: [
-                ...currentSlide.bullets,
-                { claim: "핵심 관찰 특징 입력", evidence_quote: "" },
-              ],
-            });
-          }}
           canUndo={undoStack.length > 0}
           onUndo={() => void handleUndo()}
           saveStatus={saveStatus}
