@@ -817,7 +817,11 @@ export function SlideCanvas({
     }
     if (slide.slide_type === "OWN_CREATOR_COLLABS") {
       return bundle.sns_top_posts
-        .filter((p) => p.is_creator_collab || p.brand_label === collabLabel)
+        .filter(
+          (p) =>
+            p.owner_type === "OWN" &&
+            (p.is_creator_collab || p.brand_label === collabLabel)
+        )
         .slice(0, 5);
     }
     if (slide.slide_type === "COMPETITOR_SNS_TOP5") {
