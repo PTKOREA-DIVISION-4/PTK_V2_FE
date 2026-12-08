@@ -1536,7 +1536,26 @@ export function SlideCanvas({
               <span className="shrink-0 font-semibold text-ink-muted">
                 {isIndex ? "00. 목차" : SECTION_LABELS[slide.section_code]}
               </span>
-
+              {slide.slide_type === "COMPETITOR_MARKETING_BRAND_DETAIL" && (() => {
+                const evMeta = slide.visual_assets.find(
+                  (a) => a.asset_type === "MARKETING_BRAND_EVIDENCE"
+                )?.metadata;
+                const brandName = typeof evMeta?.brand === "string" ? evMeta.brand.trim() : "";
+                if (!brandName) return null;
+                const isOwnBrand = Boolean(evMeta?.is_own);
+                return (
+                  <>
+                    <span className="text-ink-subtle">·</span>
+                    <span
+                      className={`shrink-0 font-semibold ${
+                        isOwnBrand ? "text-emphasis" : "text-ink"
+                      }`}
+                    >
+                      {isOwnBrand ? "자사" : "경쟁사"} · {brandName}
+                    </span>
+                  </>
+                );
+              })()}
             </div>
             <span className="shrink-0 tabular-nums font-semibold text-ink-subtle tabular-nums">
               {String(slide.slide_order).padStart(2, "0")} / {String(bundle.slides.length).padStart(2, "0")}
