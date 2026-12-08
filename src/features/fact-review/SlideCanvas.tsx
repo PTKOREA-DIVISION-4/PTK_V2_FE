@@ -40,7 +40,22 @@ import {
 // SNS 캡션의 보이지 않는 공백 문자(점자 공백 U+2800·한글 채움 문자·폭 없는 공백)를 지워
 // 문장이 들여쓴 것처럼 보이지 않게 한다
 const cleanSnsText = (text: string): string =>
-  text.replace(/[\u2800\u3164\u115F\u1160\u200B\uFEFF]/g, "").trim();
+  stripMiddleDots(text.replace(/[\u2800\u3164\u115F\u1160\u200B\uFEFF]/g, "").trim());
+
+/** 장표 문구에서 가운뎃점(·, ㆍ, ‧, ・)을 자연스러운 한국어 구분(쉼표·괄호·대시)으로 치환 (URL 보존). */
+export function stripMiddleDots(text: string): string {
+  if (!text || !/[\u00b7\u318d\u2027\u30fb]/.test(text)) return text;
+  const trimmed = text.trim();
+  if (/^https?:\/\//i.test(trimmed)) return text;
+  return text
+    .replace(/(\d+점)\s*[\u00b7\u318d\u2027\u30fb]+\s*([가-힣]+)/g, "$1 ($2)")
+    .replace(/(PART\s*\d+|표지)\s*[\u00b7\u318d\u2027\u30fb]+\s*/g, "$1 — ")
+    .replace(/^\s*[\u00b7\u318d\u2027\u30fb]+\s*|\s*[\u00b7\u318d\u2027\u30fb]+\s*$/g, "")
+    .replace(/\s*[\u00b7\u318d\u2027\u30fb]+\s*/g, ", ")
+    .replace(/,\s*,+/g, ", ")
+    .replace(/[ \t]{2,}/g, " ")
+    .trim();
+}
 
 // 조회수가 없는 게시물(인스타그램 사진)도 "조회 -" 칸을 두어 줄마다 지표 모양을 맞추고,
 // 지표 사이 가운뎃점(·) 대신 넓은 공백(em space)으로 띄운다
@@ -111,12 +126,14 @@ function EditableText({
   const ref = useRef<HTMLElement | null>(null);
   const focusedRef = useRef(false);
 
+  const displayValue = stripMiddleDots(value);
+
   useEffect(() => {
     const el = ref.current;
-    if (el && !focusedRef.current && el.textContent !== value) {
-      el.textContent = value;
+    if (el && !focusedRef.current && el.textContent !== displayValue) {
+      el.textContent = displayValue;
     }
-  }, [value]);
+  }, [displayValue]);
 
   const inlineStyle: React.CSSProperties = {
     ...(styleOverride?.fontSize ? { fontSize: `${styleOverride.fontSize}px` } : {}),
@@ -139,7 +156,7 @@ function EditableText({
   if (!isEditMode) {
     return (
       <Tag style={inlineStyle} className={className}>
-        {value}
+        {displayValue}
       </Tag>
     );
   }
@@ -277,7 +294,7 @@ function isEmptyKpiValue(val: string | null | undefined): boolean {
 /** 장표에서 값이 없을 때는 안내 문구 대신 '-' 하나만 보인다 (예전 덱의 "확인 못 함" 등도 포함). */
 const EMPTY_CELL_TEXT = /^(확인 못 함|확인못함|데이터 (?:찾지 )?못 ?찾음|데이터 찾지 못함|수집 없음|미확인|N\/A|없음)$/i;
 export function displayCellText(text: unknown): string {
-  const t = String(text ?? "").trim();
+  const t = stripMiddleDots(String(text ?? "").trim());
   return !t || t === "—" || EMPTY_CELL_TEXT.test(t) ? "-" : t;
 }
 
@@ -548,7 +565,7 @@ function renderChartAsset(asset: SlideVisualAsset, bundle: ProjectBundle) {
                 return (
                   <EvidenceHoverWrap
                     evidence={{
-                      title: `${cell.brand} · ${axis} (${cell.score}점)`,
+                      title: `${cell.brand} / ${axis} (${cell.score}점)`,
                       quote: cell.note || undefined,
                       fullContent: (cell.evidence ?? [])
                         .map((e) => e.title)
@@ -618,7 +635,7 @@ function renderChartAsset(asset: SlideVisualAsset, bundle: ProjectBundle) {
                   accent: "text-ink border-ink",
                 },
                 {
-                  title: "소비자 행동·포맷 트렌드 태그",
+                  title: "소비자 행동, 포맷 트렌드 태그",
                   tags: h3.behavior_trend_tags ?? [],
                   accent: "text-ink border-ink",
                 },
@@ -876,7 +893,7 @@ export function SlideCanvas({
           <div className="space-y-1.5">
             <div className="flex items-center justify-between gap-2">
               <span className="rounded-[8px] bg-emphasis px-2 py-0.5 text-[11px] font-semibold text-white">
-                COVER · 표지
+                COVER | 표지
               </span>
               <StatusBadge tone={statusBadge.tone}>{statusBadge.label}</StatusBadge>
             </div>
@@ -970,7 +987,7 @@ export function SlideCanvas({
 
         <div className="flex items-center justify-between border-t border-line pt-1.5 text-[12px] text-ink-subtle tabular-nums">
           <span>
-            핵심 지표 {slide.kpi_cards.length} · 근거 {slide.bullets.length}
+            핵심 지표 {slide.kpi_cards.length} / 근거 {slide.bullets.length}
           </span>
           {slide.qc_flag && (
             <span className="font-semibold text-emphasis">{slide.qc_flag}</span>
@@ -1062,7 +1079,7 @@ export function SlideCanvas({
                 목차
               </h2>
               <p className="mt-5 text-[17px] font-semibold text-ink">
-                {bundle.project.brand_name} · {bundle.project.product_name}
+                {bundle.project.brand_name} | {bundle.project.product_name}
               </p>
               {editable({
                 as: "p",
@@ -1145,7 +1162,7 @@ export function SlideCanvas({
             {editable({
               value:
                 slide.footnote ??
-                `${bundle.project.brand_name} · ${bundle.project.product_name} (${bundle.project.period_start} ~ ${bundle.project.period_end})`,
+                `${bundle.project.brand_name} | ${bundle.project.product_name} (${bundle.project.period_start} ~ ${bundle.project.period_end})`,
               slotKey: "footnote",
               label: "하단 출처",
               fontSize: 12,
@@ -1174,7 +1191,7 @@ export function SlideCanvas({
               </span>
               <span className="text-ink-muted">|</span>
               <span className="text-line">
-                {bundle.project.brand_name} · {bundle.project.product_name}
+                {bundle.project.brand_name} | {bundle.project.product_name}
               </span>
             </div>
             <span className=" tabular-nums text-[12px] text-ink-muted tabular-nums">
@@ -1546,13 +1563,13 @@ export function SlideCanvas({
                 const isOwnBrand = Boolean(evMeta?.is_own);
                 return (
                   <>
-                    <span className="text-ink-subtle">·</span>
+                    <span className="text-ink-subtle">/</span>
                     <span
                       className={`shrink-0 font-semibold ${
                         isOwnBrand ? "text-emphasis" : "text-ink"
                       }`}
                     >
-                      {isOwnBrand ? "자사" : "경쟁사"} · {brandName}
+                      {isOwnBrand ? "자사" : "경쟁사"} {brandName}
                     </span>
                   </>
                 );
@@ -1566,9 +1583,9 @@ export function SlideCanvas({
                 if (!brandName) return null;
                 return (
                   <>
-                    <span className="text-ink-subtle">·</span>
+                    <span className="text-ink-subtle">/</span>
                     <span className="shrink-0 font-semibold text-emphasis">
-                      {areaName ? `${areaName} · ${brandName}` : brandName}
+                      {areaName ? `${brandName} (${areaName})` : brandName}
                     </span>
                   </>
                 );
@@ -1982,8 +1999,8 @@ export function SlideCanvas({
                         .filter((p) => !HOLLOW_MARKERS.has(p.toLowerCase()))
                         .join(" / ");
                     const sideItems = [
-                      { label: "주요 고객 · 위치", col: 2, text: dropHollowParts(row[2]) },
-                      { label: "출시 시기 · 가격대", col: 3, text: dropHollowParts(row[3]) },
+                      { label: "주요 고객, 위치", col: 2, text: dropHollowParts(row[2]) },
+                      { label: "출시 시기, 가격대", col: 3, text: dropHollowParts(row[3]) },
                     ].filter((it) => it.text);
                     const cardEv = findEvidenceForText(`${prodName} ${String(row[1] ?? "")}`, slide, bundle);
                     const extra = extras[rIdx];
@@ -2055,7 +2072,7 @@ export function SlideCanvas({
                           <span
                             className={`text-[12px] font-semibold ${isPrimary ? "text-emphasis" : "text-ink-muted"}`}
                           >
-                            핵심 스펙 · 차별점
+                            핵심 스펙 및 차별점
                           </span>
                           <ul className={compactRows ? "mt-1 flex flex-wrap gap-x-4 gap-y-0.5" : "mt-1.5 space-y-1"}>
                             {(specs.length > 0 ? specs : ["-"]).map((spec, sIdx) => (
@@ -2127,7 +2144,7 @@ export function SlideCanvas({
                                                 : "text-ink-subtle"
                                           }`}
                                         >
-                                          {tone === "POSITIVE" ? "+" : tone === "NEGATIVE" ? "−" : "·"}
+                                          {tone === "POSITIVE" ? "+" : tone === "NEGATIVE" ? "−" : "-"}
                                         </span>
                                         <span className="text-ink">{rv.text}</span>
                                         {rv.source_name ? (
@@ -2227,7 +2244,7 @@ export function SlideCanvas({
                             )}
                             <div className="min-w-0 flex-1">
                               <span className="text-[11px] font-semibold text-ink-muted">
-                                수집 원문 제목 · 비주얼
+                                수집 원문 제목 및 비주얼
                               </span>
                               <h3 className="mt-1 break-keep text-[16px] font-semibold leading-snug text-ink">
                                 {editable({
@@ -2395,7 +2412,7 @@ export function SlideCanvas({
                           <>
                             <div className="grid grid-cols-2 gap-4">
                               <div>
-                                <p className="text-[13px] font-semibold text-ink-muted">팔로워·구독자</p>
+                                <p className="text-[13px] font-semibold text-ink-muted">팔로워 / 구독자</p>
                                 <p className="text-[28px] font-semibold leading-tight tabular-nums text-ink">
                                   {channelCell(idx, 2, String(row[2] ?? "-"), `채널 ${idx + 1} 팔로워`, 28, "")}
                                 </p>
@@ -2434,7 +2451,7 @@ export function SlideCanvas({
                           </>
                         ) : (
                           <div>
-                            <p className="text-[13px] font-semibold text-ink-muted">팔로워·구독자</p>
+                            <p className="text-[13px] font-semibold text-ink-muted">팔로워 / 구독자</p>
                             <p
                               className={`text-[30px] font-semibold leading-tight tabular-nums ${
                                 idx === 0 ? "text-emphasis" : "text-ink"
@@ -2766,7 +2783,7 @@ export function SlideCanvas({
                     posQuotes.push(parseBracketSrc(rawP, "긍정 실사용", rowIdx, 0));
                   }
                   if (rawN && rawN !== "-" && !rawN.includes("보완 수집 필요")) {
-                    negQuotes.push(parseBracketSrc(rawN, "부정·우려", rowIdx, 1));
+                    negQuotes.push(parseBracketSrc(rawN, "부정, 우려", rowIdx, 1));
                   }
                 });
               } else {
@@ -2784,7 +2801,7 @@ export function SlideCanvas({
                       : row
                           .map((c) => String(c ?? "").trim())
                           .filter(Boolean)
-                          .join(" · ");
+                          .join(", ");
                   if (!text || text === "-") return;
                   const isNeg = /부정|불만|우려|이슈|허들|-/.test(sent);
                   // 발화 열이 없으면 여러 칸을 이어 붙인 문장이라 원래 칸으로 되돌릴 수 없다 (col = -1)
@@ -2807,7 +2824,7 @@ export function SlideCanvas({
                       bar: "bg-ink",
                     },
                     {
-                      title: `부정·개선 요구 반응 (${negQuotes.length}건)`,
+                      title: `부정 및 개선 요구 반응 (${negQuotes.length}건)`,
                       items: negQuotes.slice(0, 4),
                       accent: "text-negative border-negative",
                       bar: "bg-negative",
@@ -3030,7 +3047,7 @@ export function SlideCanvas({
                       {headers[1] ?? "등급"}
                     </span>
                     <span className="px-3 text-[13px] font-semibold text-ink-subtle">
-                      {headers[2] ?? "대표 캠페인·실행 사례 및 근거"}
+                      {headers[2] ?? "대표 캠페인, 실행 사례 및 근거"}
                     </span>
                   </div>
                   <div className="flex min-h-0 flex-1 flex-col">
@@ -3467,7 +3484,7 @@ export function SlideCanvas({
             className="min-w-0 flex-1 break-keep"
           />
           <span className="shrink-0 tabular-nums">
-            PTKOREA · {bundle.project.brand_name}
+            PTKOREA | {bundle.project.brand_name}
           </span>
         </div>
       </div>
