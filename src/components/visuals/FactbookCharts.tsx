@@ -42,6 +42,36 @@ export function formatKoreanNumber(value: unknown): string {
   return v.toLocaleString("ko-KR");
 }
 
+const UNIT_MULTIPLIERS: ReadonlyArray<[string, number]> = [
+  ["십억", 1e9],
+  ["천만", 1e7],
+  ["백만", 1e6],
+  ["십만", 1e5],
+  ["조", 1e12],
+  ["억", 1e8],
+  ["만", 1e4],
+  ["천", 1e3],
+];
+
+/** '십억 원' 같은 배수 단위가 붙은 시계열을 기본 단위('원') 기준 실수로 환산해 이중 단위('5.8만 십억 원')를 막는다. */
+export function normalizeKoreanUnitSeries<T extends { value: number }>(
+  items: T[],
+  unit: string
+): { items: T[]; baseUnit: string } {
+  const u = (unit ?? "").trim();
+  if (!u) return { items, baseUnit: "" };
+  for (const [prefix, mult] of UNIT_MULTIPLIERS) {
+    if (u.includes(prefix)) {
+      const baseUnit = u.replace(prefix, "").trim();
+      return {
+        items: items.map((it) => ({ ...it, value: Number(it.value || 0) * mult })),
+        baseUnit,
+      };
+    }
+  }
+  return { items, baseUnit: u };
+}
+
 const NUMERIC_AXIS_WIDTH = 58;
 
 function textWidth(text: string, fontSize: number): number {
@@ -569,11 +599,13 @@ export function HorizontalDataBarChart({
     );
   }
 
+  const { items: normItems, baseUnit } = normalizeKoreanUnitSeries(items, unit);
+
   return (
     <div className={fillHeight ? "h-full min-h-[260px] w-full" : "h-[205px] w-full"}>
       <ResponsiveContainer width="100%" height="100%">
         <BarChart
-          data={items}
+          data={normItems}
           layout="vertical"
           margin={{ top: 8, right: 28, left: 10, bottom: 4 }}
         >
@@ -582,7 +614,7 @@ export function HorizontalDataBarChart({
             type="number"
             tickFormatter={formatKoreanNumber}
             tick={{ fontSize: fillHeight ? 12 : 10, fill: "#4A4A4A" }}
-            unit={unit && unit.length <= 4 ? unit : ""}
+            unit={baseUnit && baseUnit.length <= 4 ? baseUnit : ""}
             axisLine={{ stroke: "#E5E5E5" }}
             tickLine={false}
           />
@@ -602,12 +634,12 @@ export function HorizontalDataBarChart({
               fontSize: "12px",
             }}
             formatter={(value) => [
-              `${Number(value ?? 0).toLocaleString()}${unit ? ` ${unit}` : ""}`,
+              `${formatKoreanNumber(value)}${baseUnit ? ` ${baseUnit}` : ""}`,
               "수치",
             ]}
           />
           <Bar dataKey="value" radius={[0, 6, 6, 0]} barSize={fillHeight ? 28 : 18}>
-            {items.map((entry, idx) => (
+            {normItems.map((entry, idx) => (
               <Cell
                 key={`${entry.label}-${idx}`}
                 fill={entry.highlight ? "#E9501F" : "#111111"}
@@ -643,12 +675,13 @@ export function PriceDiscountChart({
   }
 
   // 덤벨 차트: 정가(회색)와 할인가(오렌지)를 선으로 이어 '할인 폭'이 선 길이로 읽히게 한다.
-  const values = items.flatMap((it) => [Number(it.list_price) || 0, Number(it.sale_price) || 0]);
-  const maxV = Math.max(...values, 1);
-  const minV = Math.min(...values.filter((v) => v > 0), maxV);
-  const lo = Math.max(0, minV * 0.6);
-  const hi = maxV * 1.05;
+  const values = items.flatMap((it) => [Number(it.list_price) || 0, Number(it.sale_price) || 0]).filter((v) => v > 0);
+  const maxV = values.length > 0 ? Math.max(...values) : 1;
+  const minV = values.length > 0 ? Math.min(...values) : 0;
+  const lo = Math.max(0, minV * 0.72);
+  const hi = maxV * 1.08;
   const pos = (v: number) => `${((v - lo) / Math.max(0.0001, hi - lo)) * 100}%`;
+  const fmtPrice = (v: number) => (unit === "원" ? v.toLocaleString("ko-KR") : String(v));
 
   return (
     <div className={`flex flex-col ${fillHeight ? "h-full min-h-[220px]" : "h-[205px]"} w-full`}>
@@ -669,6 +702,7 @@ export function PriceDiscountChart({
             it.discount_pct ?? (list > 0 && sale < list ? Math.round((1 - sale / list) * 100) : undefined);
           const left = Math.min(list, sale);
           const right = Math.max(list, sale);
+          const samePrice = Math.abs(list - sale) <= maxV * 0.005;
           return (
             <li key={it.label} className="flex items-center gap-3">
               <span className="w-[120px] shrink-0 truncate text-[13px] font-semibold text-ink">{it.label}</span>
@@ -678,18 +712,22 @@ export function PriceDiscountChart({
                   style={{ left: pos(left), width: `calc(${pos(right)} - ${pos(left)})` }}
                 />
                 <span
-                  className="absolute top-1/2 h-3.5 w-3.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-ink-subtle"
+                  className={`absolute top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-ink-subtle ${
+                    samePrice ? "h-4 w-4 opacity-85" : "h-3.5 w-3.5"
+                  }`}
                   style={{ left: pos(list) }}
-                  title={`공식 정가 ${list}${unit}`}
+                  title={`공식 정가 ${fmtPrice(list)}${unit}`}
                 />
                 <span
-                  className="absolute top-1/2 h-3.5 w-3.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-emphasis"
+                  className={`absolute top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-emphasis ${
+                    samePrice ? "h-2.5 w-2.5" : "h-3.5 w-3.5"
+                  }`}
                   style={{ left: pos(sale) }}
-                  title={`실판매가 ${sale}${unit}`}
+                  title={`실판매가 ${fmtPrice(sale)}${unit}`}
                 />
               </span>
-              <span className="w-[112px] shrink-0 text-right text-[13px] font-semibold tabular-nums text-ink">
-                {sale}
+              <span className="w-[116px] shrink-0 text-right text-[13px] font-semibold tabular-nums text-ink">
+                {fmtPrice(sale)}
                 {unit}
                 {disc ? <span className="ml-1 text-emphasis">-{Math.round(disc)}%</span> : null}
               </span>
@@ -845,22 +883,29 @@ export function MarketSizeSeriesChart({
   fillHeight?: boolean;
 }) {
   if (!items || items.length < 2) return null;
+  const { items: normItems, baseUnit } = normalizeKoreanUnitSeries(items, unit);
+  const unitSuffix = baseUnit && baseUnit.length <= 2 ? baseUnit : "";
   return (
     <div className={fillHeight ? "h-full min-h-[220px] w-full" : "h-[205px] w-full"}>
       <ResponsiveContainer width="100%" height="100%">
-        <BarChart data={items} margin={{ top: 18, right: 16, left: 0, bottom: 4 }}>
+        <BarChart data={normItems} margin={{ top: 18, right: 16, left: 0, bottom: 4 }}>
           <CartesianGrid strokeDasharray="3 3" stroke="#E5E5E5" vertical={false} />
           <XAxis dataKey="label" tick={{ fontSize: 12.5, fill: "#4A4A4A" }} axisLine={{ stroke: "#E5E5E5" }} tickLine={false} />
           <YAxis width={NUMERIC_AXIS_WIDTH} tickFormatter={formatKoreanNumber} tick={{ fontSize: 12, fill: "#4A4A4A" }} axisLine={false} tickLine={false} />
           <Tooltip
             contentStyle={{ backgroundColor: "#FFFFFF", borderColor: "#E5E5E5", borderRadius: "8px", fontSize: "12px" }}
-            formatter={(value) => [`${Number(value ?? 0).toLocaleString()}${unit ? ` ${unit}` : ""}`, "시장 규모"]}
+            formatter={(value) => [`${formatKoreanNumber(value)}${baseUnit ? ` ${baseUnit}` : ""}`, "시장 규모"]}
           />
           <Bar dataKey="value" radius={[4, 4, 0, 0]} barSize={36}>
-            {items.map((entry, idx) => (
-              <Cell key={`${entry.label}-${idx}`} fill={entry.highlight || idx === items.length - 1 ? "#E9501F" : "#111111"} />
+            {normItems.map((entry, idx) => (
+              <Cell key={`${entry.label}-${idx}`} fill={entry.highlight || idx === normItems.length - 1 ? "#E9501F" : "#111111"} />
             ))}
-            <LabelList dataKey="value" position="top" formatter={(v: unknown) => formatKoreanNumber(v)} style={{ fill: "#111111", fontSize: "12px", fontWeight: 600 }} />
+            <LabelList
+              dataKey="value"
+              position="top"
+              formatter={(v: unknown) => `${formatKoreanNumber(v)}${unitSuffix}`}
+              style={{ fill: "#111111", fontSize: "12px", fontWeight: 600 }}
+            />
           </Bar>
         </BarChart>
       </ResponsiveContainer>
@@ -1065,8 +1110,47 @@ export function PositioningMap2x2Chart({
             ))}
             <LabelList
               dataKey="label"
-              position="top"
-              style={{ fontSize: "11.5px", fontWeight: 600, fill: "#111111" }}
+              content={(props: { x?: string | number; y?: string | number; value?: string | number; index?: number }) => {
+                const idx = typeof props.index === "number" ? props.index : 0;
+                const pt = points[idx];
+                const px = Number(props.x ?? 0);
+                const py = Number(props.y ?? 0);
+                if (!pt || !Number.isFinite(px) || !Number.isFinite(py)) return null;
+                // 인접 점과의 상대 위치에 따라 위/아래/좌/우로 라벨 오프셋 분산
+                const sosSpan = Math.max(1, maxSos);
+                const grSpan = Math.max(1, maxGrowth - minGrowth + 14);
+                let dy = -12;
+                let dx = 0;
+                let anchor: "middle" | "start" | "end" = "middle";
+                for (let j = 0; j < points.length; j += 1) {
+                  if (j === idx) continue;
+                  const other = points[j];
+                  const dist = Math.hypot((pt.sos - other.sos) / sosSpan, (pt.growth - other.growth) / grSpan);
+                  if (dist < 0.16) {
+                    if (pt.growth < other.growth || (pt.growth === other.growth && idx > j)) {
+                      dy = 18;
+                    } else {
+                      dy = -14;
+                    }
+                    if (Math.abs(pt.sos - other.sos) / sosSpan < 0.08) {
+                      dx = pt.sos >= other.sos ? 10 : -10;
+                      anchor = pt.sos >= other.sos ? "start" : "end";
+                    }
+                  }
+                }
+                return (
+                  <text
+                    x={px + dx}
+                    y={py + dy}
+                    textAnchor={anchor}
+                    fill={pt.isOwn ? "#E9501F" : "#111111"}
+                    fontSize={11.5}
+                    fontWeight={pt.isOwn ? 700 : 600}
+                  >
+                    {String(props.value ?? pt.label)}
+                  </text>
+                );
+              }}
             />
           </Scatter>
         </ScatterChart>
