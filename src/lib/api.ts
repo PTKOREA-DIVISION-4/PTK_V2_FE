@@ -8,6 +8,7 @@ import type {
   JobStatusResponse,
   KeywordGroup,
   MonitorConnectivity,
+  MonitorLogsResponse,
   MonitorOverview,
   Project,
   QcReport,
@@ -207,6 +208,16 @@ export const factbookApi = {
     apiFetch<MonitorConnectivity>("/api/v1/admin/monitor/connectivity", {
       headers: { "X-Admin-Token": adminToken },
     }),
+
+  getMonitorLogs: (adminToken: string, opts?: { lines?: number; q?: string }) => {
+    const params = new URLSearchParams();
+    if (opts?.lines) params.set("lines", String(opts.lines));
+    if (opts?.q?.trim()) params.set("q", opts.q.trim());
+    const qs = params.toString();
+    return apiFetch<MonitorLogsResponse>(`/api/v1/admin/monitor/logs${qs ? `?${qs}` : ""}`, {
+      headers: { "X-Admin-Token": adminToken },
+    });
+  },
 
   health: () =>
     apiFetch<{ status: string; api_readiness: Record<string, boolean> }>("/health"),

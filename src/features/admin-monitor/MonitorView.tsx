@@ -26,7 +26,7 @@ import {
 } from "recharts";
 import { ApiError, factbookApi } from "@/lib/api";
 import { formatKrw } from "@/features/studio/ApiCostChip";
-import type { MonitorConnectivity, MonitorCostBucket, MonitorOverview } from "@/lib/types";
+import type { MonitorConnectivity, MonitorCostBucket, MonitorLogsResponse, MonitorOverview } from "@/lib/types";
 
 const TOKEN_KEY = "ptk-admin-token";
 const OVERVIEW_REFRESH_MS = 30_000;
@@ -324,6 +324,15 @@ export function MonitorView() {
   const [checking, setChecking] = useState(false);
   const [loading, setLoading] = useState(false);
   const [openFailure, setOpenFailure] = useState<string | null>(null);
+  const [logs, setLogs] = useState<MonitorLogsResponse | null>(null);
+  const [logsLoading, setLogsLoading] = useState(false);
+  const [logsError, setLogsError] = useState<string | null>(null);
+  const [logQuery, setLogQuery] = useState("");
+  const [logLines, setLogLines] = useState(200);
+  const logQueryRef = useRef(logQuery);
+  logQueryRef.current = logQuery;
+  const logLinesRef = useRef(logLines);
+  logLinesRef.current = logLines;
   const tokenRef = useRef<string | null>(null);
 
   useEffect(() => {
@@ -337,6 +346,7 @@ export function MonitorView() {
       setToken("");
       setOverview(null);
       setConnectivity(null);
+      setLogs(null);
       setGateMessage(err.message);
       return true;
     }
@@ -372,18 +382,40 @@ export function MonitorView() {
     }
   }, [handleAuthError]);
 
+  const loadLogs = useCallback(
+    async (opts?: { q?: string; lines?: number }) => {
+      const t = tokenRef.current;
+      if (!t) return;
+      const q = opts?.q !== undefined ? opts.q : logQueryRef.current;
+      const lines = opts?.lines !== undefined ? opts.lines : logLinesRef.current;
+      setLogsLoading(true);
+      try {
+        setLogs(await factbookApi.getMonitorLogs(t, { q, lines }));
+        setLogsError(null);
+      } catch (err) {
+        if (!handleAuthError(err)) {
+          setLogsError(err instanceof Error ? err.message : "로그를 불러오지 못했습니다.");
+        }
+      } finally {
+        setLogsLoading(false);
+      }
+    },
+    [handleAuthError],
+  );
+
   useEffect(() => {
     tokenRef.current = token || null;
     if (!token) return;
     void loadOverview();
     void loadConnectivity();
+    void loadLogs({ q: "", lines: 200 });
     const a = window.setInterval(() => void loadOverview(), OVERVIEW_REFRESH_MS);
     const b = window.setInterval(() => void loadConnectivity(), CONNECTIVITY_REFRESH_MS);
     return () => {
       window.clearInterval(a);
       window.clearInterval(b);
     };
-  }, [token, loadOverview, loadConnectivity]);
+  }, [token, loadOverview, loadConnectivity, loadLogs]);
 
   if (token === null) return null;
   if (!token) {
@@ -833,6 +865,97 @@ export function MonitorView() {
             />
           </Panel>
         </div>
+
+        {/* 6행: 서버 영구 로그 (422·500·API) */}
+        <Panel
+          title="서버 영구 로그 (422 · 500 · API)"
+          aside={logs ? `${logs.log_file} · ${logs.count}줄` : undefined}
+        >
+          <div className="mb-3 flex flex-wrap items-center gap-2">
+            {[
+              { label: "전체", q: "" },
+              { label: "422 검증 오류", q: "422" },
+              { label: "ERROR / 500", q: "ERROR" },
+              { label: "프로젝트 생성", q: "/api/v1/projects" },
+            ].map((chip) => {
+              const active = logQuery === chip.q;
+              return (
+                <button
+                  key={chip.label}
+                  type="button"
+                  onClick={() => {
+                    setLogQuery(chip.q);
+                    void loadLogs({ q: chip.q, lines: logLines });
+                  }}
+                  className={`h-8 cursor-pointer rounded-[8px] border px-2.5 text-[12px] transition-colors ${
+                    active
+                      ? "border-ink bg-ink text-white"
+                      : "border-line bg-surface text-ink-muted hover:text-ink"
+                  }`}
+                >
+                  {chip.label}
+                </button>
+              );
+            })}
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                void loadLogs({ q: logQuery, lines: logLines });
+              }}
+              className="flex min-w-[220px] flex-1 items-center gap-1.5"
+            >
+              <input
+                type="text"
+                value={logQuery}
+                onChange={(e) => setLogQuery(e.target.value)}
+                placeholder="검색어 (예: 422, ValidationError, Traceback)"
+                className="h-8 min-w-0 flex-1 rounded-[8px] border border-line bg-surface px-2.5 text-[12px] focus:border-ink focus:bg-white focus:outline-none"
+              />
+              <select
+                value={logLines}
+                onChange={(e) => {
+                  const next = Number(e.target.value);
+                  setLogLines(next);
+                  void loadLogs({ q: logQuery, lines: next });
+                }}
+                className="h-8 rounded-[8px] border border-line bg-surface px-2 text-[12px] text-ink"
+              >
+                <option value={100}>100줄</option>
+                <option value={200}>200줄</option>
+                <option value={500}>500줄</option>
+              </select>
+              <button
+                type="submit"
+                disabled={logsLoading}
+                className="h-8 shrink-0 cursor-pointer rounded-[8px] border border-line bg-white px-3 text-[12px] text-ink hover:bg-surface disabled:opacity-50"
+              >
+                {logsLoading ? "조회 중..." : "조회"}
+              </button>
+            </form>
+          </div>
+          {logsError ? (
+            <Empty>{logsError}</Empty>
+          ) : !logs || logs.lines.length === 0 ? (
+            <Empty>조건에 일치하는 서버 로그가 없습니다.</Empty>
+          ) : (
+            <div className="max-h-[360px] overflow-auto rounded-[8px] bg-[#141414] p-3 font-mono text-[12px] leading-relaxed text-[#E5E7EB]">
+              {logs.lines.map((line, idx) => {
+                const isErr = /ERROR|Traceback|500|422 ValidationError/.test(line);
+                const isWarn = !isErr && /WARNING|422/.test(line);
+                return (
+                  <div
+                    key={`${idx}-${line.slice(0, 24)}`}
+                    className={`whitespace-pre-wrap break-all ${
+                      isErr ? "text-[#FCA5A5]" : isWarn ? "text-[#FCD34D]" : ""
+                    }`}
+                  >
+                    {line}
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </Panel>
       </main>
     </div>
   );

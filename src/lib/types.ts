@@ -467,3 +467,9 @@ export interface MonitorConnectivity {
   }[];
   history: { checked_at: string; latency_ms: Record<string, number | null> }[];
 }
+
+export interface MonitorLogsResponse {
+  log_file: string;
+  count: number;
+  lines: string[];
+}
