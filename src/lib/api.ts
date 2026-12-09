@@ -91,11 +91,23 @@ async function apiFetch<T>(
 
   if (!res.ok) {
     const errObj = (json?.error as Record<string, unknown> | undefined) ?? json;
+    let baseMsg =
+      (errObj?.message as string) ||
+      (json?.detail as string) ||
+      `서버 요청 실패 (HTTP ${res.status})`;
+    const details = errObj?.details;
+    if (Array.isArray(details) && details.length > 0 && typeof details[0] === "object" && details[0]) {
+      const first = details[0] as { loc?: unknown[]; msg?: string };
+      const locPath = Array.isArray(first.loc)
+        ? first.loc.filter((x) => x !== "body").join(".")
+        : "";
+      const detailMsg = String(first.msg ?? "").replace(/^Value error,\s*/i, "").trim();
+      if (detailMsg) {
+        baseMsg = locPath ? `${baseMsg} (${locPath}: ${detailMsg})` : `${baseMsg} (${detailMsg})`;
+      }
+    }
     throw new ApiError({
-      message:
-        (errObj?.message as string) ||
-        (json?.detail as string) ||
-        `서버 요청 실패 (HTTP ${res.status})`,
+      message: baseMsg,
       code: (errObj?.code as string) || `HTTP_${res.status}`,
       userActionHint: errObj?.user_action_hint as string | undefined,
       retryable: Boolean(errObj?.retryable),

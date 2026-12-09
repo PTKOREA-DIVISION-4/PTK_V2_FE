@@ -70,11 +70,33 @@ function detectPlatform(url: string): SnsPlatform {
   return "OTHER";
 }
 
+function normalizeSnsUrl(raw: string): string {
+  const t = raw.trim();
+  if (!t) return "";
+  if (t.startsWith("http://") || t.startsWith("https://")) return t;
+  if (t.startsWith("@")) return `https://www.instagram.com/${t.slice(1)}/`;
+  if (/^[A-Za-z0-9._-]+$/.test(t)) return `https://www.instagram.com/${t}/`;
+  return `https://${t}`;
+}
+
+function isValidSnsUrl(url: string): boolean {
+  if (url.length < 8 || /\s/.test(url)) return false;
+  try {
+    const u = new URL(url);
+    return (
+      (u.protocol === "http:" || u.protocol === "https:") &&
+      (u.hostname.includes(".") || u.hostname === "localhost")
+    );
+  } catch {
+    return false;
+  }
+}
+
 function extractHandle(url: string): string {
   try {
     const u = new URL(url);
     const seg = u.pathname.split("/").filter(Boolean).pop();
-    return (seg || u.hostname).replace(/^@/, "");
+    return ((seg || u.hostname).replace(/^@/, "") || "official").slice(0, 120);
   } catch {
     return "official";
   }
@@ -241,33 +263,39 @@ export function NewProjectWizard() {
       return;
     }
     if (step === 3) {
+      for (let i = 0; i < snsAccounts.length; i += 1) {
+        const rawUrl = snsAccounts[i]?.account_url?.trim() || "";
+        if (!rawUrl) continue;
+        const normalized = normalizeSnsUrl(rawUrl);
+        if (!isValidSnsUrl(normalized)) {
+          setErrorMsg(
+            `${i + 1}번째 SNS 계정 주소('${rawUrl.slice(0, 40)}') 형식이 올바르지 않습니다. 전체 URL(https://...) 또는 @핸들을 입력해 주세요.`
+          );
+          return;
+        }
+      }
       if (!ownKeywords.trim()) fillRecommendedKeywords();
       setStep(4);
     }
   };
 
   const handleFinish = async () => {
-    const validComps = competitors.filter(
-      (c) => c.brand_name.trim() && c.product_name.trim()
-    );
-    const normalizeUrl = (raw: string) => {
-      const t = raw.trim();
-      if (!t) return "";
-      if (t.startsWith("http://") || t.startsWith("https://")) return t;
-      if (t.startsWith("@")) return `https://www.instagram.com/${t.slice(1)}/`;
-      if (/^[A-Za-z0-9._-]+$/.test(t)) return `https://www.instagram.com/${t}/`;
-      return `https://${t}`;
-    };
+    const validComps = competitors
+      .filter((c) => c.brand_name.trim() && c.product_name.trim())
+      .map((c) => ({
+        brand_name: c.brand_name.trim().slice(0, 120),
+        product_name: c.product_name.trim().slice(0, 150),
+      }));
     const validSns = snsAccounts
       .filter((s) => s.account_url.trim())
       .map((s) => {
-        const url = normalizeUrl(s.account_url);
+        const url = normalizeSnsUrl(s.account_url).slice(0, 2000);
         return {
           owner_type: s.owner_type,
-          brand_label: s.brand_label.trim() || brandName.trim(),
+          brand_label: (s.brand_label.trim() || brandName.trim()).slice(0, 120),
           platform: detectPlatform(url),
           account_url: url,
-          handle: extractHandle(url),
+          handle: extractHandle(url).slice(0, 120),
         };
       });
 
@@ -279,14 +307,14 @@ export function NewProjectWizard() {
 
     try {
       const newId = await createProjectFromWizard({
-        name: name.trim() || `${brandName} ${productName} 팩트북`,
-        brand_name: brandName.trim(),
-        product_name: productName.trim(),
+        name: (name.trim() || `${brandName} ${productName} 팩트북`).slice(0, 200),
+        brand_name: brandName.trim().slice(0, 120),
+        product_name: productName.trim().slice(0, 150),
         industry_category: industry,
         analysis_track: track,
         period_start: periodStart,
         period_end: periodEnd,
-        target_audience: targetAudience.trim() || undefined,
+        target_audience: targetAudience.trim().slice(0, 160) || undefined,
         benchmark_brands: parseTags(benchmarkBrandsInput).slice(0, 6),
         brief_note: briefNote.trim(),
         competitors: validComps,
