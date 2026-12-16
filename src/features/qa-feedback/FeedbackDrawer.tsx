@@ -24,6 +24,8 @@ export const FEEDBACK_CATEGORY_LABELS: Record<QaFeedbackCategory, string> = {
 };
 
 export const FEEDBACK_STAGE_LABELS: Record<QaFeedbackStage, string> = {
+  HOME: "대시보드",
+  WIZARD: "새 프로젝트 생성",
   COLLECT: "자료·수집 풀",
   REVIEW: "장표 스튜디오",
   OVERVIEW: "전체 모아보기",
@@ -59,15 +61,16 @@ export function FeedbackDrawer({
 }: {
   open: boolean;
   onClose: () => void;
-  bundle: ProjectBundle;
+  bundle?: ProjectBundle | null;
   stage: QaFeedbackStage;
   selectedSlide?: SlideDraft;
 }) {
   const { pushToast } = useToast();
-  const hasSlideContext = stage === "REVIEW" && Boolean(selectedSlide);
+  const projectId = bundle?.project.id ?? null;
+  const hasSlideContext = Boolean(projectId) && stage === "REVIEW" && Boolean(selectedSlide);
 
   const [scope, setScope] = useState<QaFeedbackScope>(
-    hasSlideContext ? "SLIDE" : "STAGE"
+    hasSlideContext ? "SLIDE" : projectId ? "STAGE" : "OVERALL"
   );
   const [category, setCategory] = useState<QaFeedbackCategory>("FACT_ERROR");
   const [content, setContent] = useState("");
@@ -77,20 +80,28 @@ export function FeedbackDrawer({
 
   useEffect(() => {
     if (!open) return;
-    setScope(stage === "REVIEW" && selectedSlide ? "SLIDE" : "STAGE");
-  }, [open, stage, selectedSlide?.id]);
+    setScope(
+      projectId && stage === "REVIEW" && selectedSlide
+        ? "SLIDE"
+        : projectId
+          ? "STAGE"
+          : "OVERALL"
+    );
+  }, [open, projectId, stage, selectedSlide?.id]);
 
   const loadFeedbacks = useCallback(async () => {
     setLoading(true);
     try {
-      const list = await factbookApi.listProjectFeedbacks(bundle.project.id);
+      const list = projectId
+        ? await factbookApi.listProjectFeedbacks(projectId)
+        : await factbookApi.listGlobalFeedbacks();
       setItems(list);
     } catch {
       /* 목록 로드 실패 시 빈 상태 유지 */
     } finally {
       setLoading(false);
     }
-  }, [bundle.project.id]);
+  }, [projectId]);
 
   useEffect(() => {
     if (!open) return;
@@ -111,16 +122,23 @@ export function FeedbackDrawer({
     }
     setSubmitting(true);
     try {
-      const created = await factbookApi.createProjectFeedback(bundle.project.id, {
-        scope,
-        stage,
-        slide_id: scope === "SLIDE" ? selectedSlide?.id ?? null : null,
-        slide_order: scope === "SLIDE" ? selectedSlide?.slide_order ?? null : null,
-        slide_type: scope === "SLIDE" ? selectedSlide?.slide_type ?? null : null,
-        section_code: scope === "SLIDE" ? selectedSlide?.section_code ?? null : null,
-        category,
-        content: trimmed,
-      });
+      const created = projectId
+        ? await factbookApi.createProjectFeedback(projectId, {
+            scope,
+            stage,
+            slide_id: scope === "SLIDE" ? selectedSlide?.id ?? null : null,
+            slide_order: scope === "SLIDE" ? selectedSlide?.slide_order ?? null : null,
+            slide_type: scope === "SLIDE" ? selectedSlide?.slide_type ?? null : null,
+            section_code: scope === "SLIDE" ? selectedSlide?.section_code ?? null : null,
+            category,
+            content: trimmed,
+          })
+        : await factbookApi.createGlobalFeedback({
+            scope,
+            stage,
+            category,
+            content: trimmed,
+          });
       setItems((prev) => [created, ...prev]);
       setContent("");
       pushToast({
@@ -141,7 +159,11 @@ export function FeedbackDrawer({
 
   const handleDelete = async (feedbackId: string) => {
     try {
-      await factbookApi.deleteProjectFeedback(bundle.project.id, feedbackId);
+      if (projectId) {
+        await factbookApi.deleteProjectFeedback(projectId, feedbackId);
+      } else {
+        await factbookApi.deleteGlobalFeedback(feedbackId);
+      }
       setItems((prev) => prev.filter((item) => item.id !== feedbackId));
       pushToast({
         tone: "info",
@@ -218,7 +240,7 @@ export function FeedbackDrawer({
                     : "border-line bg-surface text-ink-muted hover:text-ink"
                 }`}
               >
-                프로젝트 전반
+                {projectId ? "프로젝트 전반" : "서비스 전반"}
               </button>
             </div>
             {scope === "SLIDE" && selectedSlide && (
@@ -283,7 +305,7 @@ export function FeedbackDrawer({
         <div className="flex-1 overflow-y-auto p-5">
           <div className="mb-3 flex items-center justify-between">
             <h3 className="text-[14px] font-semibold text-ink">
-              이 프로젝트의 피드백 ({items.length})
+              {projectId ? "이 프로젝트의 피드백" : "최근 피드백"} ({items.length})
             </h3>
           </div>
 

@@ -274,6 +274,24 @@ export const factbookApi = {
       method: "DELETE",
     }),
 
+  listGlobalFeedbacks: () => apiFetch<QaFeedback[]>("/api/v1/qa-feedbacks"),
+
+  createGlobalFeedback: (payload: {
+    scope: QaFeedbackScope;
+    stage: QaFeedbackStage;
+    category: QaFeedbackCategory;
+    content: string;
+  }) =>
+    apiFetch<QaFeedback>("/api/v1/qa-feedbacks", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
+
+  deleteGlobalFeedback: (feedbackId: string) =>
+    apiFetch<void>(`/api/v1/qa-feedbacks/${feedbackId}`, {
+      method: "DELETE",
+    }),
+
   health: () =>
     apiFetch<{ status: string; api_readiness: Record<string, boolean> }>("/health"),
 
