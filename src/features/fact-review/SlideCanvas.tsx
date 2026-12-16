@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useRef, useState } from "react";
+import React, { useContext, useEffect, useRef, useState } from "react";
 import {
   type HeatmapCell,
   DataLabSosBarChart,
@@ -22,6 +22,7 @@ import {
   EvidenceHoverWrap,
   findEvidenceForText,
 } from "@/features/fact-review/EvidencePopover";
+import type { DiffPreviewMode } from "@/features/fact-review/slideDiff";
 import type {
   ElementStyleOverride,
   SelectedSlot,
@@ -125,6 +126,17 @@ function showcaseItemForRow(items: ShowcaseItem[], name: string, rowIdx: number)
   );
 }
 
+export interface SlideDiffContextValue {
+  mode: DiffPreviewMode;
+  changedSlotKeys: Set<string>;
+  beforeBySlot: Record<string, string>;
+  recentlyAppliedSlots?: Set<string>;
+}
+
+export const SlideDiffContext = React.createContext<SlideDiffContextValue | null>(
+  null
+);
+
 function EditableText({
   value,
   slotKey,
@@ -156,8 +168,13 @@ function EditableText({
 }) {
   const ref = useRef<HTMLElement | null>(null);
   const focusedRef = useRef(false);
+  const diffCtx = useContext(SlideDiffContext);
 
   const displayValue = stripMiddleDots(value);
+  const isDiffChanged = Boolean(diffCtx?.changedSlotKeys.has(slotKey));
+  const isRecentlyApplied = Boolean(
+    !isDiffChanged && diffCtx?.recentlyAppliedSlots?.has(slotKey)
+  );
 
   useEffect(() => {
     const el = ref.current;
@@ -188,9 +205,16 @@ function EditableText({
     ? className
     : `${className} whitespace-pre-line`.trim();
 
+  const diffRingClass =
+    isDiffChanged && diffCtx?.mode === "after"
+      ? "rounded-[6px] bg-emphasis-soft/70 ring-1 ring-emphasis/45 ring-offset-2 transition-colors duration-200"
+      : isDiffChanged && diffCtx?.mode === "before"
+        ? "rounded-[6px] bg-surface ring-1 ring-line ring-offset-2 transition-colors duration-200"
+        : "";
+
   if (!isEditMode) {
     return (
-      <Tag style={inlineStyle} className={wrappedClassName}>
+      <Tag style={inlineStyle} className={`${wrappedClassName} ${diffRingClass}`.trim()}>
         {displayValue}
       </Tag>
     );
@@ -248,7 +272,8 @@ function EditableText({
       className={`cursor-text outline-none ${
         isSelected
           ? "rounded-[8px] ring-1 ring-emphasis ring-offset-1"
-          : "hover:rounded-[8px] hover:outline-1 hover:outline-dashed hover:outline-emphasis/45"
+          : diffRingClass ||
+            "hover:rounded-[8px] hover:outline-1 hover:outline-dashed hover:outline-emphasis/45"
       } ${wrappedClassName}`}
     >
       {value}
