@@ -673,7 +673,7 @@ export function FactReviewStudio({
           </SlideDiffContext.Provider>
         </div>
 
-        <div className="flex h-[46px] shrink-0 items-center justify-between gap-3 border-t border-line bg-white px-4">
+        <div className="flex h-[46px] shrink-0 items-center justify-between gap-3 border-t border-line bg-white pl-4 pr-40">
           <div className="flex items-center gap-3 text-[14px] text-ink-muted tabular-nums">
             <span className="rounded-[8px] border border-line bg-surface px-1.5 py-0.5 tabular-nums text-[14px] font-semibold text-ink">
               16:9 · 1920×1080

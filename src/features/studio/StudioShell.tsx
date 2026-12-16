@@ -2,14 +2,14 @@
 
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { ArrowLeft, LayoutGrid, MessageSquarePlus } from "lucide-react";
+import { ArrowLeft, LayoutGrid } from "lucide-react";
 import { ApiCostChip } from "@/features/studio/ApiCostChip";
 import { DataCollectionView } from "@/features/data-collection/DataCollectionView";
 import { FactReviewStudio } from "@/features/fact-review/FactReviewStudio";
 import { OverviewGrid } from "@/features/fact-review/OverviewGrid";
 import { PptExportView } from "@/features/ppt-export/PptExportView";
 import { ProjectBriefModal } from "@/features/project-setup/ProjectBriefModal";
-import { FeedbackDrawer } from "@/features/qa-feedback/FeedbackDrawer";
+import { useFeedbackLauncher } from "@/features/qa-feedback/FeedbackProvider";
 import { useFactbookStore } from "@/lib/store";
 
 export type StudioMode = "COLLECT" | "REVIEW" | "OVERVIEW" | "EXPORT";
@@ -34,7 +34,7 @@ export function StudioShell({ projectId }: { projectId: string }) {
     () => bundle?.slides[0]?.id ?? ""
   );
   const [briefOpen, setBriefOpen] = useState(false);
-  const [feedbackOpen, setFeedbackOpen] = useState(false);
+  const { setStudioContext } = useFeedbackLauncher();
   const initialModeSetRef = useRef(false);
 
   // 첫 화면 결정은 프로젝트가 바뀔 때만 다시 한다. ensureProjectLoaded 는 수집 폴링마다
@@ -74,6 +74,15 @@ export function StudioShell({ projectId }: { projectId: string }) {
     () => bundle?.slides.find((s) => s.id === selectedSlideId),
     [bundle?.slides, selectedSlideId]
   );
+
+  useEffect(() => {
+    if (!bundle) {
+      setStudioContext(null);
+      return;
+    }
+    setStudioContext({ bundle, stage: mode, selectedSlide });
+    return () => setStudioContext(null);
+  }, [bundle, mode, selectedSlide, setStudioContext]);
 
   if (loadingList || loadingProjectId === projectId || (bundle && !bundle.loaded)) {
     return (
@@ -285,28 +294,6 @@ export function StudioShell({ projectId }: { projectId: string }) {
         open={briefOpen}
         onClose={() => setBriefOpen(false)}
         bundle={bundle}
-      />
-
-      {!feedbackOpen && (
-        <button
-          type="button"
-          onClick={() => setFeedbackOpen(true)}
-          aria-label="피드백 작성"
-          className={`fixed right-5 z-40 inline-flex items-center gap-2 rounded-full bg-ink px-4 py-2.5 text-[14px] font-medium text-white shadow-lg transition-transform hover:scale-[1.02] hover:bg-ink-muted cursor-pointer ${
-            mode === "REVIEW" ? "bottom-14" : "bottom-5"
-          }`}
-        >
-          <MessageSquarePlus className="h-4 w-4 shrink-0" />
-          <span>피드백 작성</span>
-        </button>
-      )}
-
-      <FeedbackDrawer
-        open={feedbackOpen}
-        onClose={() => setFeedbackOpen(false)}
-        bundle={bundle}
-        stage={mode}
-        selectedSlide={selectedSlide}
       />
     </div>
   );

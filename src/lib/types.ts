@@ -475,7 +475,13 @@ export interface MonitorLogsResponse {
 }
 
 export type QaFeedbackScope = "SLIDE" | "STAGE" | "OVERALL";
-export type QaFeedbackStage = "COLLECT" | "REVIEW" | "OVERVIEW" | "EXPORT";
+export type QaFeedbackStage =
+  | "HOME"
+  | "WIZARD"
+  | "COLLECT"
+  | "REVIEW"
+  | "OVERVIEW"
+  | "EXPORT";
 export type QaFeedbackCategory =
   | "FACT_ERROR"
   | "COPY_TONE"
@@ -487,7 +493,7 @@ export type QaFeedbackStatus = "OPEN" | "REVIEWED" | "RESOLVED";
 
 export interface QaFeedback {
   id: string;
-  project_id: string;
+  project_id: string | null;
   project_name: string;
   scope: QaFeedbackScope;
   stage: QaFeedbackStage;
