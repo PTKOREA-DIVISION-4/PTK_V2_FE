@@ -11,6 +11,11 @@ import type {
   MonitorLogsResponse,
   MonitorOverview,
   Project,
+  QaFeedback,
+  QaFeedbackCategory,
+  QaFeedbackScope,
+  QaFeedbackStage,
+  QaFeedbackStatus,
   QcReport,
   ResearchPlan,
   ReviewStatus,
@@ -218,6 +223,56 @@ export const factbookApi = {
       headers: { "X-Admin-Token": adminToken },
     });
   },
+
+  getMonitorFeedbacks: (
+    adminToken: string,
+    opts?: { status?: QaFeedbackStatus; category?: QaFeedbackCategory }
+  ) => {
+    const params = new URLSearchParams();
+    if (opts?.status) params.set("status", opts.status);
+    if (opts?.category) params.set("category", opts.category);
+    const qs = params.toString();
+    return apiFetch<QaFeedback[]>(`/api/v1/admin/monitor/qa-feedbacks${qs ? `?${qs}` : ""}`, {
+      headers: { "X-Admin-Token": adminToken },
+    });
+  },
+
+  updateMonitorFeedbackStatus: (
+    adminToken: string,
+    feedbackId: string,
+    status: QaFeedbackStatus
+  ) =>
+    apiFetch<QaFeedback>(`/api/v1/admin/monitor/qa-feedbacks/${feedbackId}`, {
+      method: "PATCH",
+      headers: { "X-Admin-Token": adminToken },
+      body: JSON.stringify({ status }),
+    }),
+
+  listProjectFeedbacks: (projectId: string) =>
+    apiFetch<QaFeedback[]>(`/api/v1/projects/${projectId}/qa-feedbacks`),
+
+  createProjectFeedback: (
+    projectId: string,
+    payload: {
+      scope: QaFeedbackScope;
+      stage: QaFeedbackStage;
+      slide_id?: string | null;
+      slide_order?: number | null;
+      slide_type?: string | null;
+      section_code?: string | null;
+      category: QaFeedbackCategory;
+      content: string;
+    }
+  ) =>
+    apiFetch<QaFeedback>(`/api/v1/projects/${projectId}/qa-feedbacks`, {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
+
+  deleteProjectFeedback: (projectId: string, feedbackId: string) =>
+    apiFetch<void>(`/api/v1/projects/${projectId}/qa-feedbacks/${feedbackId}`, {
+      method: "DELETE",
+    }),
 
   health: () =>
     apiFetch<{ status: string; api_readiness: Record<string, boolean> }>("/health"),

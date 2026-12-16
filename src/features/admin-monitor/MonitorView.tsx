@@ -25,8 +25,21 @@ import {
   YAxis,
 } from "recharts";
 import { ApiError, factbookApi } from "@/lib/api";
+import {
+  FEEDBACK_CATEGORY_LABELS,
+  FEEDBACK_STAGE_LABELS,
+  FEEDBACK_STATUS_LABELS,
+} from "@/features/qa-feedback/FeedbackDrawer";
 import { formatKrw } from "@/features/studio/ApiCostChip";
-import type { MonitorConnectivity, MonitorCostBucket, MonitorLogsResponse, MonitorOverview } from "@/lib/types";
+import type {
+  MonitorConnectivity,
+  MonitorCostBucket,
+  MonitorLogsResponse,
+  MonitorOverview,
+  QaFeedback,
+  QaFeedbackCategory,
+  QaFeedbackStatus,
+} from "@/lib/types";
 
 const TOKEN_KEY = "ptk-admin-token";
 const OVERVIEW_REFRESH_MS = 30_000;
@@ -333,6 +346,14 @@ export function MonitorView() {
   logQueryRef.current = logQuery;
   const logLinesRef = useRef(logLines);
   logLinesRef.current = logLines;
+  const [feedbacks, setFeedbacks] = useState<QaFeedback[]>([]);
+  const [feedbacksLoading, setFeedbacksLoading] = useState(false);
+  const [fbStatusFilter, setFbStatusFilter] = useState<QaFeedbackStatus | "ALL">("ALL");
+  const [fbCategoryFilter, setFbCategoryFilter] = useState<QaFeedbackCategory | "ALL">("ALL");
+  const fbStatusRef = useRef(fbStatusFilter);
+  fbStatusRef.current = fbStatusFilter;
+  const fbCategoryRef = useRef(fbCategoryFilter);
+  fbCategoryRef.current = fbCategoryFilter;
   const tokenRef = useRef<string | null>(null);
 
   useEffect(() => {
@@ -403,19 +424,84 @@ export function MonitorView() {
     [handleAuthError],
   );
 
+  const loadFeedbacks = useCallback(
+    async (opts?: {
+      status?: QaFeedbackStatus | "ALL";
+      category?: QaFeedbackCategory | "ALL";
+    }) => {
+      const t = tokenRef.current;
+      if (!t) return;
+      const st = opts?.status !== undefined ? opts.status : fbStatusRef.current;
+      const cat = opts?.category !== undefined ? opts.category : fbCategoryRef.current;
+      setFeedbacksLoading(true);
+      try {
+        setFeedbacks(
+          await factbookApi.getMonitorFeedbacks(t, {
+            status: st === "ALL" ? undefined : st,
+            category: cat === "ALL" ? undefined : cat,
+          }),
+        );
+      } catch (err) {
+        handleAuthError(err);
+      } finally {
+        setFeedbacksLoading(false);
+      }
+    },
+    [handleAuthError],
+  );
+
+  const handleFeedbackStatusChange = async (
+    feedbackId: string,
+    nextStatus: QaFeedbackStatus,
+  ) => {
+    const t = tokenRef.current;
+    if (!t) return;
+    try {
+      const updated = await factbookApi.updateMonitorFeedbackStatus(
+        t,
+        feedbackId,
+        nextStatus,
+      );
+      setFeedbacks((prev) => prev.map((f) => (f.id === feedbackId ? updated : f)));
+    } catch (err) {
+      handleAuthError(err);
+    }
+  };
+
+  const handleExportFeedbackCsv = async () => {
+    const t = tokenRef.current;
+    if (!t) return;
+    try {
+      const res = await fetch("/api/v1/admin/monitor/qa-feedbacks/export.csv", {
+        headers: { "X-Admin-Token": t },
+      });
+      if (!res.ok) return;
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "poc_qa_feedbacks.csv";
+      a.click();
+      URL.revokeObjectURL(url);
+    } catch {
+      /* 다운로드 실패 무시 */
+    }
+  };
+
   useEffect(() => {
     tokenRef.current = token || null;
     if (!token) return;
     void loadOverview();
     void loadConnectivity();
     void loadLogs({ q: "", lines: 200 });
+    void loadFeedbacks({ status: "ALL", category: "ALL" });
     const a = window.setInterval(() => void loadOverview(), OVERVIEW_REFRESH_MS);
     const b = window.setInterval(() => void loadConnectivity(), CONNECTIVITY_REFRESH_MS);
     return () => {
       window.clearInterval(a);
       window.clearInterval(b);
     };
-  }, [token, loadOverview, loadConnectivity, loadLogs]);
+  }, [token, loadOverview, loadConnectivity, loadLogs, loadFeedbacks]);
 
   if (token === null) return null;
   if (!token) {
@@ -866,7 +952,144 @@ export function MonitorView() {
           </Panel>
         </div>
 
-        {/* 6행: 서버 영구 로그 (422·500·API) */}
+        {/* 6행: PoC 사용자 피드백 취합 */}
+        <Panel
+          title="PoC 사용자 피드백 취합"
+          aside={`${feedbacks.length}건`}
+        >
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center gap-1.5">
+              {(
+                [
+                  { key: "ALL", label: "전체" },
+                  { key: "OPEN", label: "미확인" },
+                  { key: "REVIEWED", label: "확인 중" },
+                  { key: "RESOLVED", label: "반영 완료" },
+                ] as const
+              ).map((chip) => {
+                const active = fbStatusFilter === chip.key;
+                return (
+                  <button
+                    key={chip.key}
+                    type="button"
+                    onClick={() => {
+                      setFbStatusFilter(chip.key);
+                      void loadFeedbacks({
+                        status: chip.key,
+                        category: fbCategoryFilter,
+                      });
+                    }}
+                    className={`h-8 cursor-pointer rounded-[8px] border px-2.5 text-[12px] transition-colors ${
+                      active
+                        ? "border-ink bg-ink text-white"
+                        : "border-line bg-surface text-ink-muted hover:text-ink"
+                    }`}
+                  >
+                    {chip.label}
+                  </button>
+                );
+              })}
+
+              <select
+                value={fbCategoryFilter}
+                onChange={(e) => {
+                  const next = e.target.value as QaFeedbackCategory | "ALL";
+                  setFbCategoryFilter(next);
+                  void loadFeedbacks({ status: fbStatusFilter, category: next });
+                }}
+                className="h-8 rounded-[8px] border border-line bg-surface px-2.5 text-[12px] text-ink"
+              >
+                <option value="ALL">전체 유형</option>
+                {(Object.keys(FEEDBACK_CATEGORY_LABELS) as QaFeedbackCategory[]).map(
+                  (key) => (
+                    <option key={key} value={key}>
+                      {FEEDBACK_CATEGORY_LABELS[key]}
+                    </option>
+                  ),
+                )}
+              </select>
+            </div>
+
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                disabled={feedbacksLoading}
+                onClick={() => void loadFeedbacks()}
+                className="h-8 cursor-pointer rounded-[8px] border border-line bg-white px-3 text-[12px] text-ink hover:bg-surface disabled:opacity-50"
+              >
+                {feedbacksLoading ? "조회 중..." : "새로고침"}
+              </button>
+              <button
+                type="button"
+                onClick={() => void handleExportFeedbackCsv()}
+                className="h-8 cursor-pointer rounded-[8px] bg-ink px-3 text-[12px] font-medium text-white hover:bg-ink-muted"
+              >
+                CSV 다운로드
+              </button>
+            </div>
+          </div>
+
+          {feedbacks.length === 0 ? (
+            <Empty>등록된 사용자 피드백이 없습니다.</Empty>
+          ) : (
+            <div className="max-h-[340px] divide-y divide-surface overflow-y-auto">
+              {feedbacks.map((fb) => (
+                <div
+                  key={fb.id}
+                  className="flex flex-wrap items-start justify-between gap-3 py-2.5"
+                >
+                  <div className="min-w-0 flex-1 space-y-1">
+                    <div className="flex flex-wrap items-center gap-1.5 text-[12px]">
+                      <Link
+                        href={`/projects/${fb.project_id}`}
+                        className="font-semibold text-ink hover:underline"
+                      >
+                        {fb.project_name}
+                      </Link>
+                      <span className="rounded border border-line bg-surface px-1.5 py-0.5 text-ink">
+                        {fb.scope === "SLIDE" && fb.slide_order
+                          ? `장표 ${String(fb.slide_order).padStart(2, "0")}번${fb.slide_type ? ` (${fb.slide_type})` : ""}`
+                          : fb.scope === "OVERALL"
+                            ? "전반"
+                            : FEEDBACK_STAGE_LABELS[fb.stage]}
+                      </span>
+                      <span className="rounded border border-line bg-white px-1.5 py-0.5 text-ink-muted">
+                        {FEEDBACK_CATEGORY_LABELS[fb.category]}
+                      </span>
+                      <span className="text-ink-subtle tabular-nums">
+                        {kst(fb.created_at)}
+                      </span>
+                    </div>
+                    <p className="whitespace-pre-wrap break-words text-[14px] text-ink">
+                      {fb.content}
+                    </p>
+                  </div>
+
+                  <select
+                    value={fb.status}
+                    onChange={(e) =>
+                      void handleFeedbackStatusChange(
+                        fb.id,
+                        e.target.value as QaFeedbackStatus,
+                      )
+                    }
+                    className="h-8 shrink-0 rounded-[8px] border border-line bg-white px-2 text-[12px] text-ink"
+                  >
+                    {(Object.keys(FEEDBACK_STATUS_LABELS) as QaFeedbackStatus[]).map(
+                      (st) => (
+                        <option key={st} value={st}>
+                          {FEEDBACK_STATUS_LABELS[st]}
+                        </option>
+                      ),
+                    )}
+                  </select>
+                </div>
+              ))}
+            </div>
+          )}
+        </Panel>
+
+        {/* 7행: 서버 영구 로그 (422·500·API) */}
         <Panel
           title="서버 영구 로그 (422 · 500 · API)"
           aside={logs ? `${logs.log_file} · ${logs.count}줄` : undefined}
