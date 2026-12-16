@@ -1,14 +1,19 @@
 "use client";
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Check, CheckCheck, ChevronLeft, ChevronRight, Layers } from "lucide-react";
+import { Check, CheckCheck, ChevronLeft, ChevronRight, Layers, RotateCcw } from "lucide-react";
 import { AsyncActionButton } from "@/components/ui/AsyncActionButton";
 import { useToast } from "@/components/ui/ToastProvider";
 import {
   RightInspector,
   type InspectorTab,
 } from "@/features/fact-review/RightInspector";
-import { SlideCanvas } from "@/features/fact-review/SlideCanvas";
+import { SlideCanvas, SlideDiffContext } from "@/features/fact-review/SlideCanvas";
+import {
+  buildPreviewSlide,
+  computeSlideDiff,
+  type DiffPreviewMode,
+} from "@/features/fact-review/slideDiff";
 import {
   clearSlideStyles,
   getSlideStyleMap,
@@ -102,6 +107,7 @@ export function FactReviewStudio({
     switchSummarySplit,
     approveSectionSlides,
     generateSlides,
+    decideCommentDiff,
   } = useFactbookStore();
   const { pushToast } = useToast();
 
@@ -111,6 +117,11 @@ export function FactReviewStudio({
   const [selectedSlot, setSelectedSlot] = useState<SelectedSlot | null>(null);
   const [undoStack, setUndoStack] = useState<Partial<SlideDraft>[]>([]);
   const [saveStatus, setSaveStatus] = useState<"idle" | "saving" | "saved">("idle");
+  const [diffMode, setDiffMode] = useState<DiffPreviewMode>("after");
+  const [recentlyAppliedSlots, setRecentlyAppliedSlots] = useState<Set<string>>(
+    () => new Set()
+  );
+  const appliedTimerRef = useRef<number | null>(null);
 
   const sortedSlides = useMemo(
     () => [...bundle.slides].sort((a, b) => a.slide_order - b.slide_order),
@@ -137,7 +148,65 @@ export function FactReviewStudio({
     setSelectedSlot(null);
     setUndoStack([]);
     setSaveStatus("idle");
+    setRecentlyAppliedSlots(new Set());
   }, [selectedSlideId]);
+
+  const rawDiff = currentSlide
+    ? bundle.active_comment_diffs[currentSlide.id]
+    : undefined;
+  const activeDiff = rawDiff?.status === "PREVIEW_READY" ? rawDiff : undefined;
+
+  useEffect(() => {
+    if (activeDiff) {
+      setDiffMode("after");
+    }
+  }, [activeDiff?.comment_id]);
+
+  useEffect(() => {
+    return () => {
+      if (appliedTimerRef.current) {
+        window.clearTimeout(appliedTimerRef.current);
+      }
+    };
+  }, []);
+
+  const computedDiff = useMemo(
+    () => (activeDiff ? computeSlideDiff(activeDiff) : null),
+    [activeDiff]
+  );
+
+  const canvasSlide = useMemo(() => {
+    if (!currentSlide) return undefined;
+    if (!activeDiff) return currentSlide;
+    return buildPreviewSlide(currentSlide, activeDiff, diffMode);
+  }, [currentSlide, activeDiff, diffMode]);
+
+  const diffContextValue = useMemo(() => {
+    if (activeDiff && computedDiff) {
+      return {
+        mode: diffMode,
+        changedSlotKeys: computedDiff.changedSlotKeys,
+        beforeBySlot: computedDiff.beforeBySlot,
+      };
+    }
+    if (recentlyAppliedSlots.size > 0) {
+      return {
+        mode: "after" as const,
+        changedSlotKeys: new Set<string>(),
+        beforeBySlot: {},
+        recentlyAppliedSlots,
+      };
+    }
+    return null;
+  }, [activeDiff, computedDiff, diffMode, recentlyAppliedSlots]);
+
+  const handleMarkApplied = useCallback((_slots: Set<string>) => {
+    if (appliedTimerRef.current) {
+      window.clearTimeout(appliedTimerRef.current);
+      appliedTimerRef.current = null;
+    }
+    setRecentlyAppliedSlots(new Set());
+  }, []);
 
   const handlePatchSlide = useCallback(
     async (patch: Partial<SlideDraft>) => {
@@ -506,21 +575,102 @@ export function FactReviewStudio({
           onUndo={() => void handleUndo()}
           saveStatus={saveStatus}
         />
+
+        {activeDiff && computedDiff && (
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line bg-white px-4 py-2">
+            <div className="flex items-center gap-3">
+              <div className="inline-flex items-center rounded-[12px] bg-[#F1F5F9] p-1">
+                {(
+                  [
+                    { key: "before", label: "수정 전" },
+                    { key: "after", label: "수정 후" },
+                  ] as const
+                ).map((tab) => {
+                  const active = diffMode === tab.key;
+                  return (
+                    <button
+                      key={tab.key}
+                      type="button"
+                      onClick={() => setDiffMode(tab.key)}
+                      className={`rounded-[9px] px-4 py-1 text-[14px] transition-all cursor-pointer ${
+                        active
+                          ? "bg-white font-semibold text-[#0F172A] shadow-sm"
+                          : "font-medium text-[#64748B] hover:text-[#0F172A]"
+                      }`}
+                    >
+                      {tab.label}
+                    </button>
+                  );
+                })}
+              </div>
+              <span className="text-[13px] text-ink-muted tabular-nums">
+                변경된 영역 {computedDiff.entries.length}곳 강조 중
+              </span>
+            </div>
+
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  decideCommentDiff(
+                    bundle.project.id,
+                    currentSlide.id,
+                    activeDiff.comment_id,
+                    "REVERT"
+                  );
+                  pushToast({
+                    tone: "info",
+                    title: "AI 수정 제안을 취소하고 원본을 유지했습니다.",
+                  });
+                }}
+                className="inline-flex h-8 items-center gap-1 rounded-[8px] border border-line bg-white px-3 text-[13px] font-medium text-ink hover:bg-surface cursor-pointer"
+              >
+                <RotateCcw className="h-3.5 w-3.5" />
+                원복
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  const count = computedDiff.entries.length;
+                  decideCommentDiff(
+                    bundle.project.id,
+                    currentSlide.id,
+                    activeDiff.comment_id,
+                    "APPLY"
+                  );
+                  handleMarkApplied(new Set());
+                  pushToast({
+                    tone: "success",
+                    title: `AI 수정안이 확정되었습니다 (${count}곳 반영)`,
+                  });
+                }}
+                className="inline-flex h-8 items-center gap-1 rounded-[8px] bg-ink px-3.5 text-[13px] font-medium text-white hover:bg-ink-muted cursor-pointer"
+              >
+                <Check className="h-3.5 w-3.5" />
+                확정
+              </button>
+            </div>
+          </div>
+        )}
+
         <div
           onClick={() => setSelectedSlot(null)}
           className="flex flex-1 min-h-0 items-center justify-center overflow-hidden p-4 lg:p-5"
         >
-          <SlideCanvas
-            slide={currentSlide}
-            bundle={bundle}
-            onSelectFact={handleSelectFact}
-            onSelectSlide={onSelectSlide}
-            isEditMode={isEditMode}
-            selectedSlotKey={selectedSlot?.key ?? null}
-            onSelectSlot={setSelectedSlot}
-            onPatchSlide={(patch) => void handlePatchSlide(patch)}
-            styleMap={getSlideStyleMap(currentSlide)}
-          />
+          <SlideDiffContext.Provider value={diffContextValue}>
+            <SlideCanvas
+              slide={canvasSlide ?? currentSlide}
+              bundle={bundle}
+              onSelectFact={handleSelectFact}
+              onSelectSlide={onSelectSlide}
+              isEditMode={isEditMode && !activeDiff}
+              selectedSlotKey={selectedSlot?.key ?? null}
+              onSelectSlot={setSelectedSlot}
+              onPatchSlide={(patch) => void handlePatchSlide(patch)}
+              styleMap={getSlideStyleMap(currentSlide)}
+            />
+          </SlideDiffContext.Provider>
         </div>
 
         <div className="flex h-[46px] shrink-0 items-center justify-between gap-3 border-t border-line bg-white px-4">
@@ -599,6 +749,7 @@ export function FactReviewStudio({
         activeTab={inspectorTab}
         onTabChange={setInspectorTab}
         focusedFactId={focusedFactId}
+        onDiffApplied={handleMarkApplied}
       />
     </div>
   );

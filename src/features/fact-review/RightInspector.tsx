@@ -18,6 +18,7 @@ import { channelDisplayName } from "@/components/ui/ChannelBadge";
 import { SourceViewerDrawer } from "@/components/ui/SourceViewerDrawer";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { useToast } from "@/components/ui/ToastProvider";
+import { computeSlideDiff } from "@/features/fact-review/slideDiff";
 import { useFactbookStore } from "@/lib/store";
 import {
   SECTION_LABELS,
@@ -41,12 +42,14 @@ export function RightInspector({
   activeTab,
   onTabChange,
   focusedFactId,
+  onDiffApplied,
 }: {
   bundle: ProjectBundle;
   slide: SlideDraft;
   activeTab: InspectorTab;
   onTabChange: (tab: InspectorTab) => void;
   focusedFactId: string | null;
+  onDiffApplied?: (changedSlotKeys: Set<string>) => void;
 }) {
   const {
     loadSourceDetail,
@@ -58,7 +61,12 @@ export function RightInspector({
 
   const [commentText, setCommentText] = useState("");
   const [inspectSource, setInspectSource] = useState<SourceItemDetail | null>(null);
-  const activeDiff = bundle.active_comment_diffs[slide.id];
+  const rawDiff = bundle.active_comment_diffs[slide.id];
+  const activeDiff = rawDiff?.status === "PREVIEW_READY" ? rawDiff : undefined;
+  const computedDiff = useMemo(
+    () => (activeDiff ? computeSlideDiff(activeDiff) : null),
+    [activeDiff]
+  );
 
   const liveInspectSource = useMemo(
     () =>
@@ -116,11 +124,15 @@ export function RightInspector({
 
   const handleApplyDiff = () => {
     if (!activeDiff) return;
+    const changed = computedDiff?.changedSlotKeys ?? new Set<string>();
+    const count = computedDiff?.entries.length ?? 0;
     decideCommentDiff(bundle.project.id, slide.id, activeDiff.comment_id, "APPLY");
     setCommentText("");
+    onDiffApplied?.(changed);
     pushToast({
       tone: "success",
-      title: "AI 수정안이 슬라이드에 반영되었습니다.",
+      title: `AI 수정안이 반영되었습니다 (${count}개 항목 변경)`,
+      description: "슬라이드에서 방금 변경된 영역을 강조 표시했습니다.",
     });
   };
 
@@ -334,38 +346,55 @@ export function RightInspector({
               </AsyncActionButton>
             </div>
 
-            {activeDiff && (
+            {activeDiff && computedDiff && (
               <div className="space-y-3 rounded-[8px] border border-line bg-surface p-3">
                 <div className="flex items-center justify-between">
                   <StatusBadge tone="obsidian">미리보기 대기</StatusBadge>
-                  <span className="text-[14px] text-ink-muted">변경 비교</span>
+                  <span className="text-[12px] font-medium text-ink-muted tabular-nums">
+                    변경 {computedDiff.entries.length}곳
+                  </span>
                 </div>
 
-                <div className="rounded-[8px] border border-line bg-white px-2.5 py-2 text-[14px] text-ink-muted">
+                <div className="rounded-[8px] border border-line bg-white px-2.5 py-2 text-[13px] text-ink-muted">
                   <span className="font-semibold text-ink">요청: </span>
                   {activeDiff.refined_comment}
                 </div>
 
-                <div className="space-y-1.5">
-                  <p className="text-[14px] text-ink-muted">
-                    헤드카피 변경
-                  </p>
-                  <div className="rounded-[8px] border border-line bg-surface px-2.5 py-2 text-[14px] text-negative line-through">
-                    {activeDiff.before_draft.headcopy}
+                {computedDiff.entries.length === 0 ? (
+                  <div className="rounded-[8px] border border-line bg-white px-2.5 py-2 text-[13px] text-ink-muted">
+                    변경된 내용이 없습니다.
                   </div>
-                  <div className="rounded-[8px] border border-line bg-white px-2.5 py-2 text-[14px] font-semibold text-ink">
-                    {activeDiff.after_draft.headcopy}
-                  </div>
-                </div>
-
-                {activeDiff.after_draft.bullets[0] && (
-                  <div className="space-y-1">
-                    <p className="text-[14px] text-ink-muted">
-                      인사이트 변경안
-                    </p>
-                    <div className="rounded-[8px] border border-line bg-white px-2.5 py-2 text-[14px] text-ink">
-                      {activeDiff.after_draft.bullets[0].claim}
-                    </div>
+                ) : (
+                  <div className="max-h-[340px] space-y-2 overflow-y-auto pr-0.5">
+                    {computedDiff.entries.map((entry) => (
+                      <div
+                        key={entry.slotKey}
+                        className="space-y-1.5 rounded-[8px] border border-line bg-white p-2.5"
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-[12px] font-semibold text-ink-muted">
+                            {entry.label}
+                          </span>
+                          <span className="rounded bg-surface px-1.5 py-0.5 text-[12px] font-medium text-ink-muted">
+                            {entry.kind === "added"
+                              ? "추가"
+                              : entry.kind === "removed"
+                                ? "삭제"
+                                : "수정"}
+                          </span>
+                        </div>
+                        {entry.beforeText && (
+                          <div className="rounded-[6px] bg-surface px-2.5 py-1.5 text-[12px] leading-relaxed text-ink-subtle line-through break-keep">
+                            {entry.beforeText}
+                          </div>
+                        )}
+                        {entry.afterText && (
+                          <div className="rounded-[6px] border border-emphasis-line bg-emphasis-soft/50 px-2.5 py-1.5 text-[13px] font-medium leading-relaxed text-ink break-keep">
+                            {entry.afterText}
+                          </div>
+                        )}
+                      </div>
+                    ))}
                   </div>
                 )}
 
@@ -384,7 +413,7 @@ export function RightInspector({
                     className="inline-flex h-8 items-center justify-center gap-1 whitespace-nowrap rounded-[8px] bg-ink text-[14px] text-white hover:bg-ink-muted cursor-pointer"
                   >
                     <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
-                    반영 확정
+                    확정
                   </button>
                 </div>
               </div>
