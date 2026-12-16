@@ -473,3 +473,31 @@ export interface MonitorLogsResponse {
   count: number;
   lines: string[];
 }
+
+export type QaFeedbackScope = "SLIDE" | "STAGE" | "OVERALL";
+export type QaFeedbackStage = "COLLECT" | "REVIEW" | "OVERVIEW" | "EXPORT";
+export type QaFeedbackCategory =
+  | "FACT_ERROR"
+  | "COPY_TONE"
+  | "LAYOUT_CHART"
+  | "DATA_MISSING"
+  | "UX_REQUEST"
+  | "OTHER";
+export type QaFeedbackStatus = "OPEN" | "REVIEWED" | "RESOLVED";
+
+export interface QaFeedback {
+  id: string;
+  project_id: string;
+  project_name: string;
+  scope: QaFeedbackScope;
+  stage: QaFeedbackStage;
+  slide_id: string | null;
+  slide_order: number | null;
+  slide_type: string | null;
+  section_code: string | null;
+  category: QaFeedbackCategory;
+  content: string;
+  status: QaFeedbackStatus;
+  created_at: string;
+  updated_at: string;
+}
