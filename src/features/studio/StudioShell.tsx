@@ -226,14 +226,6 @@ export function StudioShell({ projectId }: { projectId: string }) {
           <div className="flex shrink-0 items-center gap-1.5">
             <button
               type="button"
-              onClick={() => setFeedbackOpen(true)}
-              className="inline-flex h-[36px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-[8px] border border-line bg-white px-2.5 text-[14px] text-ink hover:bg-surface cursor-pointer"
-            >
-              <MessageSquarePlus className="h-3.5 w-3.5 shrink-0 text-ink-muted" />
-              피드백 작성
-            </button>
-            <button
-              type="button"
               onClick={() => setBriefOpen(true)}
               className="inline-flex h-[36px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-[8px] border border-line bg-white px-2.5 text-[14px] text-ink hover:bg-surface cursor-pointer"
             >
@@ -294,6 +286,21 @@ export function StudioShell({ projectId }: { projectId: string }) {
         onClose={() => setBriefOpen(false)}
         bundle={bundle}
       />
+
+      {!feedbackOpen && (
+        <button
+          type="button"
+          onClick={() => setFeedbackOpen(true)}
+          aria-label="피드백 작성"
+          className={`fixed right-5 z-40 inline-flex items-center gap-2 rounded-full bg-ink px-4 py-2.5 text-[14px] font-medium text-white shadow-lg transition-transform hover:scale-[1.02] hover:bg-ink-muted cursor-pointer ${
+            mode === "REVIEW" ? "bottom-14" : "bottom-5"
+          }`}
+        >
+          <MessageSquarePlus className="h-4 w-4 shrink-0" />
+          <span>피드백 작성</span>
+        </button>
+      )}
+
       <FeedbackDrawer
         open={feedbackOpen}
         onClose={() => setFeedbackOpen(false)}
