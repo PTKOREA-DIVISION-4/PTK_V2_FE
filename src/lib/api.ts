@@ -309,6 +309,7 @@ export const factbookApi = {
   recommendKeywords: (payload: {
     brand_name: string;
     product_name: string;
+    product_category?: string | null;
     industry_category: string;
     competitor_brands: string[];
   }) =>
@@ -321,6 +322,7 @@ export const factbookApi = {
     name: string;
     brand_name: string;
     product_name: string;
+    product_category?: string | null;
     industry_category: string;
     analysis_track?: AnalysisTrack;
     period_start: string;

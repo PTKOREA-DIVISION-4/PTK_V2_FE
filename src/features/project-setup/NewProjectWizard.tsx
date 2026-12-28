@@ -111,6 +111,7 @@ export function NewProjectWizard() {
   const [name, setName] = useState("");
   const [brandName, setBrandName] = useState("");
   const [productName, setProductName] = useState("");
+  const [productCategory, setProductCategory] = useState("");
   const [industry, setIndustry] = useState("뷰티/화장품");
   const [track, setTrack] = useState<AnalysisTrack>("REVIEW_CENTRIC");
   const [periodStart, setPeriodStart] = useState("2026-06-01");
@@ -165,6 +166,7 @@ export function NewProjectWizard() {
   const fillRecommendedKeywords = async () => {
     const b = brandName.trim() || "브랜드";
     const p = productName.trim() || "주력제품";
+    const cat = productCategory.trim();
     const comps = competitors
       .map((c) => c.brand_name.trim())
       .filter(Boolean);
@@ -172,6 +174,7 @@ export function NewProjectWizard() {
       const rec = await recommendKeywords({
         brand_name: b,
         product_name: p,
+        product_category: cat || null,
         industry_category: industry,
         competitor_brands: comps,
       });
@@ -186,20 +189,22 @@ export function NewProjectWizard() {
         title: "백엔드 추천 키워드·해시태그가 적용되었습니다.",
       });
     } catch {
-      // 백엔드 recommend_keywords 와 같은 규칙: 업종 라벨('패션/어패럴')이 아니라 제품명을 축으로 만든다
+      // 백엔드 recommend_keywords 와 같은 규칙: 업종 라벨('패션/어패럴')이 아니라
+      // 자사는 '브랜드 + 제품', 경쟁사·시장은 카테고리(없으면 제품 일반어)를 축으로 만든다
       const tag = (...parts: string[]) => `#${parts.map((x) => x.replace(/[\s/·,#]+/g, "")).join("")}`;
       const item = p.startsWith(b) && p !== b ? p.slice(b.length).trim() : p;
+      const market = cat || item;
       setOwnKeywords(
         [b, `${b} ${item}`, `${b} ${item} 후기`, `${b} ${item} 추천`, tag(b), tag(b, item)].join(", ")
       );
       setCompKeywords(
         [
-          ...comps.flatMap((c) => [c, `${c} ${item}`]),
-          ...comps.flatMap((c) => [tag(c), tag(c, item)]),
+          ...comps.flatMap((c) => [c, `${c} ${market}`]),
+          ...comps.flatMap((c) => [tag(c), tag(c, market)]),
         ].join(", ")
       );
       setIndKeywords(
-        [item, `${item} 추천`, `${item} 브랜드`, `${item} 순위`, `${item} 후기`, tag(item), tag(item, "추천")].join(", ")
+        [market, `${market} 추천`, `${market} 브랜드`, `${market} 순위`, `${market} 후기`, tag(market), tag(market, "추천")].join(", ")
       );
       pushToast({
         tone: "info",
@@ -211,8 +216,8 @@ export function NewProjectWizard() {
   const validateAndNext = () => {
     setErrorMsg(null);
     if (step === 1) {
-      if (!brandName.trim() || !productName.trim()) {
-        setErrorMsg("단일 브랜드명과 주력 제품명을 모두 입력해 주세요.");
+      if (!brandName.trim() || !productName.trim() || !productCategory.trim()) {
+        setErrorMsg("브랜드명, 주력 제품명, 제품 카테고리를 모두 입력해 주세요.");
         return;
       }
       if (brandName.includes(",") || brandName.includes("/")) {
@@ -310,6 +315,7 @@ export function NewProjectWizard() {
         name: (name.trim() || `${brandName} ${productName} 팩트북`).slice(0, 200),
         brand_name: brandName.trim().slice(0, 120),
         product_name: productName.trim().slice(0, 150),
+        product_category: productCategory.trim().slice(0, 80),
         industry_category: industry,
         analysis_track: track,
         period_start: periodStart,
@@ -334,7 +340,7 @@ export function NewProjectWizard() {
           },
           {
             group_type: "INDUSTRY",
-            label: `${industry} 시장 키워드`,
+            label: `${productCategory.trim() || industry} 시장 키워드`,
             keywords: parseTags(indKeywords).filter((k) => !k.startsWith("#")),
             hashtags: parseTags(indKeywords).filter((k) => k.startsWith("#")),
           },
@@ -505,6 +511,27 @@ export function NewProjectWizard() {
                         className="w-full h-11 px-3.5 rounded-[8px] border border-line bg-surface focus:bg-white focus:border-ink focus:outline-none text-[14px]"
                       />
                     </div>
+                  </div>
+
+                  <div>
+                    <label
+                      htmlFor="wizard-product-category"
+                      className="block text-[14px] text-ink-muted mb-1.5"
+                    >
+                      제품 카테고리 *
+                    </label>
+                    <input
+                      id="wizard-product-category"
+                      type="text"
+                      value={productCategory}
+                      onChange={(e) => setProductCategory(e.target.value)}
+                      maxLength={80}
+                      placeholder="예: 에센스, 비빔 라면, 무선 이어폰"
+                      className="w-full h-11 px-3.5 rounded-[8px] border border-line bg-surface focus:bg-white focus:border-ink focus:outline-none text-[14px]"
+                    />
+                    <p className="mt-1.5 text-[12px] text-ink-subtle">
+                      제품이 속한 시장 이름을 적어 주세요. 장표에 &lsquo;국내 {productCategory.trim() || "○○"} 시장&rsquo;처럼 쓰이고, 시장·경쟁사 조사 기준이 됩니다.
+                    </p>
                   </div>
 
                   <div>
@@ -1119,6 +1146,12 @@ export function NewProjectWizard() {
                 <dt className="text-ink-subtle">문서명</dt>
                 <dd className="truncate text-ink">
                   {name.trim() || `${brandName.trim() || "새"} 팩트북`}
+                </dd>
+              </div>
+              <div className="flex justify-between gap-2">
+                <dt className="text-ink-subtle">카테고리</dt>
+                <dd className="truncate text-ink">
+                  {productCategory.trim() || "-"}
                 </dd>
               </div>
               <div className="flex justify-between gap-2">
