@@ -40,6 +40,7 @@ export interface CreateProjectWizardInput {
   name: string;
   brand_name: string;
   product_name: string;
+  product_category: string;
   industry_category: string;
   analysis_track: AnalysisTrack;
   period_start: string;
@@ -80,6 +81,7 @@ interface FactbookContextValue {
   recommendKeywords: (payload: {
     brand_name: string;
     product_name: string;
+    product_category?: string | null;
     industry_category: string;
     competitor_brands: string[];
   }) => Promise<BackendKeywordRecommendResponse>;
@@ -760,6 +762,7 @@ export function FactbookProvider({ children }: { children: React.ReactNode }) {
     async (payload: {
       brand_name: string;
       product_name: string;
+      product_category?: string | null;
       industry_category: string;
       competitor_brands: string[];
     }) => {
@@ -776,6 +779,7 @@ export function FactbookProvider({ children }: { children: React.ReactNode }) {
           name: input.name.trim(),
           brand_name: input.brand_name.trim(),
           product_name: input.product_name.trim(),
+          product_category: input.product_category.trim() || null,
           industry_category: input.industry_category,
           analysis_track: input.analysis_track,
           period_start: input.period_start,

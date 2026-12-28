@@ -51,6 +51,7 @@ export function ProjectBriefModal({
   const { project } = bundle;
 
   const [name, setName] = useState(project.name);
+  const [productCategory, setProductCategory] = useState(project.product_category || "");
   const [periodStart, setPeriodStart] = useState(project.period_start);
   const [periodEnd, setPeriodEnd] = useState(project.period_end);
   const [targetAudience, setTargetAudience] = useState(project.target_audience || "");
@@ -90,6 +91,8 @@ export function ProjectBriefModal({
 
     await updateProjectBrief(project.id, {
       name: name.trim() || project.name,
+      // 빈 문자열을 보내면 백엔드가 값을 지운다 (제품명으로 대체)
+      product_category: productCategory.trim(),
       period_start: periodStart,
       period_end: periodEnd,
       target_audience: targetAudience.trim() || null,
@@ -100,7 +103,7 @@ export function ProjectBriefModal({
     pushToast({
       tone: "success",
       title: "설정이 저장되었습니다",
-      description: "변경한 계정, 주요 고객은 재수집 시 반영됩니다",
+      description: "변경한 카테고리, 계정, 주요 고객은 재수집 시 반영됩니다",
     });
     onClose();
   };
@@ -110,7 +113,7 @@ export function ProjectBriefModal({
       open={open}
       onClose={onClose}
       title="요청 · 자료"
-      description="기준 정보, 타겟 연령대, 참고 브랜드, 자사·경쟁사 공식 SNS 계정을 확인하고 수정합니다."
+      description="기준 정보, 제품 카테고리, 타겟 연령대, 참고 브랜드, 자사·경쟁사 공식 SNS 계정을 확인하고 수정합니다."
       footer={
         <>
           <AsyncActionButton variant="secondary" onClick={onClose}>
@@ -151,6 +154,27 @@ export function ProjectBriefModal({
             onChange={(e) => setName(e.target.value)}
             className="w-full h-10 px-3 rounded-[8px] border border-line bg-white text-[14px] text-ink focus:outline-none focus:border-ink"
           />
+        </div>
+
+        <div>
+          <label
+            htmlFor="brief-product-category"
+            className="block text-[14px] text-ink-muted mb-1.5"
+          >
+            제품 카테고리
+          </label>
+          <input
+            id="brief-product-category"
+            type="text"
+            value={productCategory}
+            onChange={(e) => setProductCategory(e.target.value)}
+            maxLength={80}
+            placeholder="예: 에센스, 비빔 라면, 무선 이어폰"
+            className="w-full h-10 px-3 rounded-[8px] border border-line bg-white text-[14px] text-ink focus:outline-none focus:border-ink"
+          />
+          <p className="mt-1.5 text-[12px] text-ink-subtle">
+            장표에 &lsquo;국내 {productCategory.trim() || project.product_name} 시장&rsquo;처럼 쓰입니다. 비워 두면 제품명을 씁니다.
+          </p>
         </div>
 
         <div className="grid grid-cols-2 gap-3">

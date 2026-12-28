@@ -82,6 +82,8 @@ export interface Project {
   name: string;
   brand_name: string;
   product_name: string;
+  /** 제품 카테고리 (예: 비빔 라면). 장표의 '국내 ○○ 시장' 문구에 쓰인다. 이전 프로젝트는 null */
+  product_category?: string | null;
   industry_category: string;
   analysis_track: AnalysisTrack;
   period_start: string;
