@@ -328,6 +328,15 @@ function shortUrlLabel(rawUrl: string, maxLen = 46): string {
   return `${host}${path.slice(0, room)}…`;
 }
 
+/** 출처 표기용 이름: 사람이 읽는 출처명(언론사 등)이면 그대로, 채널 키·수집 도구 이름이면 링크 도메인. */
+function sourceLinkLabel(name: string | null | undefined, url: string): string {
+  const n = (name ?? "").trim();
+  if (!n || /^[a-z_]+$/.test(n) || /perplexity|apify|scrapecreators|리서치|팩트북/i.test(n)) {
+    return formatUrlHost(url);
+  }
+  return n;
+}
+
 function isHttpUrl(text: string): boolean {
   const t = text.trim();
   return t.startsWith("http://") || t.startsWith("https://");
@@ -1779,8 +1788,21 @@ export function SlideCanvas({
                       />
                     )}
                   </div>
-                  {kpi.basis && (
-                    <p className="break-keep text-[12px] text-ink-subtle">{kpi.basis}</p>
+                  {kpi.source_url && isHttpUrl(kpi.source_url) ? (
+                    <a
+                      href={kpi.source_url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      onClick={(e) => e.stopPropagation()}
+                      title={`원문 열기: ${kpi.source_url}`}
+                      className="block break-keep text-[12px] text-ink-subtle underline decoration-line underline-offset-2 hover:text-ink"
+                    >
+                      {kpi.basis || kpi.source_name || shortUrlLabel(kpi.source_url)} ↗
+                    </a>
+                  ) : (
+                    kpi.basis && (
+                      <p className="break-keep text-[12px] text-ink-subtle">{kpi.basis}</p>
+                    )
                   )}
                 </EvidenceHoverWrap>
               );
@@ -3534,6 +3556,18 @@ export function SlideCanvas({
                             }}
                             className="break-keep text-[17px] font-semibold leading-[24px] text-ink"
                           />
+                          {!isBridge && b.source_url && isHttpUrl(b.source_url) && (
+                            <a
+                              href={b.source_url}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              onClick={(e) => e.stopPropagation()}
+                              title={`원문 열기: ${b.source_url}`}
+                              className="mt-0.5 block truncate text-[11px] text-ink-subtle underline decoration-line underline-offset-2 hover:text-ink"
+                            >
+                              출처: {sourceLinkLabel(b.source_name, b.source_url)} ↗
+                            </a>
+                          )}
                         </div>
                       </div>
                     </EvidenceHoverWrap>

@@ -215,6 +215,10 @@ export interface KpiCard {
   value: string;
   delta?: string | null;
   basis?: string | null;
+  /** 수치 출처 이름 (언론사·기관) */
+  source_name?: string | null;
+  /** 수치 원문 링크. BE 가 실제 수집한 근거 URL 과 일치할 때만 채운다 */
+  source_url?: string | null;
 }
 
 export interface SlideBullet {
