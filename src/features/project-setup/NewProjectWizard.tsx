@@ -14,7 +14,8 @@ import {
 } from "lucide-react";
 import { buildDefaultPlanItems } from "@/lib/mock-data";
 import { useFactbookStore } from "@/lib/store";
-import { AnalysisTrack, SECTION_LABELS, SnsPlatform } from "@/lib/types";
+import { AnalysisTrack, SECTION_LABELS } from "@/lib/types";
+import { SNS_PLATFORM_LABELS, detectSnsPlatform } from "@/lib/snsPlatform";
 import { AsyncActionButton } from "@/components/ui/AsyncActionButton";
 import { StyledSelect } from "@/components/ui/StyledSelect";
 import { useToast } from "@/components/ui/ToastProvider";
@@ -61,14 +62,6 @@ const WIZARD_STEPS = [
     desc: "커뮤니티 및 리서치 플랜",
   },
 ];
-
-function detectPlatform(url: string): SnsPlatform {
-  const lower = url.toLowerCase();
-  if (lower.includes("instagram.com")) return "INSTAGRAM";
-  if (lower.includes("youtube.com") || lower.includes("youtu.be")) return "YOUTUBE";
-  if (lower.includes("tiktok.com")) return "TIKTOK";
-  return "OTHER";
-}
 
 function normalizeSnsUrl(raw: string): string {
   const t = raw.trim();
@@ -298,7 +291,7 @@ export function NewProjectWizard() {
         return {
           owner_type: s.owner_type,
           brand_label: (s.brand_label.trim() || brandName.trim()).slice(0, 120),
-          platform: detectPlatform(url),
+          platform: detectSnsPlatform(url),
           account_url: url,
           handle: extractHandle(url).slice(0, 120),
         };
@@ -805,7 +798,7 @@ export function NewProjectWizard() {
                     <div className="space-y-2.5">
                       {snsAccounts.map((acc, idx) => {
                         const platform = acc.account_url
-                          ? detectPlatform(acc.account_url)
+                          ? detectSnsPlatform(normalizeSnsUrl(acc.account_url))
                           : null;
                         return (
                           <div key={idx} className="grid grid-cols-[116px_150px_1fr_36px] gap-2.5 items-center">
@@ -850,12 +843,17 @@ export function NewProjectWizard() {
                                     )
                                   );
                                 }}
-                                placeholder="https://www.instagram.com/... 또는 @핸들"
+                                placeholder="인스타그램·유튜브·틱톡·X·페이스북 주소 또는 @핸들"
                                 className="w-full h-10 pl-3 pr-24 rounded-[8px] border border-line text-[14px] focus:border-ink focus:outline-none"
                               />
                               {platform && (
-                                <span className="absolute right-2.5 top-2 px-2 py-0.5 rounded-[8px] bg-surface text-[12px] text-ink-muted">
-                                  {platform}
+                                <span
+                                  className={`absolute right-2.5 top-2 px-2 py-0.5 rounded-[8px] bg-surface text-[12px] ${
+                                    platform === "OTHER" ? "text-negative" : "text-ink-muted"
+                                  }`}
+                                  title={platform === "OTHER" ? "이 주소는 수집하지 않습니다" : undefined}
+                                >
+                                  {SNS_PLATFORM_LABELS[platform]}
                                 </span>
                               )}
                             </div>

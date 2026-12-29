@@ -1,11 +1,15 @@
 "use client";
 
 import React from "react";
-import { BarChart3, Globe, Newspaper } from "lucide-react";
+import { BarChart3, Facebook, Globe, MessagesSquare, Music2, Newspaper, Twitter } from "lucide-react";
 
 export type ChannelKey =
   | "instagram"
   | "youtube"
+  | "tiktok"
+  | "x"
+  | "facebook"
+  | "reddit"
   | "naver_blog"
   | "naver_cafe"
   | "naver_datalab"
@@ -47,6 +51,35 @@ export const CHANNEL_META: Record<ChannelKey, ChannelMeta> = {
     border: "#FECACA",
     text: "#B91C1C",
     iconSrc: "/icons/channels/youtube.png",
+  },
+  // 글로벌 채널: 브랜드 색 대신 중립색 + Lucide 아이콘 (색 10가지 규칙)
+  tiktok: {
+    key: "tiktok",
+    label: "틱톡",
+    bg: "#F5F5F5",
+    border: "#D4D4D4",
+    text: "#111111",
+  },
+  x: {
+    key: "x",
+    label: "X",
+    bg: "#F5F5F5",
+    border: "#D4D4D4",
+    text: "#111111",
+  },
+  facebook: {
+    key: "facebook",
+    label: "페이스북",
+    bg: "#F5F5F5",
+    border: "#D4D4D4",
+    text: "#111111",
+  },
+  reddit: {
+    key: "reddit",
+    label: "레딧",
+    bg: "#F5F5F5",
+    border: "#D4D4D4",
+    text: "#111111",
   },
   naver_blog: {
     key: "naver_blog",
@@ -169,6 +202,10 @@ export function normalizeChannelKey(raw?: string | null): ChannelKey {
   if (v.includes("kosis") || v.includes("통계청")) return "kosis_stats";
   if (v.includes("insta") || v === "ig" || v.includes("인스타")) return "instagram";
   if (v.includes("youtube") || v === "yt" || v.includes("shorts") || v.includes("유튜브") || v.includes("쇼츠")) return "youtube";
+  if (v.includes("tiktok") || v.includes("틱톡")) return "tiktok";
+  if (v === "x" || v.startsWith("x_") || v.includes("twitter") || v.includes("트위터")) return "x";
+  if (v.includes("facebook") || v.includes("페이스북")) return "facebook";
+  if (v.includes("reddit") || v.includes("레딧")) return "reddit";
   if (v.includes("naver_kin") || v.includes("지식in") || v.includes("kin.naver")) return "naver_kin";
   if (v.includes("naver_blog") || v.includes("네이버 블로그") || v.includes("blog.naver")) return "naver_blog";
   if (v.includes("blog") || v.includes("블로그") || v.includes("tistory") || v.includes("brunch") || v.includes("velog")) return "web_blog";
@@ -180,7 +217,7 @@ export function normalizeChannelKey(raw?: string | null): ChannelKey {
   if (v.includes("clien") || v.includes("클리앙")) return "clien";
   if (v.includes("news") || v.includes("press") || v.includes("언론") || v.includes("보도")) return "news_press";
   if (v.includes("perplexity") || v.includes("research") || v.includes("리서치")) return "perplexity_research";
-  if (v.includes("web_community") || v.includes("커뮤니티") || v.includes("reddit") || v.includes("facebook")) return "web_community";
+  if (v.includes("web_community") || v.includes("커뮤니티")) return "web_community";
   if (v === "official" || v.includes("공식")) return "official";
   return "web_document";
 }
@@ -209,6 +246,12 @@ export function ChannelGlyph({ channelKey, size = 16 }: { channelKey: ChannelKey
   }
   if (channelKey === "kosis_stats") {
     return <BarChart3 style={{ width: size, height: size }} className="shrink-0 text-[#1E3A8A]" aria-hidden="true" />;
+  }
+  const GlobalIcon = { tiktok: Music2, x: Twitter, facebook: Facebook, reddit: MessagesSquare }[
+    channelKey as "tiktok" | "x" | "facebook" | "reddit"
+  ];
+  if (GlobalIcon) {
+    return <GlobalIcon style={{ width: size, height: size }} className="shrink-0 text-[#111111]" aria-hidden="true" />;
   }
   if (channelKey === "news_press") {
     return <Newspaper style={{ width: size, height: size }} className="shrink-0 text-[#111111]" aria-hidden="true" />;
