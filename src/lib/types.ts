@@ -208,6 +208,15 @@ export interface SnsTopPost {
   thumbnail_accent: string;
   media_url?: string | null;
   key_takeaway: string;
+  /** 공유 수 — TikTok·Facebook 공유, X 리트윗+인용 (인스타그램·유튜브는 0) */
+  shares?: number;
+  /** 게시 후 하루 평균 조회 (growth_basis 가 reactions 면 좋아요+댓글+공유) */
+  views_per_day?: number | null;
+  /** 같은 계정 기간 내 게시물 중앙값 대비 배수 */
+  breakout_ratio?: number | null;
+  growth_basis?: "views" | "reactions" | null;
+  /** TOP = 누적 반응 TOP 5, BREAKOUT = 계정 평소 대비 급성장 게시물 */
+  rank_kind?: "TOP" | "BREAKOUT";
 }
 
 export interface KpiCard {
@@ -376,6 +385,8 @@ export interface ProjectBundle {
   sources: SourceItemDetail[];
   datalab: DataLabSeries[];
   sns_top_posts: SnsTopPost[];
+  /** 급성장 게시물 (누적 TOP 5 와 같은 게시물이 겹칠 수 있음) */
+  sns_breakout_posts?: SnsTopPost[];
   slides: SlideDraft[];
   last_job: JobStatusResponse;
   slide_gen_job?: JobStatusResponse | null;

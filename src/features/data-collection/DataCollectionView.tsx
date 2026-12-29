@@ -17,6 +17,8 @@ import {
   RefreshCw,
   Music2,
   Search,
+  Share2,
+  TrendingUp,
   Twitter,
   Video,
   X,
@@ -188,6 +190,21 @@ export function DataCollectionView({
 
   const collabLabel = `${bundle.project.brand_name} 협업`;
 
+  // 급성장 게시물: TOP 5 와 겹치면 그 카드에 배지만 달고, TOP 5 밖이면 카드로 따로 보여준다
+  const breakoutByUrl = useMemo(() => {
+    const map = new Map<string, SnsTopPost>();
+    for (const p of bundle.sns_breakout_posts ?? []) {
+      if (p.post_url) map.set(p.post_url, p);
+    }
+    return map;
+  }, [bundle.sns_breakout_posts]);
+
+  const snsCardPosts = useMemo(() => {
+    const topUrls = new Set(bundle.sns_top_posts.map((p) => p.post_url));
+    const outside = (bundle.sns_breakout_posts ?? []).filter((p) => !topUrls.has(p.post_url));
+    return [...bundle.sns_top_posts, ...outside];
+  }, [bundle.sns_top_posts, bundle.sns_breakout_posts]);
+
   const snsScopeCounts = useMemo(() => {
     const own = bundle.sns_top_posts.filter(
       (p) => p.owner_type === "OWN" && p.brand_label !== collabLabel
@@ -207,7 +224,7 @@ export function DataCollectionView({
   }, [bundle.sns_top_posts, collabLabel]);
 
   const filteredSnsPosts = useMemo(() => {
-    return bundle.sns_top_posts.filter((post) => {
+    return snsCardPosts.filter((post) => {
       if (
         snsFilter === "OWN" &&
         !(post.owner_type === "OWN" && post.brand_label !== collabLabel)
@@ -234,7 +251,7 @@ export function DataCollectionView({
       }
       return true;
     });
-  }, [bundle.sns_top_posts, collabLabel, snsFilter, snsPlatformFilter]);
+  }, [snsCardPosts, collabLabel, snsFilter, snsPlatformFilter]);
 
   const groupedSnsByCompany = useMemo(() => {
     type PlatformLane = {
@@ -298,7 +315,12 @@ export function DataCollectionView({
         .sort(([a], [b]) => a.localeCompare(b))
         .map(([platform, posts]) => ({
           platform,
-          posts: [...posts].sort((a, b) => a.rank_order - b.rank_order),
+          // 누적 TOP 순위 다음에 TOP 5 밖 급성장 게시물
+          posts: [...posts].sort(
+            (a, b) =>
+              Number(a.rank_kind === "BREAKOUT") - Number(b.rank_kind === "BREAKOUT") ||
+              a.rank_order - b.rank_order
+          ),
         }));
       result.push({
         key,
@@ -1105,7 +1127,11 @@ export function DataCollectionView({
                             </div>
 
                             <div className="grid gap-3.5 md:grid-cols-2 lg:grid-cols-3">
-                              {lane.posts.map((post: SnsTopPost) => (
+                              {lane.posts.map((post: SnsTopPost) => {
+                                const breakout = breakoutByUrl.get(post.post_url);
+                                const isBreakoutOnly = post.rank_kind === "BREAKOUT";
+                                const shares = post.shares ?? 0;
+                                return (
                                 <article
                                   key={post.id}
                                   className={`flex flex-col overflow-hidden rounded-[8px] border bg-white ${
@@ -1127,13 +1153,26 @@ export function DataCollectionView({
                                             : "bg-ink"
                                         }`}
                                       >
-                                        TOP {post.rank_order}
+                                        {isBreakoutOnly ? `급성장 ${post.rank_order}` : `TOP ${post.rank_order}`}
                                       </span>
                                       <span className="truncate text-[14px] font-semibold text-ink">
                                         {post.brand_label}
                                       </span>
                                     </div>
                                     <div className="flex shrink-0 items-center gap-1.5">
+                                      {breakout?.breakout_ratio ? (
+                                        <span
+                                          className="inline-flex items-center gap-1 rounded-[8px] border border-emphasis-line bg-emphasis-soft px-1.5 py-0.5 text-[12px] font-semibold text-emphasis tabular-nums"
+                                          title={`계정 기간 내 게시물 중앙값 대비 ${breakout.growth_basis === "reactions" ? "반응(좋아요+댓글+공유)" : "조회수"} ${breakout.breakout_ratio.toFixed(1)}배${
+                                            breakout.views_per_day
+                                              ? ` · 하루 평균 ${breakout.growth_basis === "reactions" ? "반응" : "조회"} ${Math.round(breakout.views_per_day).toLocaleString()}`
+                                              : ""
+                                          }`}
+                                        >
+                                          <TrendingUp className="h-3 w-3" />
+                                          급성장 {breakout.breakout_ratio.toFixed(1)}배
+                                        </span>
+                                      ) : null}
                                       {post.is_creator_collab && (
                                         <span className="rounded-[8px] border border-emphasis-line bg-emphasis-soft px-1.5 py-0.5 text-[12px] font-semibold text-emphasis">
                                           협업
@@ -1185,6 +1224,12 @@ export function DataCollectionView({
                                           <MessageCircle className="h-3.5 w-3.5 text-ink-subtle" />
                                           {post.comments.toLocaleString()}
                                         </span>
+                                        {shares > 0 && (
+                                          <span className="inline-flex items-center gap-1" title="공유 수">
+                                            <Share2 className="h-3.5 w-3.5 text-ink-subtle" />
+                                            {shares.toLocaleString()}
+                                          </span>
+                                        )}
                                       </div>
                                       <div className="flex items-center gap-2">
                                         <span className="text-[14px] tabular-nums text-ink-subtle">
@@ -1205,7 +1250,8 @@ export function DataCollectionView({
                                     </div>
                                   </div>
                                 </article>
-                              ))}
+                                );
+                              })}
                             </div>
                           </div>
                         );

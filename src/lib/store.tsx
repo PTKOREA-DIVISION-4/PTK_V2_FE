@@ -210,6 +210,11 @@ function mapSnsPosts(projectId: string, items: BackendSnsPostItem[]): SnsTopPost
       p.media_asset?.original_url ??
       null,
     key_takeaway: p.key_takeaway || "",
+    shares: p.shares ?? 0,
+    views_per_day: p.views_per_day ?? null,
+    breakout_ratio: p.breakout_ratio ?? null,
+    growth_basis: p.growth_basis ?? null,
+    rank_kind: p.rank_kind ?? "TOP",
   }));
 }
 
@@ -357,6 +362,10 @@ export function FactbookProvider({ children }: { children: React.ReactNode }) {
                 ...mapSnsPosts(projectId, snsRes.value.creator_collabs),
               ]
             : [];
+        const sns_breakout_posts =
+          snsRes.status === "fulfilled"
+            ? mapSnsPosts(projectId, snsRes.value.breakout_posts ?? [])
+            : [];
         const slides =
           slideRes.status === "fulfilled" ? slideRes.value : [];
         const exportsList =
@@ -377,6 +386,7 @@ export function FactbookProvider({ children }: { children: React.ReactNode }) {
             sources,
             datalab,
             sns_top_posts,
+            sns_breakout_posts,
             slides,
             last_job:
               prevEntry?.last_job.status === "RUNNING"
@@ -470,11 +480,16 @@ export function FactbookProvider({ children }: { children: React.ReactNode }) {
                           ...mapSnsPosts(projectId, snsRes.value.creator_collabs),
                         ]
                       : b.sns_top_posts;
+                  const nextBreakout =
+                    snsRes.status === "fulfilled"
+                      ? mapSnsPosts(projectId, snsRes.value.breakout_posts ?? [])
+                      : b.sns_breakout_posts;
                   return {
                     ...b,
                     sources: nextSources,
                     datalab: nextDl,
                     sns_top_posts: nextSns,
+                    sns_breakout_posts: nextBreakout,
                   };
                 })
               );
