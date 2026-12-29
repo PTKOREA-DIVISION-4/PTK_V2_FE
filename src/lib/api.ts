@@ -193,6 +193,10 @@ export interface BackendSnsPostItem {
   views_per_day?: number | null;
   breakout_ratio?: number | null;
   growth_basis?: "views" | "reactions" | null;
+  recent_delta?: number | null;
+  recent_growth_pct?: number | null;
+  recent_interval_hours?: number | null;
+  recent_growth_ratio?: number | null;
   rank_kind?: "TOP" | "BREAKOUT";
   media_asset?: {
     id: string;

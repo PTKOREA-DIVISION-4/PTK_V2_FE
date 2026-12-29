@@ -215,6 +215,14 @@ export interface SnsTopPost {
   /** 같은 계정 기간 내 게시물 중앙값 대비 배수 */
   breakout_ratio?: number | null;
   growth_basis?: "views" | "reactions" | null;
+  /** 직전 수집 대비 증가량 (growth_basis 기준 수치) — 직전 수집이 없으면 null */
+  recent_delta?: number | null;
+  /** 직전 수집 대비 증가율(%) */
+  recent_growth_pct?: number | null;
+  /** 직전 수집과의 간격(시간) */
+  recent_interval_hours?: number | null;
+  /** 하루 평균 최근 증가량의 계정 중앙값 대비 배수 — 직전 대비 10% 이상 늘었을 때만 */
+  recent_growth_ratio?: number | null;
   /** TOP = 누적 반응 TOP 5, BREAKOUT = 계정 평소 대비 급성장 게시물 */
   rank_kind?: "TOP" | "BREAKOUT";
 }
