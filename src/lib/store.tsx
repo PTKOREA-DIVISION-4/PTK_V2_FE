@@ -204,7 +204,7 @@ function mapSnsPosts(projectId: string, items: BackendSnsPostItem[]): SnsTopPost
     engagement_score: p.engagement_score,
     rank_order: p.rank_order,
     is_creator_collab: p.is_creator_collab,
-    thumbnail_accent: p.owner_type === "OWN" ? "#E9501F" : "#111111",
+    thumbnail_accent: p.owner_type === "OWN" ? "#E9501F" : p.owner_type === "INDUSTRY" ? "#2563EB" : "#111111",
     media_url:
       resolveMediaUrl(projectId, p.media_asset?.local_path) ??
       p.media_asset?.original_url ??
@@ -370,6 +370,10 @@ export function FactbookProvider({ children }: { children: React.ReactNode }) {
           snsRes.status === "fulfilled"
             ? mapSnsPosts(projectId, snsRes.value.breakout_posts ?? [])
             : [];
+        const sns_keyword_posts =
+          snsRes.status === "fulfilled"
+            ? mapSnsPosts(projectId, snsRes.value.keyword_posts ?? [])
+            : [];
         const slides =
           slideRes.status === "fulfilled" ? slideRes.value : [];
         const exportsList =
@@ -391,6 +395,7 @@ export function FactbookProvider({ children }: { children: React.ReactNode }) {
             datalab,
             sns_top_posts,
             sns_breakout_posts,
+            sns_keyword_posts,
             slides,
             last_job:
               prevEntry?.last_job.status === "RUNNING"
@@ -488,12 +493,17 @@ export function FactbookProvider({ children }: { children: React.ReactNode }) {
                     snsRes.status === "fulfilled"
                       ? mapSnsPosts(projectId, snsRes.value.breakout_posts ?? [])
                       : b.sns_breakout_posts;
+                  const nextKeyword =
+                    snsRes.status === "fulfilled"
+                      ? mapSnsPosts(projectId, snsRes.value.keyword_posts ?? [])
+                      : b.sns_keyword_posts;
                   return {
                     ...b,
                     sources: nextSources,
                     datalab: nextDl,
                     sns_top_posts: nextSns,
                     sns_breakout_posts: nextBreakout,
+                    sns_keyword_posts: nextKeyword,
                   };
                 })
               );

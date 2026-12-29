@@ -193,7 +193,8 @@ export interface DataLabSeries {
 
 export interface SnsTopPost {
   id: string;
-  owner_type: "OWN" | "COMPETITOR";
+  /** INDUSTRY = 키워드·해시태그 검색으로 찾은 공식 계정 밖 콘텐츠 (brand_label 은 걸린 검색어) */
+  owner_type: "OWN" | "COMPETITOR" | "INDUSTRY";
   brand_label: string;
   platform: SnsPlatform;
   post_url: string;
@@ -223,8 +224,8 @@ export interface SnsTopPost {
   recent_interval_hours?: number | null;
   /** 하루 평균 최근 증가량의 계정 중앙값 대비 배수 — 직전 대비 10% 이상 늘었을 때만 */
   recent_growth_ratio?: number | null;
-  /** TOP = 누적 반응 TOP 5, BREAKOUT = 계정 평소 대비 급성장 게시물 */
-  rank_kind?: "TOP" | "BREAKOUT";
+  /** TOP = 누적 반응 TOP 5, BREAKOUT = 계정 평소 대비 급성장 게시물, KEYWORD = 키워드·해시태그 발굴 콘텐츠 */
+  rank_kind?: "TOP" | "BREAKOUT" | "KEYWORD";
 }
 
 export interface KpiCard {
@@ -395,6 +396,8 @@ export interface ProjectBundle {
   sns_top_posts: SnsTopPost[];
   /** 급성장 게시물 (누적 TOP 5 와 같은 게시물이 겹칠 수 있음) */
   sns_breakout_posts?: SnsTopPost[];
+  /** 키워드·해시태그 검색으로 찾은 공식 계정 밖 인기·급성장 콘텐츠 */
+  sns_keyword_posts?: SnsTopPost[];
   slides: SlideDraft[];
   last_job: JobStatusResponse;
   slide_gen_job?: JobStatusResponse | null;

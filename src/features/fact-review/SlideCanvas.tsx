@@ -964,9 +964,17 @@ export function SlideCanvas({
         )
         .slice(0, 5);
     }
-    if (slide.slide_type === "OWN_SNS_BREAKOUT" || slide.slide_type === "COMPETITOR_SNS_BREAKOUT") {
-      // 급성장 장표는 여러 브랜드·플랫폼이 배수 순으로 섞여 있다 — 카드마다 게시물 주소로 찾는다
-      const pool = [...(bundle.sns_breakout_posts ?? []), ...bundle.sns_top_posts];
+    if (
+      slide.slide_type === "OWN_SNS_BREAKOUT" ||
+      slide.slide_type === "COMPETITOR_SNS_BREAKOUT" ||
+      slide.slide_type === "KEYWORD_SNS_TRENDS"
+    ) {
+      // 급성장·키워드 발굴 장표는 여러 브랜드·검색어·플랫폼이 섞여 있다 — 카드마다 게시물 주소로 찾는다
+      const pool = [
+        ...(bundle.sns_keyword_posts ?? []),
+        ...(bundle.sns_breakout_posts ?? []),
+        ...bundle.sns_top_posts,
+      ];
       return slide.visual_assets
         .filter((a) => a.asset_type === "SNS_TOP5_CARD")
         .map((a) => {
@@ -975,7 +983,14 @@ export function SlideCanvas({
         }) as (SnsTopPost | undefined)[];
     }
     return [];
-  }, [bundle.sns_top_posts, bundle.sns_breakout_posts, collabLabel, slide.slide_type, slide.visual_assets]);
+  }, [
+    bundle.sns_top_posts,
+    bundle.sns_breakout_posts,
+    bundle.sns_keyword_posts,
+    collabLabel,
+    slide.slide_type,
+    slide.visual_assets,
+  ]);
 
   const isCover = slide.slide_type === "COVER";
   const isDivider = slide.slide_type === "SECTION_DIVIDER";
@@ -1931,6 +1946,9 @@ export function SlideCanvas({
                           )}
                           {asset.metadata?.outside_cumulative_top === true && (
                             <span className="shrink-0 text-[13px] font-semibold text-emphasis">누적 TOP 5 밖</span>
+                          )}
+                          {asset.metadata?.rank_kind === "KEYWORD" && (
+                            <span className="shrink-0 text-[13px] font-semibold text-ink-muted">공식 계정 밖</span>
                           )}
                         </p>
                         {(() => {
