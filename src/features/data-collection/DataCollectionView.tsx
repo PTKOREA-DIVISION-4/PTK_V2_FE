@@ -38,6 +38,7 @@ import {
   SourcesTableSkeleton,
   effectiveSubtaskStatus,
 } from "@/features/data-collection/CollectionLoadingState";
+import { buildSourceUsageIndex, formatSourceUsage } from "@/lib/evidenceMap";
 import { useFactbookStore } from "@/lib/store";
 import {
   SECTION_LABELS,
@@ -143,6 +144,12 @@ export function DataCollectionView({
   >("SEARCH_TREND");
 
   const facets = useMemo(() => getSourceFacets(bundle), [bundle, getSourceFacets]);
+
+  // 원문 id → 어느 장표의 어느 요소에 쓰였는지 (장표 근거 지도 기준)
+  const sourceUsage = useMemo(
+    () => buildSourceUsageIndex(bundle.slides),
+    [bundle.slides]
+  );
 
   const filteredSources = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -716,6 +723,12 @@ export function DataCollectionView({
                               {src.evidence_quote && (
                                 <p className="mt-1 line-clamp-1 text-[14px] text-ink-muted">
                                   “{stripMarkdownInline(src.evidence_quote)}”
+                                </p>
+                              )}
+                              {sourceUsage.has(src.id) && (
+                                <p className="mt-1 text-[14px] text-ink-subtle">
+                                  <span className="text-ink-muted">활용 장표</span>{" "}
+                                  {formatSourceUsage(sourceUsage.get(src.id) ?? [])}
                                 </p>
                               )}
                             </div>

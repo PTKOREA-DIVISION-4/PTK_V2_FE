@@ -4,6 +4,8 @@ import React, { useEffect, useMemo, useState } from "react";
 import {
   Check,
   CheckCircle2,
+  ChevronDown,
+  ChevronUp,
   ExternalLink,
   FileText,
   RotateCcw,
@@ -19,6 +21,11 @@ import { SourceViewerDrawer } from "@/components/ui/SourceViewerDrawer";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { useToast } from "@/components/ui/ToastProvider";
 import { computeSlideDiff } from "@/features/fact-review/slideDiff";
+import {
+  dataTypeLabel,
+  elementLabel,
+  sourcesCitedByBullets,
+} from "@/lib/evidenceMap";
 import { useFactbookStore } from "@/lib/store";
 import {
   SECTION_LABELS,
@@ -92,19 +99,230 @@ export function RightInspector({
     setCommentText("");
   }, [slide.id]);
 
-  const linkedSources = useMemo(() => {
-    const citedIds = new Set(
-      slide.bullets.map((b) => b.fact_id).filter((id): id is string => Boolean(id))
-    );
-    const asIsIds = new Set(slide.as_is_to_be?.linked_fact_ids ?? []);
-    const allIds = new Set([...citedIds, ...asIsIds]);
+  const [expandedLists, setExpandedLists] = useState<Set<string>>(new Set());
 
-    const exactMatches = bundle.sources.filter((s) => allIds.has(s.id));
-    const sectionMatches = bundle.sources.filter(
-      (s) => s.section_code === slide.section_code && !allIds.has(s.id)
+  useEffect(() => {
+    setExpandedLists(new Set());
+  }, [slide.id]);
+
+  const sourcesById = useMemo(
+    () => new Map(bundle.sources.map((s) => [s.id, s])),
+    [bundle.sources]
+  );
+
+  // 요소별 근거: BE evidence_map 의 원문 id 를 수집 원문 목록에서 찾는다
+  const evidenceGroups = useMemo(
+    () =>
+      (slide.evidence_map ?? []).map((group) => {
+        const pick = (ids: string[]) => {
+          const found = ids
+            .map((id) => sourcesById.get(id))
+            .filter((s): s is SourceItemDetail => Boolean(s));
+          return { found, missing: ids.length - found.length };
+        };
+        return {
+          group,
+          direct: pick(group.source_ids),
+          reference: pick(group.reference_source_ids),
+        };
+      }),
+    [slide.evidence_map, sourcesById]
+  );
+
+  // 근거 지도가 없는 이전 장표: 불릿 출처 URL 로 매칭하고, 없으면 같은 목차 원문을 보여준다
+  const fallback = useMemo(() => {
+    if (evidenceGroups.length > 0) return null;
+    const cited = sourcesCitedByBullets(slide, bundle.sources);
+    if (cited.length > 0) return { cited: true, sources: cited };
+    return {
+      cited: false,
+      sources: bundle.sources.filter((s) => s.section_code === slide.section_code),
+    };
+  }, [evidenceGroups.length, slide, bundle.sources]);
+
+  const evidenceCount = useMemo(() => {
+    if (fallback) return fallback.sources.length;
+    const ids = new Set<string>();
+    for (const g of evidenceGroups) {
+      for (const s of [...g.direct.found, ...g.reference.found]) ids.add(s.id);
+    }
+    return ids.size;
+  }, [evidenceGroups, fallback]);
+
+  const toggleList = (key: string) => {
+    setExpandedLists((prev) => {
+      const next = new Set(prev);
+      if (next.has(key)) next.delete(key);
+      else next.add(key);
+      return next;
+    });
+  };
+
+  const renderSourceCard = (src: SourceItemDetail) => {
+    const isFocused = focusedFactId === src.id;
+    return (
+      <div
+        key={src.id}
+        className={`py-3 ${
+          isFocused ? "-mx-2 rounded-[8px] bg-surface px-2" : ""
+        }`}
+      >
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-[14px] text-ink-muted">
+            {channelDisplayName(src.channel)}
+          </span>
+          <StatusBadge
+            tone={
+              src.review_status === "APPROVED"
+                ? "teal"
+                : src.review_status === "REJECTED"
+                  ? "coral"
+                  : "amber"
+            }
+          >
+            {src.review_status === "APPROVED"
+              ? "승인됨"
+              : src.review_status === "REJECTED"
+                ? "제외됨"
+                : "검토 대기"}
+          </StatusBadge>
+        </div>
+
+        <h5 className="mt-1 text-[14px] font-semibold text-ink">
+          {src.title}
+        </h5>
+
+        {src.thumbnail_url && (
+          <button
+            type="button"
+            onClick={() => openEvidenceDrawer(src)}
+            className="mt-2 block w-full overflow-hidden rounded-[8px] border border-line bg-surface cursor-pointer"
+          >
+            <img
+              src={src.thumbnail_url}
+              alt={src.title}
+              className="h-28 w-full object-cover"
+            />
+          </button>
+        )}
+
+        {src.evidence_quote && (
+          <blockquote className="mt-1.5 rounded-[8px] bg-surface px-2.5 py-1.5 text-[14px] leading-relaxed text-ink">
+            “<InlineMarkdown text={src.evidence_quote} />”
+          </blockquote>
+        )}
+
+        {src.content && (
+          <p className="mt-1.5 line-clamp-3 text-[14px] leading-relaxed text-ink-muted">
+            {stripMarkdownInline(src.content)}
+          </p>
+        )}
+
+        <div className="mt-2 flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2.5">
+            <button
+              type="button"
+              onClick={() => openEvidenceDrawer(src)}
+              className="inline-flex items-center gap-1 rounded-[8px] border border-line bg-white px-2 py-0.5 text-[14px] text-ink hover:bg-surface cursor-pointer"
+            >
+              <FileText className="h-3 w-3" />
+              원문 보기
+            </button>
+            {src.source_url ? (
+              <a
+                href={src.source_url}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center gap-1 text-[14px] text-ink-muted hover:text-ink hover:underline"
+              >
+                원문 링크
+                <ExternalLink className="h-3 w-3" />
+              </a>
+            ) : (
+              <span className="text-[14px] text-ink-subtle">
+                {src.published_at ?? ""}
+              </span>
+            )}
+          </div>
+
+          {src.review_status !== "APPROVED" && (
+            <button
+              type="button"
+              onClick={() => {
+                bulkUpdateSourceStatus(bundle.project.id, {
+                  sourceIds: [src.id],
+                  reviewStatus: "APPROVED",
+                });
+                pushToast({
+                  tone: "success",
+                  title: "근거 자료가 승인되었습니다.",
+                });
+              }}
+              className="inline-flex items-center gap-1 rounded-[8px] bg-ink px-2 py-1 text-[14px] text-white hover:bg-ink-muted cursor-pointer"
+            >
+              <Check className="h-3 w-3" />
+              근거 승인
+            </button>
+          )}
+        </div>
+      </div>
     );
-    return [...exactMatches, ...sectionMatches];
-  }, [bundle.sources, slide.as_is_to_be, slide.bullets, slide.section_code]);
+  };
+
+  const PREVIEW_COUNT = 3;
+
+  const renderSourceList = (
+    key: string,
+    title: string,
+    list: { found: SourceItemDetail[]; missing: number },
+    collapsedByDefault: boolean
+  ) => {
+    const total = list.found.length + list.missing;
+    if (total === 0) return null;
+    const expanded = expandedLists.has(key);
+    const visible = collapsedByDefault
+      ? expanded
+        ? list.found
+        : []
+      : expanded
+        ? list.found
+        : list.found.slice(0, PREVIEW_COUNT);
+    const hidden = list.found.length - visible.length;
+    const canToggle = collapsedByDefault
+      ? list.found.length > 0
+      : list.found.length > PREVIEW_COUNT;
+    return (
+      <div className="mt-2">
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-[14px] text-ink-muted">
+            {title} <span className="tabular-nums">{total}건</span>
+          </span>
+          {canToggle && (
+            <button
+              type="button"
+              onClick={() => toggleList(key)}
+              className="inline-flex items-center gap-0.5 text-[14px] text-ink-muted hover:text-ink cursor-pointer"
+            >
+              {expanded ? "접기" : collapsedByDefault ? "보기" : `${hidden}건 더 보기`}
+              {expanded ? (
+                <ChevronUp className="h-3.5 w-3.5" />
+              ) : (
+                <ChevronDown className="h-3.5 w-3.5" />
+              )}
+            </button>
+          )}
+        </div>
+        {visible.length > 0 && (
+          <div className="divide-y divide-line">{visible.map(renderSourceCard)}</div>
+        )}
+        {list.missing > 0 && (expanded || !collapsedByDefault) && (
+          <p className="mt-1 text-[14px] text-ink-subtle">
+            수집 목록에서 불러오지 않은 원문 {list.missing}건은 [수집 풀]에서 볼 수 있습니다.
+          </p>
+        )}
+      </div>
+    );
+  };
 
   const handlePreviewAi = async () => {
     if (!commentText.trim()) {
@@ -159,7 +377,7 @@ export function RightInspector({
         >
           <span>근거</span>
           <span className="text-[14px] tabular-nums text-ink-subtle">
-            {linkedSources.length}
+            {evidenceCount}
           </span>
         </button>
 
@@ -182,127 +400,56 @@ export function RightInspector({
       <div className="flex-1 overflow-y-auto p-3.5">
         {activeTab === "EVIDENCE" && (
           <div>
-            <p className="mb-3 text-[14px] leading-relaxed text-ink-subtle">
-              {SECTION_LABELS[slide.section_code]} 장표에 인용된 근거 자료입니다.
-            </p>
-
-            {linkedSources.length === 0 ? (
-              <p className="py-8 text-center text-[14px] text-ink-subtle">
-                연결된 텍스트 원문이 없습니다.
-              </p>
-            ) : (
-              <div className="divide-y divide-line">
-                {linkedSources.map((src) => {
-                  const isFocused = focusedFactId === src.id;
-                  return (
-                    <div
-                      key={src.id}
-                      className={`py-3 ${
-                        isFocused ? "-mx-2 rounded-[8px] bg-surface px-2" : ""
-                      }`}
-                    >
+            {evidenceGroups.length > 0 ? (
+              <>
+                <p className="mb-1 text-[14px] leading-relaxed text-ink-subtle">
+                  장표 요소별로 쓰인 자료입니다. 정량은 게시글 건수를 센 결과, 정성은 원문 인용이나 AI 요약입니다.
+                </p>
+                <div className="divide-y divide-line">
+                  {evidenceGroups.map(({ group, direct, reference }, idx) => (
+                    <section key={`${group.element}-${idx}`} className="py-3">
                       <div className="flex items-center justify-between gap-2">
-                        <span className="text-[14px] text-ink-muted">
-                          {channelDisplayName(src.channel)}
-                        </span>
-                        <StatusBadge
-                          tone={
-                            src.review_status === "APPROVED"
-                              ? "teal"
-                              : src.review_status === "REJECTED"
-                                ? "coral"
-                                : "amber"
-                          }
-                        >
-                          {src.review_status === "APPROVED"
-                            ? "승인됨"
-                            : src.review_status === "REJECTED"
-                              ? "제외됨"
-                              : "검토 대기"}
+                        <h4 className="text-[14px] font-semibold text-ink">
+                          {elementLabel(group.element)}
+                          <span className="ml-1.5 font-normal text-ink-muted">
+                            {group.label}
+                          </span>
+                        </h4>
+                        <StatusBadge tone={group.data_type === "QUANT" ? "obsidian" : "slate"}>
+                          {dataTypeLabel(group)}
                         </StatusBadge>
                       </div>
-
-                      <h5 className="mt-1 text-[14px] font-semibold text-ink">
-                        {src.title}
-                      </h5>
-
-                      {src.thumbnail_url && (
-                        <button
-                          type="button"
-                          onClick={() => openEvidenceDrawer(src)}
-                          className="mt-2 block w-full overflow-hidden rounded-[8px] border border-line bg-surface cursor-pointer"
-                        >
-                          <img
-                            src={src.thumbnail_url}
-                            alt={src.title}
-                            className="h-28 w-full object-cover"
-                          />
-                        </button>
+                      <p className="mt-1 text-[14px] leading-relaxed text-ink-muted">
+                        {group.method}
+                      </p>
+                      {renderSourceList(`${idx}-direct`, "직접 사용", direct, false)}
+                      {renderSourceList(
+                        `${idx}-reference`,
+                        "AI 참고",
+                        reference,
+                        direct.found.length + direct.missing > 0
                       )}
-
-                      {src.evidence_quote && (
-                        <blockquote className="mt-1.5 rounded-[8px] bg-surface px-2.5 py-1.5 text-[14px] leading-relaxed text-ink">
-                          “<InlineMarkdown text={src.evidence_quote} />”
-                        </blockquote>
-                      )}
-
-                      {src.content && (
-                        <p className="mt-1.5 line-clamp-3 text-[14px] leading-relaxed text-ink-muted">
-                          {stripMarkdownInline(src.content)}
-                        </p>
-                      )}
-
-                      <div className="mt-2 flex items-center justify-between gap-2">
-                        <div className="flex items-center gap-2.5">
-                          <button
-                            type="button"
-                            onClick={() => openEvidenceDrawer(src)}
-                            className="inline-flex items-center gap-1 rounded-[8px] border border-line bg-white px-2 py-0.5 text-[14px] text-ink hover:bg-surface cursor-pointer"
-                          >
-                            <FileText className="h-3 w-3" />
-                            원문 보기
-                          </button>
-                          {src.source_url ? (
-                            <a
-                              href={src.source_url}
-                              target="_blank"
-                              rel="noreferrer"
-                              className="inline-flex items-center gap-1 text-[14px] text-ink-muted hover:text-ink hover:underline"
-                            >
-                              원문 링크
-                              <ExternalLink className="h-3 w-3" />
-                            </a>
-                          ) : (
-                            <span className="text-[14px] text-ink-subtle">
-                              {src.published_at ?? ""}
-                            </span>
-                          )}
-                        </div>
-
-                        {src.review_status !== "APPROVED" && (
-                          <button
-                            type="button"
-                            onClick={() => {
-                              bulkUpdateSourceStatus(bundle.project.id, {
-                                sourceIds: [src.id],
-                                reviewStatus: "APPROVED",
-                              });
-                              pushToast({
-                                tone: "success",
-                                title: "근거 자료가 승인되었습니다.",
-                              });
-                            }}
-                            className="inline-flex items-center gap-1 rounded-[8px] bg-ink px-2 py-1 text-[14px] text-white hover:bg-ink-muted cursor-pointer"
-                          >
-                            <Check className="h-3 w-3" />
-                            근거 승인
-                          </button>
-                        )}
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
+                    </section>
+                  ))}
+                </div>
+              </>
+            ) : (
+              <>
+                <p className="mb-3 text-[14px] leading-relaxed text-ink-subtle">
+                  {fallback?.cited
+                    ? "핵심 발견에 출처로 연결된 자료입니다."
+                    : `${SECTION_LABELS[slide.section_code]} 목차에서 수집한 자료입니다. 이 장표는 요소별 근거 정보가 없어, 장표를 다시 생성하면 차트와 표에 쓰인 자료를 나눠 볼 수 있습니다.`}
+                </p>
+                {!fallback || fallback.sources.length === 0 ? (
+                  <p className="py-8 text-center text-[14px] text-ink-subtle">
+                    연결된 텍스트 원문이 없습니다.
+                  </p>
+                ) : (
+                  <div className="divide-y divide-line">
+                    {fallback.sources.map(renderSourceCard)}
+                  </div>
+                )}
+              </>
             )}
           </div>
         )}
