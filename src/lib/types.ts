@@ -250,6 +250,20 @@ export interface AsIsToBeContent {
   linked_fact_ids: string[];
 }
 
+/** 장표 한 요소(차트·표·핵심 발견)가 어떤 원문으로 만들어졌는지 (BE evidence_map) */
+export interface EvidenceGroup {
+  element: "CHART" | "TABLE" | "BULLETS" | string;
+  label: string;
+  /** QUANT: 게시글 건수 집계 · QUAL: 원문 인용 또는 AI 요약 */
+  data_type: "QUANT" | "QUAL" | string;
+  method: string;
+  ai_written: boolean;
+  /** 이 요소에 직접 쓰인 원문 id */
+  source_ids: string[];
+  /** AI 가 참고만 한 원문 id */
+  reference_source_ids: string[];
+}
+
 export interface SlideDraft {
   id: string;
   project_id: string;
@@ -264,6 +278,8 @@ export interface SlideDraft {
   visual_assets: SlideVisualAsset[];
   as_is_to_be?: AsIsToBeContent | null;
   footnote?: string | null;
+  /** 요소별 근거 지도. 이 기능 이전에 만든 장표는 비어 있다 */
+  evidence_map?: EvidenceGroup[];
   review_status: SlideReviewStatus;
   latest_comment_status?: string | null;
   qc_flag?: string | null;
