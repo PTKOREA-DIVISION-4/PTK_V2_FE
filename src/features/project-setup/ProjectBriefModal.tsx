@@ -3,7 +3,8 @@
 import React, { useState } from "react";
 import { Plus, Trash2 } from "lucide-react";
 import { useFactbookStore } from "@/lib/store";
-import { ProjectBundle, type SnsPlatform } from "@/lib/types";
+import { ProjectBundle } from "@/lib/types";
+import { detectSnsPlatform } from "@/lib/snsPlatform";
 import { Modal } from "@/components/ui/Modal";
 import { AsyncActionButton } from "@/components/ui/AsyncActionButton";
 import { StatusBadge } from "@/components/ui/StatusBadge";
@@ -17,14 +18,6 @@ function normalizeSnsUrl(raw: string): string {
   if (trimmed.startsWith("@")) return `https://www.instagram.com/${trimmed.slice(1)}/`;
   if (/^[A-Za-z0-9._-]+$/.test(trimmed)) return `https://www.instagram.com/${trimmed}/`;
   return `https://${trimmed}`;
-}
-
-function detectSnsPlatform(url: string): SnsPlatform {
-  const lower = url.toLowerCase();
-  if (lower.includes("instagram.com")) return "INSTAGRAM";
-  if (lower.includes("youtube.com") || lower.includes("youtu.be")) return "YOUTUBE";
-  if (lower.includes("tiktok.com")) return "TIKTOK";
-  return "OTHER";
 }
 
 function extractSnsHandle(url: string): string {

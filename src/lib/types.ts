@@ -39,7 +39,7 @@ export type QcSeverity = "PASS" | "WARNING" | "BLOCKER";
 
 export type OwnerType = "OWN" | "COMPETITOR" | "INDUSTRY";
 
-export type SnsPlatform = "INSTAGRAM" | "YOUTUBE" | "TIKTOK" | "OTHER";
+export type SnsPlatform = "INSTAGRAM" | "YOUTUBE" | "TIKTOK" | "X" | "FACEBOOK" | "OTHER";
 
 export type KeywordGroupType = "OWN" | "COMPETITOR" | "INDUSTRY";
 

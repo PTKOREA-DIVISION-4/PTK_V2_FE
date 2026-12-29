@@ -28,6 +28,7 @@ import {
   ReviewStatus,
   SectionCode,
   SlideDraft,
+  SnsPlatform,
   SnsTopPost,
   SourceFacetCounts,
   SourceItemDetail,
@@ -52,7 +53,7 @@ export interface CreateProjectWizardInput {
   sns_accounts: {
     owner_type: "OWN" | "COMPETITOR";
     brand_label: string;
-    platform: "INSTAGRAM" | "YOUTUBE" | "TIKTOK" | "OTHER";
+    platform: SnsPlatform;
     account_url: string;
     handle: string;
   }[];

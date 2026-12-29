@@ -8,13 +8,16 @@ import {
   CheckCircle2,
   ExternalLink,
   Eye,
+  Facebook,
   Filter,
   Heart,
   Info,
   Instagram,
   MessageCircle,
   RefreshCw,
+  Music2,
   Search,
+  Twitter,
   Video,
   X,
   Youtube,
@@ -65,6 +68,18 @@ function getPlatformBadgeMeta(platform: string) {
     return {
       label: "Instagram",
       Icon: Instagram,
+      pillClass: "border-line bg-surface text-ink",
+      iconClass: "text-ink-muted",
+    };
+  }
+  const global = {
+    TIKTOK: { label: "TikTok", Icon: Music2 },
+    X: { label: "X", Icon: Twitter },
+    FACEBOOK: { label: "Facebook", Icon: Facebook },
+  }[key as "TIKTOK" | "X" | "FACEBOOK"];
+  if (global) {
+    return {
+      ...global,
       pillClass: "border-line bg-surface text-ink",
       iconClass: "text-ink-muted",
     };
