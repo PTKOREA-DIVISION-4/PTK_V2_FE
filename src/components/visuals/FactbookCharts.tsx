@@ -917,8 +917,10 @@ export interface HeatmapCell {
   brand: string;
   score: number;
   note?: string;
+  /** 크리에이티브 5기준 히트맵: 묶음별 평균(소수 1자리) — score 는 반올림 값 */
+  avg?: number;
   evidence_count?: number;
-  evidence?: Array<{ title?: string; channel?: string; source_url?: string | null }>;
+  evidence?: Array<{ title?: string; quote?: string; channel?: string; source_url?: string | null }>;
 }
 
 export function MarketingHeatmapChart({

@@ -3,6 +3,7 @@ import type {
   ProjectApiCostTotal,
   AnalysisTrack,
   CommentDiffResponse,
+  CreativeSummary,
   DataLabSeries,
   ExportRecord,
   JobStatusResponse,
@@ -21,6 +22,7 @@ import type {
   ReviewStatus,
   SectionCode,
   SlideDraft,
+  SnsCreativeScores,
   SnsTopPost,
   SourceFacetCounts,
   SourceItemDetail,
@@ -198,6 +200,7 @@ export interface BackendSnsPostItem {
   recent_interval_hours?: number | null;
   recent_growth_ratio?: number | null;
   rank_kind?: "TOP" | "BREAKOUT" | "KEYWORD";
+  creative?: SnsCreativeScores | null;
   media_asset?: {
     id: string;
     asset_type: string;
@@ -452,6 +455,7 @@ export const factbookApi = {
       creator_collabs: BackendSnsPostItem[];
       breakout_posts?: BackendSnsPostItem[];
       keyword_posts?: BackendSnsPostItem[];
+      creative_summary?: CreativeSummary | null;
     }>(`/api/v1/projects/${projectId}/sns-top5`),
 
   generateSlides: (

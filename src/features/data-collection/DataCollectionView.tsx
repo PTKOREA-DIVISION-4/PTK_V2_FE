@@ -43,6 +43,7 @@ import {
   SourcesTableSkeleton,
   effectiveSubtaskStatus,
 } from "@/features/data-collection/CollectionLoadingState";
+import { CreativeScoreRow, CreativeSummaryPanel } from "@/features/data-collection/CreativePanels";
 import { buildSourceUsageIndex, formatSourceUsage } from "@/lib/evidenceMap";
 import { useFactbookStore } from "@/lib/store";
 import {
@@ -1074,6 +1075,8 @@ export function DataCollectionView({
             </span>
           </div>
 
+          <CreativeSummaryPanel summary={bundle.sns_creative_summary} />
+
           {groupedSnsByCompany.length === 0 ? (
             <div className="rounded-[8px] border border-dashed border-line bg-white py-14 text-center text-[14px] text-ink-subtle">
               해당 조건의 SNS 인기 게시물이 없습니다.
@@ -1260,6 +1263,7 @@ export function DataCollectionView({
                                       <p className="line-clamp-2 text-[14px] leading-relaxed text-ink">
                                         {stripMarkdownInline(post.caption) || "(캡션 없음)"}
                                       </p>
+                                      <CreativeScoreRow creative={post.creative} />
                                     </div>
 
                                     {/* Metrics Footer */}

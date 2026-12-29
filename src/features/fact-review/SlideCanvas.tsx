@@ -636,11 +636,16 @@ function renderChartAsset(asset: SlideVisualAsset, bundle: ProjectBundle) {
               wrapCell={(axis, cell, node) => {
                 const ev = cell?.evidence?.[0];
                 if (!cell?.note && !ev) return node;
+                // 크리에이티브 5기준 히트맵: 평균 점수와 최고 평가 게시물의 근거를 보여 준다
+                const isCreative = asset.metadata?.kind === "CREATIVE_5";
                 return (
                   <EvidenceHoverWrap
                     evidence={{
-                      title: `${cell.brand} / ${axis} (${cell.score}점)`,
-                      quote: cell.note || undefined,
+                      title:
+                        isCreative && cell.avg != null
+                          ? `${cell.brand} / ${axis} (평균 ${cell.avg.toFixed(1)}점 · ${cell.evidence_count ?? 0}건)`
+                          : `${cell.brand} / ${axis} (${cell.score}점)`,
+                      quote: cell.note || (isCreative ? ev?.quote : undefined) || undefined,
                       fullContent: (cell.evidence ?? [])
                         .map((e) => e.title)
                         .filter(Boolean)
