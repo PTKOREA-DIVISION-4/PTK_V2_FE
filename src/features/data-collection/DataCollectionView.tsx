@@ -94,6 +94,12 @@ function getPlatformBadgeMeta(platform: string) {
   };
 }
 
+/** 키워드 발굴 게시물의 작성자 — BE 가 key_takeaway 에 "@작성자 | '검색어' 검색" 으로 넣어 준다 */
+function keywordAuthorOf(post: SnsTopPost): string {
+  const head = (post.key_takeaway || "").split(" | ")[0]?.trim() ?? "";
+  return head.startsWith("@") ? head : "";
+}
+
 function getReviewBadgeProps(status: ReviewStatus) {
   if (status === "APPROVED") {
     return { tone: "teal" as const, label: "승인됨" };
@@ -153,7 +159,7 @@ export function DataCollectionView({
   const [activeSource, setActiveSource] = useState<SourceItemDetail | null>(null);
 
   const [snsFilter, setSnsFilter] = useState<
-    "ALL" | "OWN" | "COMPETITOR" | "COLLAB"
+    "ALL" | "OWN" | "COMPETITOR" | "COLLAB" | "KEYWORD"
   >("ALL");
   const [snsPlatformFilter, setSnsPlatformFilter] = useState<string>("ALL");
   const [datalabMetric, setDatalabMetric] = useState<
@@ -202,8 +208,9 @@ export function DataCollectionView({
   const snsCardPosts = useMemo(() => {
     const topUrls = new Set(bundle.sns_top_posts.map((p) => p.post_url));
     const outside = (bundle.sns_breakout_posts ?? []).filter((p) => !topUrls.has(p.post_url));
-    return [...bundle.sns_top_posts, ...outside];
-  }, [bundle.sns_top_posts, bundle.sns_breakout_posts]);
+    // 키워드·해시태그 발굴 콘텐츠는 공식 계정 밖 게시물이라 별도 묶음으로 뒤에 붙인다
+    return [...bundle.sns_top_posts, ...outside, ...(bundle.sns_keyword_posts ?? [])];
+  }, [bundle.sns_top_posts, bundle.sns_breakout_posts, bundle.sns_keyword_posts]);
 
   const snsScopeCounts = useMemo(() => {
     const own = bundle.sns_top_posts.filter(
@@ -215,13 +222,21 @@ export function DataCollectionView({
     const collab = bundle.sns_top_posts.filter(
       (p) => p.is_creator_collab || p.brand_label === collabLabel
     ).length;
+    const keywordPosts = bundle.sns_keyword_posts ?? [];
     const byPlatform: Record<string, number> = {};
-    for (const p of bundle.sns_top_posts) {
+    for (const p of [...bundle.sns_top_posts, ...keywordPosts]) {
       const k = p.platform.toUpperCase();
       byPlatform[k] = (byPlatform[k] ?? 0) + 1;
     }
-    return { total: bundle.sns_top_posts.length, own, comp, collab, byPlatform };
-  }, [bundle.sns_top_posts, collabLabel]);
+    return {
+      total: bundle.sns_top_posts.length + keywordPosts.length,
+      own,
+      comp,
+      collab,
+      keyword: keywordPosts.length,
+      byPlatform,
+    };
+  }, [bundle.sns_top_posts, bundle.sns_keyword_posts, collabLabel]);
 
   const filteredSnsPosts = useMemo(() => {
     return snsCardPosts.filter((post) => {
@@ -243,6 +258,9 @@ export function DataCollectionView({
       ) {
         return false;
       }
+      if (snsFilter === "KEYWORD" && post.rank_kind !== "KEYWORD") {
+        return false;
+      }
       if (
         snsPlatformFilter !== "ALL" &&
         post.platform.toUpperCase() !== snsPlatformFilter
@@ -261,7 +279,7 @@ export function DataCollectionView({
     type CompanyGroup = {
       key: string;
       brandLabel: string;
-      role: "OWN" | "COMPETITOR" | "COLLAB";
+      role: "OWN" | "COMPETITOR" | "COLLAB" | "KEYWORD";
       roleLabel: string;
       totalCount: number;
       platforms: PlatformLane[];
@@ -269,24 +287,29 @@ export function DataCollectionView({
 
     const companyMap = new Map<string, {
       brandLabel: string;
-      role: "OWN" | "COMPETITOR" | "COLLAB";
+      role: "OWN" | "COMPETITOR" | "COLLAB" | "KEYWORD";
       roleLabel: string;
       platformMap: Map<string, SnsTopPost[]>;
     }>();
 
     for (const post of filteredSnsPosts) {
       const isCollabBucket = post.brand_label === collabLabel;
-      const role: "OWN" | "COMPETITOR" | "COLLAB" = isCollabBucket
-        ? "COLLAB"
-        : post.owner_type === "OWN"
-          ? "OWN"
-          : "COMPETITOR";
+      const role: "OWN" | "COMPETITOR" | "COLLAB" | "KEYWORD" =
+        post.rank_kind === "KEYWORD"
+          ? "KEYWORD"
+          : isCollabBucket
+            ? "COLLAB"
+            : post.owner_type === "OWN"
+              ? "OWN"
+              : "COMPETITOR";
       const roleLabel =
         role === "OWN"
           ? "자사 공식"
           : role === "COMPETITOR"
             ? "경쟁사 공식"
-            : "크리에이터 협업";
+            : role === "KEYWORD"
+              ? "키워드·해시태그 발굴"
+              : "크리에이터 협업";
       const key = `${role}:${post.brand_label}`;
       if (!companyMap.has(key)) {
         companyMap.set(key, {
@@ -303,10 +326,11 @@ export function DataCollectionView({
       bucket.platformMap.set(platKey, arr);
     }
 
-    const roleOrder: Record<"OWN" | "COMPETITOR" | "COLLAB", number> = {
+    const roleOrder: Record<"OWN" | "COMPETITOR" | "COLLAB" | "KEYWORD", number> = {
       OWN: 0,
       COMPETITOR: 1,
       COLLAB: 2,
+      KEYWORD: 3,
     };
 
     const result: CompanyGroup[] = [];
@@ -985,6 +1009,9 @@ export function DataCollectionView({
                     { key: "OWN", label: `자사 · ${bundle.project.brand_name} (${snsScopeCounts.own})` },
                     { key: "COMPETITOR", label: `경쟁사 (${snsScopeCounts.comp})` },
                     { key: "COLLAB", label: `협업·광고 (${snsScopeCounts.collab})` },
+                    ...(snsScopeCounts.keyword > 0
+                      ? [{ key: "KEYWORD", label: `키워드 발굴 (${snsScopeCounts.keyword})` } as const]
+                      : []),
                   ] as const
                 ).map((item) => (
                   <button
@@ -1078,7 +1105,7 @@ export function DataCollectionView({
                           {company.roleLabel}
                         </span>
                         <h3 className="text-[16px] font-semibold text-ink">
-                          {company.brandLabel}
+                          {company.role === "KEYWORD" ? `'${company.brandLabel}' 검색` : company.brandLabel}
                         </h3>
                         <span className="text-[14px] text-ink-muted tabular-nums">
                           총 {company.totalCount}건
@@ -1118,18 +1145,31 @@ export function DataCollectionView({
                                   {platMeta.label}
                                 </span>
                                 <span className="text-[14px] font-semibold text-ink">
-                                  {company.brandLabel} · {platMeta.label} 인기 TOP {lane.posts.length}
+                                  {company.role === "KEYWORD"
+                                    ? `'${company.brandLabel}' · ${platMeta.label} 발굴 ${lane.posts.length}건`
+                                    : `${company.brandLabel} · ${platMeta.label} 인기 TOP ${lane.posts.length}`}
                                 </span>
                               </div>
                               <span className="text-[14px] text-ink-subtle">
-                                참여 지표 산식 정렬
+                                {company.role === "KEYWORD"
+                                  ? "공식 계정 밖 · 하루 평균 조회 순"
+                                  : "참여 지표 산식 정렬"}
                               </span>
                             </div>
 
                             <div className="grid gap-3.5 md:grid-cols-2 lg:grid-cols-3">
                               {lane.posts.map((post: SnsTopPost) => {
-                                const breakout = breakoutByUrl.get(post.post_url);
+                                const isKeyword = post.rank_kind === "KEYWORD";
+                                // 키워드 발굴 게시물은 자기 최근 증가 배수(2배 이상)를 급증 배지로 쓴다
+                                const breakout = isKeyword
+                                  ? (post.recent_growth_ratio ?? 0) >= 2
+                                    ? post
+                                    : undefined
+                                  : breakoutByUrl.get(post.post_url);
                                 const isBreakoutOnly = post.rank_kind === "BREAKOUT";
+                                const keywordAuthor = isKeyword ? keywordAuthorOf(post) : "";
+                                // 유튜브 검색 결과는 좋아요·댓글 수를 주지 않는다 — 0 으로 보이지 않게 숨긴다
+                                const hideReactions = isKeyword && post.likes + post.comments === 0;
                                 const shares = post.shares ?? 0;
                                 // 급성장 근거: 누적 배수와 최근 증가 배수 중 큰 쪽
                                 const cumRatio = breakout?.breakout_ratio ?? 0;
@@ -1160,10 +1200,14 @@ export function DataCollectionView({
                                             : "bg-ink"
                                         }`}
                                       >
-                                        {isBreakoutOnly ? `급성장 ${post.rank_order}` : `TOP ${post.rank_order}`}
+                                        {isKeyword
+                                          ? `키워드 ${post.rank_order}`
+                                          : isBreakoutOnly
+                                            ? `급성장 ${post.rank_order}`
+                                            : `TOP ${post.rank_order}`}
                                       </span>
                                       <span className="truncate text-[14px] font-semibold text-ink">
-                                        {post.brand_label}
+                                        {isKeyword ? keywordAuthor || post.brand_label : post.brand_label}
                                       </span>
                                     </div>
                                     <div className="flex shrink-0 items-center gap-1.5">
@@ -1227,14 +1271,23 @@ export function DataCollectionView({
                                             {post.views.toLocaleString()}
                                           </span>
                                         )}
-                                        <span className="inline-flex items-center gap-1">
-                                          <Heart className="h-3.5 w-3.5 text-negative" />
-                                          {post.likes.toLocaleString()}
-                                        </span>
-                                        <span className="inline-flex items-center gap-1">
-                                          <MessageCircle className="h-3.5 w-3.5 text-ink-subtle" />
-                                          {post.comments.toLocaleString()}
-                                        </span>
+                                        {!hideReactions && (
+                                          <>
+                                            <span className="inline-flex items-center gap-1">
+                                              <Heart className="h-3.5 w-3.5 text-negative" />
+                                              {post.likes.toLocaleString()}
+                                            </span>
+                                            <span className="inline-flex items-center gap-1">
+                                              <MessageCircle className="h-3.5 w-3.5 text-ink-subtle" />
+                                              {post.comments.toLocaleString()}
+                                            </span>
+                                          </>
+                                        )}
+                                        {isKeyword && post.views_per_day ? (
+                                          <span className="text-ink-subtle" title="게시 후 하루 평균 조회">
+                                            일평균 {Math.round(post.views_per_day).toLocaleString()}
+                                          </span>
+                                        ) : null}
                                         {shares > 0 && (
                                           <span className="inline-flex items-center gap-1" title="공유 수">
                                             <Share2 className="h-3.5 w-3.5 text-ink-subtle" />

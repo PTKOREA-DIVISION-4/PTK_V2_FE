@@ -177,7 +177,7 @@ export interface BackendSourceListResponse {
 
 export interface BackendSnsPostItem {
   id: string;
-  owner_type: "OWN" | "COMPETITOR";
+  owner_type: "OWN" | "COMPETITOR" | "INDUSTRY";
   brand_label: string;
   platform: SnsTopPost["platform"];
   post_url: string;
@@ -197,7 +197,7 @@ export interface BackendSnsPostItem {
   recent_growth_pct?: number | null;
   recent_interval_hours?: number | null;
   recent_growth_ratio?: number | null;
-  rank_kind?: "TOP" | "BREAKOUT";
+  rank_kind?: "TOP" | "BREAKOUT" | "KEYWORD";
   media_asset?: {
     id: string;
     asset_type: string;
@@ -451,6 +451,7 @@ export const factbookApi = {
       competitor_top_posts: BackendSnsPostItem[];
       creator_collabs: BackendSnsPostItem[];
       breakout_posts?: BackendSnsPostItem[];
+      keyword_posts?: BackendSnsPostItem[];
     }>(`/api/v1/projects/${projectId}/sns-top5`),
 
   generateSlides: (
