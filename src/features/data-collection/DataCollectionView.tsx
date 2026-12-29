@@ -1131,6 +1131,13 @@ export function DataCollectionView({
                                 const breakout = breakoutByUrl.get(post.post_url);
                                 const isBreakoutOnly = post.rank_kind === "BREAKOUT";
                                 const shares = post.shares ?? 0;
+                                // 급성장 근거: 누적 배수와 최근 증가 배수 중 큰 쪽
+                                const cumRatio = breakout?.breakout_ratio ?? 0;
+                                const recentRatio = breakout?.recent_growth_ratio ?? 0;
+                                const badgeRatio = Math.max(cumRatio, recentRatio);
+                                const badgeIsRecent = recentRatio > cumRatio;
+                                const basisWord = (breakout ?? post).growth_basis === "reactions" ? "반응" : "조회";
+                                const recentDelta = post.recent_delta ?? null;
                                 return (
                                 <article
                                   key={post.id}
@@ -1160,17 +1167,21 @@ export function DataCollectionView({
                                       </span>
                                     </div>
                                     <div className="flex shrink-0 items-center gap-1.5">
-                                      {breakout?.breakout_ratio ? (
+                                      {breakout && badgeRatio > 0 ? (
                                         <span
                                           className="inline-flex items-center gap-1 rounded-[8px] border border-emphasis-line bg-emphasis-soft px-1.5 py-0.5 text-[12px] font-semibold text-emphasis tabular-nums"
-                                          title={`계정 기간 내 게시물 중앙값 대비 ${breakout.growth_basis === "reactions" ? "반응(좋아요+댓글+공유)" : "조회수"} ${breakout.breakout_ratio.toFixed(1)}배${
-                                            breakout.views_per_day
-                                              ? ` · 하루 평균 ${breakout.growth_basis === "reactions" ? "반응" : "조회"} ${Math.round(breakout.views_per_day).toLocaleString()}`
-                                              : ""
-                                          }`}
+                                          title={
+                                            badgeIsRecent
+                                              ? `직전 수집 이후 하루 평균 ${basisWord} 증가량이 계정 평소(중앙값)의 ${recentRatio.toFixed(1)}배`
+                                              : `계정 기간 내 게시물 중앙값 대비 ${basisWord} ${cumRatio.toFixed(1)}배${
+                                                  breakout.views_per_day
+                                                    ? ` · 하루 평균 ${basisWord} ${Math.round(breakout.views_per_day).toLocaleString()}`
+                                                    : ""
+                                                }`
+                                          }
                                         >
                                           <TrendingUp className="h-3 w-3" />
-                                          급성장 {breakout.breakout_ratio.toFixed(1)}배
+                                          {badgeIsRecent ? "최근 급증" : "급성장"} {badgeRatio.toFixed(1)}배
                                         </span>
                                       ) : null}
                                       {post.is_creator_collab && (
@@ -1228,6 +1239,21 @@ export function DataCollectionView({
                                           <span className="inline-flex items-center gap-1" title="공유 수">
                                             <Share2 className="h-3.5 w-3.5 text-ink-subtle" />
                                             {shares.toLocaleString()}
+                                          </span>
+                                        )}
+                                        {recentDelta !== null && recentDelta > 0 && (
+                                          <span
+                                            className={`inline-flex items-center gap-0.5 ${
+                                              post.recent_growth_ratio ? "font-semibold text-emphasis" : "text-ink-subtle"
+                                            }`}
+                                            title={`직전 수집(${Math.round(post.recent_interval_hours ?? 0)}시간 전) 대비 ${basisWord} +${recentDelta.toLocaleString()}${
+                                              post.recent_growth_pct != null ? ` (+${post.recent_growth_pct}%)` : ""
+                                            }`}
+                                          >
+                                            <TrendingUp className="h-3.5 w-3.5" />+
+                                            {post.recent_growth_pct != null && post.recent_growth_pct >= 1
+                                              ? `${Math.round(post.recent_growth_pct)}%`
+                                              : recentDelta.toLocaleString()}
                                           </span>
                                         )}
                                       </div>

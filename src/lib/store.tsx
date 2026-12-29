@@ -214,6 +214,10 @@ function mapSnsPosts(projectId: string, items: BackendSnsPostItem[]): SnsTopPost
     views_per_day: p.views_per_day ?? null,
     breakout_ratio: p.breakout_ratio ?? null,
     growth_basis: p.growth_basis ?? null,
+    recent_delta: p.recent_delta ?? null,
+    recent_growth_pct: p.recent_growth_pct ?? null,
+    recent_interval_hours: p.recent_interval_hours ?? null,
+    recent_growth_ratio: p.recent_growth_ratio ?? null,
     rank_kind: p.rank_kind ?? "TOP",
   }));
 }
