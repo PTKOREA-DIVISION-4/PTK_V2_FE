@@ -922,8 +922,20 @@ export function SlideCanvas({
         .slice(0, 5);
     }
     if (slide.slide_type === "OWN_SNS_TOP5") {
+      // 틱톡·X·페이스북은 플랫폼마다 장표가 따로 있다 — 카드에 적힌 플랫폼 게시물만 고른다
+      const slidePlatforms = new Set(
+        slide.visual_assets
+          .filter((a) => a.asset_type === "SNS_TOP5_CARD")
+          .map((a) => String(a.metadata?.platform || "").trim().toUpperCase())
+          .filter(Boolean)
+      );
       return bundle.sns_top_posts
-        .filter((p) => p.owner_type === "OWN" && p.brand_label !== collabLabel)
+        .filter(
+          (p) =>
+            p.owner_type === "OWN" &&
+            p.brand_label !== collabLabel &&
+            (slidePlatforms.size === 0 || slidePlatforms.has(p.platform.toUpperCase()))
+        )
         .slice(0, 5);
     }
     if (slide.slide_type === "OWN_CREATOR_COLLABS") {
