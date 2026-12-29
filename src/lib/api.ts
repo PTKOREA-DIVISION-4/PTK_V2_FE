@@ -189,6 +189,11 @@ export interface BackendSnsPostItem {
   engagement_score: number;
   rank_order: number;
   is_creator_collab: boolean;
+  shares?: number;
+  views_per_day?: number | null;
+  breakout_ratio?: number | null;
+  growth_basis?: "views" | "reactions" | null;
+  rank_kind?: "TOP" | "BREAKOUT";
   media_asset?: {
     id: string;
     asset_type: string;
@@ -441,6 +446,7 @@ export const factbookApi = {
       own_top_posts: BackendSnsPostItem[];
       competitor_top_posts: BackendSnsPostItem[];
       creator_collabs: BackendSnsPostItem[];
+      breakout_posts?: BackendSnsPostItem[];
     }>(`/api/v1/projects/${projectId}/sns-top5`),
 
   generateSlides: (
