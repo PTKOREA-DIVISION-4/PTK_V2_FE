@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useContext, useEffect, useRef, useState } from "react";
+import { ExternalLink, PlayCircle } from "lucide-react";
 import {
   type HeatmapCell,
   DataLabSosBarChart,
@@ -30,6 +31,8 @@ import type {
 } from "@/features/fact-review/SlideFormatToolbar";
 import { resolveMediaUrl } from "@/lib/api";
 import {
+  AWARD_CASE_ITEMS,
+  AWARD_NO_PUBLIC_DATA,
   SECTION_LABELS,
   SECTION_ORDER,
   type ProjectBundle,
@@ -1690,7 +1693,7 @@ export function SlideCanvas({
                   </>
                 );
               })()}
-              {slide.slide_type === "TREND_BENCHMARK_CASE_DETAIL" && (() => {
+              {(slide.slide_type === "TREND_BENCHMARK_CASE_DETAIL" || slide.slide_type === "AWARD_CASE_DETAIL") && (() => {
                 const caseMeta = slide.visual_assets.find(
                   (a) => a.asset_type === "TREND_CASE_DETAIL"
                 )?.metadata;
@@ -3288,7 +3291,7 @@ export function SlideCanvas({
                 </div>
               );
             })()
-          ) : slide.slide_type === "TREND_BENCHMARK_CASE_DETAIL" && hasTable && slide.table && slide.table.rows.length > 0 ? (
+          ) : (slide.slide_type === "TREND_BENCHMARK_CASE_DETAIL" || slide.slide_type === "AWARD_CASE_DETAIL") && hasTable && slide.table && slide.table.rows.length > 0 ? (
             (() => {
               const caseAsset = slide.visual_assets.find(
                 (a) => a.asset_type === "TREND_CASE_DETAIL"
@@ -3309,51 +3312,95 @@ export function SlideCanvas({
                     .filter((img): img is { url: string; caption: string; channel: string } => Boolean(img.url))
                     .slice(0, 2)
                 : [];
-              const rows = slide.table!.rows.slice(0, 4);
+              // 광고제 수상작: 11개 항목을 5·6행으로 나눈 장표, 항목별 출처(item_sources)·케이스 필름 링크
+              const isAward = slide.slide_type === "AWARD_CASE_DETAIL";
+              const itemSources = (meta.item_sources ?? {}) as Record<string, unknown>;
+              const caseFilmUrl = typeof meta.case_film_url === "string" ? meta.case_film_url : "";
+              const sourceForLabel = (label: string): string | null => {
+                if (!isAward) return null;
+                const key = AWARD_CASE_ITEMS.find((it) => it.label === label.trim())?.key;
+                const url = key ? itemSources[key] : null;
+                return typeof url === "string" && url ? url : null;
+              };
+              const rows = slide.table!.rows.slice(0, isAward ? 6 : 4);
+              const rowFont = isAward && rows.length > 5 ? 15 : 16;
               const detailPanel = (
                 <div className="flex h-full min-h-0 flex-col">
-                  {(campName || targetCh) && (
+                  {(campName || targetCh || caseFilmUrl) && (
                     <div className="mb-2 flex shrink-0 flex-wrap items-center gap-2 text-[14px] font-semibold text-ink-muted">
                       {campName && <span className="text-ink">{campName}</span>}
                       {campName && targetCh && <span className="text-ink-subtle">|</span>}
-                      {targetCh && <span>{targetCh}</span>}
+                      {targetCh && <span className="min-w-0 truncate">{targetCh}</span>}
+                      {caseFilmUrl && (
+                        <a
+                          href={caseFilmUrl}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="ml-auto inline-flex shrink-0 items-center gap-1 text-emphasis hover:underline"
+                        >
+                          <PlayCircle className="h-3.5 w-3.5" />
+                          케이스 필름
+                        </a>
+                      )}
                     </div>
                   )}
                   <div className="flex min-h-0 flex-1 flex-col border-b border-line">
                     {rows.map((row, rIdx) => {
                       const label = displayCellText(row[0]);
                       const detail = displayCellText(row[1]);
-                      const isApply = rIdx === rows.length - 1 || label.includes("적용");
+                      const isApply = isAward
+                        ? label.trim() === "Implication"
+                        : rIdx === rows.length - 1 || label.includes("적용");
+                      const rowSource = sourceForLabel(label);
+                      const isMissing = isAward && detail.trim() === AWARD_NO_PUBLIC_DATA;
                       return (
                         <div
                           key={rIdx}
-                          className={`grid min-h-0 flex-1 items-center gap-4 border-t py-2.5 ${
+                          className={`grid min-h-0 flex-1 items-center gap-4 border-t ${isAward ? "py-2" : "py-2.5"} ${
                             isApply ? "border-emphasis" : "border-line"
                           }`}
-                          style={{ gridTemplateColumns: "184px minmax(0, 1fr)" }}
+                          style={{ gridTemplateColumns: isAward ? "184px minmax(0, 1fr) 16px" : "184px minmax(0, 1fr)" }}
                         >
                           <span
-                            className={`break-keep text-[16px] font-semibold leading-snug ${
+                            className={`break-keep font-semibold leading-snug ${
                               isApply ? "text-emphasis" : "text-ink"
                             }`}
+                            style={{ fontSize: rowFont }}
                           >
                             {label}
                           </span>
                           <div
-                            className={`break-keep whitespace-pre-line text-[16px] leading-[1.48] ${
-                              isApply ? "font-medium text-ink" : "text-ink"
+                            className={`break-keep whitespace-pre-line leading-[1.48] ${
+                              isApply ? "font-medium text-ink" : isMissing ? "text-ink-subtle" : "text-ink"
                             }`}
+                            style={{ fontSize: rowFont }}
                           >
                             {isEditMode
                               ? editable({
                                   value: detail,
                                   slotKey: `trendcase.${rIdx}.1`,
                                   label,
-                                  fontSize: 16,
+                                  fontSize: rowFont,
                                   onCommit: (v) => commitTableCell(rIdx, 1, v),
                                 })
                               : renderFormattedTableCell(detail, label)}
                           </div>
+                          {isAward && (
+                            rowSource ? (
+                              <a
+                                href={rowSource}
+                                target="_blank"
+                                rel="noreferrer"
+                                aria-label={`${label} 출처 열기`}
+                                title={rowSource}
+                                className="text-ink-subtle hover:text-ink"
+                              >
+                                <ExternalLink className="h-3.5 w-3.5" />
+                              </a>
+                            ) : (
+                              <span />
+                            )
+                          )}
                         </div>
                       );
                     })}
