@@ -340,7 +340,7 @@ export function FactbookProvider({ children }: { children: React.ReactNode }) {
           await Promise.allSettled([
             factbookApi.getProjectSummary(projectId),
             factbookApi.getResearchPlan(projectId),
-            factbookApi.listSources(projectId, 200),
+            factbookApi.listSources(projectId),
             factbookApi.getDatalab(projectId),
             factbookApi.getSnsTop5(projectId),
             factbookApi.listSlides(projectId),
@@ -478,7 +478,7 @@ export function FactbookProvider({ children }: { children: React.ReactNode }) {
           if (completedNow > lastCompletedCount && completedNow > 0) {
             lastCompletedCount = completedNow;
             void Promise.allSettled([
-              factbookApi.listSources(projectId, 200),
+              factbookApi.listSources(projectId),
               factbookApi.getDatalab(projectId),
               factbookApi.getSnsTop5(projectId),
               factbookApi.getAwardCases(projectId),
