@@ -33,6 +33,10 @@ import type {
 
 // 브라우저는 같은 도메인으로만 요청한다. 실제 백엔드 주소는 next.config.ts 의 rewrites 가
 // 서버 전용 환경변수 API_PROXY_TARGET 으로 전달하므로 번들에 남지 않는다.
+
+// 원문 목록 페이지 크기(서버 최대값)와 안전 상한 (200 × 25 = 5,000건)
+const SOURCE_PAGE_SIZE = 200;
+const SOURCE_MAX_PAGES = 25;
 export const API_BASE_URL = "";
 
 export class ApiError extends Error {
@@ -415,10 +419,24 @@ export const factbookApi = {
   cancelJob: (jobId: string) =>
     apiFetch<JobStatusResponse>(`/api/v1/jobs/${jobId}/cancel`, { method: "POST" }),
 
-  listSources: (projectId: string, pageSize = 200) =>
-    apiFetch<BackendSourceListResponse>(
+  /** 수집 원문 전체 목록. 서버는 한 번에 200건까지만 주므로 페이지를 이어 받아 합친다 (#134). */
+  listSources: async (projectId: string, pageSize = SOURCE_PAGE_SIZE): Promise<BackendSourceListResponse> => {
+    const first = await apiFetch<BackendSourceListResponse>(
       `/api/v1/projects/${projectId}/sources?page=1&page_size=${pageSize}`
-    ),
+    );
+    const items = [...first.items];
+    let lastCount = first.items.length;
+    for (let page = 2; page <= SOURCE_MAX_PAGES; page += 1) {
+      if (items.length >= first.total || lastCount < pageSize) break;
+      const next = await apiFetch<BackendSourceListResponse>(
+        `/api/v1/projects/${projectId}/sources?page=${page}&page_size=${pageSize}`
+      );
+      if (next.items.length === 0) break;
+      items.push(...next.items);
+      lastCount = next.items.length;
+    }
+    return { ...first, items, page: 1, page_size: items.length };
+  },
 
   getSourceDetail: (projectId: string, sourceId: string) =>
     apiFetch<SourceItemDetail>(`/api/v1/projects/${projectId}/sources/${sourceId}`),
