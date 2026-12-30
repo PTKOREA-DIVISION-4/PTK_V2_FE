@@ -154,6 +154,8 @@ export interface SourceItemDetail {
   evidence_quote?: string | null;
   highlight_spans: HighlightSpan[];
   sentiment: "POSITIVE" | "NEGATIVE" | "NEUTRAL" | "MIXED";
+  /** 소비자 게시글 반응 키워드 (같은 뜻끼리 묶은 대표 키워드). 판정 전·중립이면 없음 */
+  voc_keyword?: string | null;
   review_status: ReviewStatus;
   has_media: boolean;
   thumbnail_path?: string | null;

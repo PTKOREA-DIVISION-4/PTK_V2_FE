@@ -185,6 +185,7 @@ function mapSourceItems(
     evidence_quote: item.evidence_quote,
     highlight_spans: [],
     sentiment: item.sentiment,
+    voc_keyword: item.voc_keyword ?? null,
     review_status: item.review_status,
     has_media: item.has_media,
     thumbnail_path: item.thumbnail_path ?? null,
