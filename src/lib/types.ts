@@ -93,6 +93,8 @@ export interface Project {
   naver_shopping_category_id?: string | null;
   target_audience?: string | null;
   benchmark_brands?: string[];
+  /** 분석에서 제외할 브랜드 (이름이 비슷한 계열 브랜드). 최대 6개 */
+  excluded_brands?: string[];
   brief_note?: string | null;
   competitors: CompetitorTarget[];
   sns_accounts: SnsAccount[];
@@ -156,6 +158,8 @@ export interface SourceItemDetail {
   sentiment: "POSITIVE" | "NEGATIVE" | "NEUTRAL" | "MIXED";
   /** 소비자 게시글 반응 키워드 (같은 뜻끼리 묶은 대표 키워드). 판정 전·중립이면 없음 */
   voc_keyword?: string | null;
+  /** 분석 제외 브랜드 원문으로 판정돼 장표 생성에서 빠지는 원문 (판정은 장표 생성 때) */
+  brand_excluded?: boolean;
   review_status: ReviewStatus;
   has_media: boolean;
   thumbnail_path?: string | null;

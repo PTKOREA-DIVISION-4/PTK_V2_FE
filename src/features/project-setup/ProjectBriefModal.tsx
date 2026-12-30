@@ -51,6 +51,9 @@ export function ProjectBriefModal({
   const [benchmarkBrandsInput, setBenchmarkBrandsInput] = useState(
     (project.benchmark_brands || []).join(", ")
   );
+  const [excludedBrandsInput, setExcludedBrandsInput] = useState(
+    (project.excluded_brands || []).join(", ")
+  );
   const [briefNote, setBriefNote] = useState(project.brief_note || "");
   const [snsRows, setSnsRows] = useState<
     Array<{ owner_type: "OWN" | "COMPETITOR"; brand_label: string; account_url: string }>
@@ -64,6 +67,11 @@ export function ProjectBriefModal({
 
   const handleSave = async () => {
     const benchmark_brands = benchmarkBrandsInput
+      .split(",")
+      .map((s) => s.trim())
+      .filter(Boolean)
+      .slice(0, 6);
+    const excluded_brands = excludedBrandsInput
       .split(",")
       .map((s) => s.trim())
       .filter(Boolean)
@@ -90,6 +98,7 @@ export function ProjectBriefModal({
       period_end: periodEnd,
       target_audience: targetAudience.trim() || null,
       benchmark_brands,
+      excluded_brands,
       brief_note: briefNote.trim() || null,
       sns_accounts: validSns,
     });
@@ -220,6 +229,22 @@ export function ProjectBriefModal({
               className="w-full h-10 px-3 rounded-[8px] border border-line bg-white text-[14px] text-ink focus:outline-none focus:border-ink"
             />
           </div>
+        </div>
+
+        <div>
+          <label className="block text-[14px] text-ink-muted mb-1.5">
+            분석에서 제외할 브랜드 (쉼표 구분, 선택)
+          </label>
+          <input
+            type="text"
+            value={excludedBrandsInput}
+            onChange={(e) => setExcludedBrandsInput(e.target.value)}
+            placeholder={`예: ${project.brand_name} 레드`}
+            className="w-full h-10 px-3 rounded-[8px] border border-line bg-white text-[14px] text-ink focus:outline-none focus:border-ink"
+          />
+          <p className="mt-1 text-[13px] text-ink-subtle">
+            같은 그룹의 이름이 비슷한 브랜드(예: 자사 브랜드의 계열 라인)를 적으면, 그 브랜드만 다룬 원문은 장표 생성 때 분석에서 빠집니다. 변경 내용은 다음 장표 생성 때 반영됩니다.
+          </p>
         </div>
 
         <div>
