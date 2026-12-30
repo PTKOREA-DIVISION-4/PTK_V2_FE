@@ -168,6 +168,7 @@ export interface BackendSourceListResponse {
     published_at?: string | null;
     evidence_quote?: string | null;
     sentiment: SourceItemDetail["sentiment"];
+    voc_keyword?: string | null;
     review_status: ReviewStatus;
     has_media: boolean;
     thumbnail_path?: string | null;

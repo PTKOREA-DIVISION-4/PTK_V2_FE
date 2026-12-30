@@ -729,7 +729,7 @@ export function DataCollectionView({
                     <th className="w-36 whitespace-nowrap px-3 py-3">목차</th>
                     <th className="w-36 whitespace-nowrap px-3 py-3">채널</th>
                     <th className="px-3 py-3">제목 · 핵심 인용문</th>
-                    <th className="w-20 whitespace-nowrap px-3 py-3">감성</th>
+                    <th className="w-28 whitespace-nowrap px-3 py-3">감성 · 반응</th>
                     <th className="w-28 whitespace-nowrap px-3 py-3">상태</th>
                     <th className="w-28 whitespace-nowrap px-3 py-3">수집일</th>
                     <th className="w-36 whitespace-nowrap px-4 py-3 text-right">검수 액션</th>
@@ -800,6 +800,14 @@ export function DataCollectionView({
                         </td>
                         <td className="px-3 py-3 align-top">
                           <StatusBadge tone={sent.tone}>{sent.label}</StatusBadge>
+                          {src.voc_keyword && (
+                            <p
+                              className="mt-1 break-keep text-[13px] leading-snug text-ink-muted"
+                              title="AI 가 판정한 반응 키워드 (소비자 분석 4-3 키워드 순위에 집계)"
+                            >
+                              {src.voc_keyword}
+                            </p>
+                          )}
                         </td>
                         <td className="px-3 py-3 align-top">
                           <StatusBadge tone={rev.tone} dot>

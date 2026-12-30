@@ -1379,6 +1379,7 @@ export function SlideCanvas({
   const isAppendix = slide.slide_type === "APPENDIX_SOURCES";
   const isDataGap = slide.slide_type === "DATA_GAP";
   const isVocQuotes = slide.slide_type === "CONSUMER_VOC_VOICES";
+  const isVocKeywords = slide.slide_type === "CONSUMER_VOC_KEYWORDS";
   const isCompDetail = slide.slide_type === "COMPETITOR_DETAIL";
   const isBrandCompare = slide.slide_type === "CONSUMER_BRAND_COMPARE";
   const isHashtag3Way = chartAssets.some((a) => a.asset_type === "HASHTAG_3WAY_COMPARISON");
@@ -2905,6 +2906,65 @@ export function SlideCanvas({
                 bundle
               )}
             </div>
+          ) : isVocKeywords && hasTable && slide.table && slide.table.rows.length > 0 ? (
+            (() => {
+              // 4-3 반응 키워드 순위: 표 [구분, 반응 키워드, 언급 수, 비중] → 긍정·아쉬움 두 열 막대 (집계값이라 편집하지 않는다)
+              type KwRow = { keyword: string; count: number; countLabel: string; share: string };
+              const groups: { pos: KwRow[]; neg: KwRow[] } = { pos: [], neg: [] };
+              slide.table.rows.forEach((row) => {
+                const kind = String(row[0] ?? "").trim();
+                const keyword = String(row[1] ?? "").trim();
+                const countLabel = String(row[2] ?? "").trim();
+                const count = Number.parseInt(countLabel.replace(/[^0-9]/g, ""), 10) || 0;
+                if (!keyword) return;
+                const item = { keyword, count, countLabel, share: String(row[3] ?? "").trim() };
+                (kind === "긍정" ? groups.pos : groups.neg).push(item);
+              });
+              const maxCount = Math.max(1, ...groups.pos.map((r) => r.count), ...groups.neg.map((r) => r.count));
+              return (
+                <div className="grid h-full grid-cols-2 items-stretch gap-x-6">
+                  {[
+                    { title: "긍정 반응 키워드", items: groups.pos, accent: "text-ink border-ink", bar: "bg-ink" },
+                    { title: "아쉬움 반응 키워드 (부정, 혼합)", items: groups.neg, accent: "text-negative border-negative", bar: "bg-negative" },
+                  ].map((col) => (
+                    <div key={col.title} className="flex h-full min-h-0 flex-col border-b border-line">
+                      <div className={`shrink-0 border-t pt-2.5 pb-3 text-[16px] font-semibold ${col.accent}`}>
+                        {col.title}
+                      </div>
+                      {col.items.length === 0 ? (
+                        <div className="flex-1 border-t border-line pt-2.5 text-[17px] text-ink-muted">-</div>
+                      ) : (
+                        <div
+                          className="grid min-h-0 flex-1"
+                          style={{
+                            gridTemplateRows: `repeat(${Math.max(groups.pos.length, groups.neg.length, 1)}, minmax(0, 1fr))`,
+                          }}
+                        >
+                          {col.items.map((item, idx) => (
+                            <div key={item.keyword} className="flex min-h-0 items-center gap-3 border-t border-line">
+                              <span className="w-6 shrink-0 text-[15px] tabular-nums text-ink-subtle">{idx + 1}</span>
+                              <span className="w-[132px] shrink-0 break-keep text-[18px] font-semibold leading-snug text-ink">
+                                {item.keyword}
+                              </span>
+                              <div className="relative h-3 min-w-0 flex-1 bg-surface">
+                                <div
+                                  className={`absolute inset-y-0 left-0 ${col.bar}`}
+                                  style={{ width: `${Math.max(4, (item.count / maxCount) * 100)}%` }}
+                                />
+                              </div>
+                              <span className="w-[92px] shrink-0 text-right tabular-nums">
+                                <span className="text-[18px] font-semibold text-ink">{item.countLabel}</span>
+                                {item.share && <span className="ml-1.5 text-[14px] text-ink-muted">{item.share}</span>}
+                              </span>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              );
+            })()
           ) : isVocQuotes && hasTable && slide.table && slide.table.rows.length > 0 ? (
             (() => {
               const headers = slide.table.headers;
@@ -3016,9 +3076,26 @@ export function SlideCanvas({
                                   className="flex min-h-0 gap-3 border-t border-line pt-3"
                                 >
                                   <div className="min-w-0 flex-1">
-                                    <p className="break-keep text-[13px] font-semibold text-ink-muted">
-                                      {item.src}
-                                    </p>
+                                    {(() => {
+                                      // '키워드 N건, 채널' (4-3 키워드 순위 기준 대표 발화) → 키워드·건수를 칩으로 구분
+                                      const km = item.src.match(/^(.+?)\s(\d+건),\s*(.+)$/);
+                                      if (!km) {
+                                        return (
+                                          <p className="break-keep text-[13px] font-semibold text-ink-muted">{item.src}</p>
+                                        );
+                                      }
+                                      return (
+                                        <p className="flex flex-wrap items-center gap-x-2 break-keep text-[13px] font-semibold text-ink-muted">
+                                          <span
+                                            className={`rounded-[8px] border px-1.5 py-px ${cIdx === 0 ? "border-ink text-ink" : "border-negative text-negative"}`}
+                                            title="4-3 반응 키워드 순위의 키워드와 언급 수"
+                                          >
+                                            {km[1]} {km[2]}
+                                          </span>
+                                          <span>{km[3]}</span>
+                                        </p>
+                                      );
+                                    })()}
                                     {item.col >= 0 ? (
                                       <p className={`mt-0.5 break-keep leading-snug text-ink ${item.text.length <= 26 ? "text-[19px]" : item.text.length <= 52 ? "text-[17px]" : "text-[15px]"}`}>
                                         {isTwoColContrast ? null : <>&ldquo;</>}
