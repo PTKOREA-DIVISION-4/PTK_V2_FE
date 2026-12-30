@@ -48,6 +48,7 @@ export interface CreateProjectWizardInput {
   period_end: string;
   target_audience?: string;
   benchmark_brands?: string[];
+  excluded_brands?: string[];
   brief_note?: string;
   competitors: { brand_name: string; product_name: string }[];
   sns_accounts: {
@@ -186,6 +187,7 @@ function mapSourceItems(
     highlight_spans: [],
     sentiment: item.sentiment,
     voc_keyword: item.voc_keyword ?? null,
+    brand_excluded: item.brand_excluded ?? false,
     review_status: item.review_status,
     has_media: item.has_media,
     thumbnail_path: item.thumbnail_path ?? null,
@@ -839,6 +841,7 @@ export function FactbookProvider({ children }: { children: React.ReactNode }) {
           period_end: input.period_end,
           target_audience: input.target_audience?.trim() || null,
           benchmark_brands: (input.benchmark_brands ?? []).filter(Boolean),
+          excluded_brands: (input.excluded_brands ?? []).filter(Boolean),
           brief_note: input.brief_note?.trim() || null,
           competitors: input.competitors,
           sns_accounts: input.sns_accounts.map((a) => ({

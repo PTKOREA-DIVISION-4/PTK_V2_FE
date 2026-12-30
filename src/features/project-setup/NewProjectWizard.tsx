@@ -111,6 +111,7 @@ export function NewProjectWizard() {
   const [periodEnd, setPeriodEnd] = useState("2026-11-27");
   const [targetAudience, setTargetAudience] = useState("");
   const [benchmarkBrandsInput, setBenchmarkBrandsInput] = useState("");
+  const [excludedBrandsInput, setExcludedBrandsInput] = useState("");
   const [briefNote, setBriefNote] = useState("");
 
   const [competitors, setCompetitors] = useState([
@@ -315,6 +316,7 @@ export function NewProjectWizard() {
         period_end: periodEnd,
         target_audience: targetAudience.trim().slice(0, 160) || undefined,
         benchmark_brands: parseTags(benchmarkBrandsInput).slice(0, 6),
+        excluded_brands: parseTags(excludedBrandsInput).slice(0, 6),
         brief_note: briefNote.trim(),
         competitors: validComps,
         sns_accounts: validSns,
@@ -747,6 +749,22 @@ export function NewProjectWizard() {
                         className="w-full h-10 px-3 rounded-[8px] border border-line text-[14px] focus:outline-none focus:border-ink"
                       />
                     </div>
+                  </div>
+
+                  <div>
+                    <label className="block text-[14px] text-ink-muted mb-1.5">
+                      분석에서 제외할 브랜드 (쉼표 구분, 선택)
+                    </label>
+                    <input
+                      type="text"
+                      value={excludedBrandsInput}
+                      onChange={(e) => setExcludedBrandsInput(e.target.value)}
+                      placeholder={brandName.trim() ? `예: ${brandName.trim()} 레드` : "예: 같은 그룹의 이름이 비슷한 브랜드"}
+                      className="w-full h-10 px-3 rounded-[8px] border border-line text-[14px] focus:outline-none focus:border-ink"
+                    />
+                    <p className="mt-1 text-[13px] text-ink-subtle">
+                      같은 그룹의 이름이 비슷한 브랜드(예: 자사 브랜드의 계열 라인)를 적으면, 그 브랜드만 다룬 원문은 장표 생성 때 분석에서 빠집니다.
+                    </p>
                   </div>
 
                   <div>

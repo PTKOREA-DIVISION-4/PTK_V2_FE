@@ -784,6 +784,15 @@ export function DataCollectionView({
                               <p className="text-[14px] font-semibold text-ink group-hover:underline">
                                 {src.title}
                               </p>
+                              {src.brand_excluded && (
+                                <p
+                                  className="mt-1 flex items-center gap-1.5 text-[13px] text-ink-subtle"
+                                  title="프로젝트 설정의 '분석에서 제외할 브랜드' 원문으로 판정돼 장표 생성에서 빠집니다"
+                                >
+                                  <StatusBadge tone="coral">분석 제외</StatusBadge>
+                                  제외 브랜드 원문 · 장표에 쓰이지 않음
+                                </p>
+                              )}
                               {src.evidence_quote && (
                                 <p className="mt-1 line-clamp-1 text-[14px] text-ink-muted">
                                   “{stripMarkdownInline(src.evidence_quote)}”

@@ -173,6 +173,7 @@ export interface BackendSourceListResponse {
     evidence_quote?: string | null;
     sentiment: SourceItemDetail["sentiment"];
     voc_keyword?: string | null;
+    brand_excluded?: boolean;
     review_status: ReviewStatus;
     has_media: boolean;
     thumbnail_path?: string | null;
@@ -348,6 +349,7 @@ export const factbookApi = {
     naver_shopping_category_id?: string | null;
     target_audience?: string | null;
     benchmark_brands?: string[];
+    excluded_brands?: string[];
     brief_note?: string | null;
     competitors: { brand_name: string; product_name: string }[];
     sns_accounts: {
