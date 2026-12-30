@@ -2921,18 +2921,31 @@ export function SlideCanvas({
                 (kind === "긍정" ? groups.pos : groups.neg).push(item);
               });
               const maxCount = Math.max(1, ...groups.pos.map((r) => r.count), ...groups.neg.map((r) => r.count));
+              // BE 불릿이 '긍정 …(표본 적음)' / '아쉬움: …(표본 적음)' 처럼 알려준다 → 열 제목에 같은 표시
+              const smallSample = (label: string) =>
+                slide.bullets.some((b) => b.claim.startsWith(label) && b.claim.includes("(표본 적음)"));
               return (
                 <div className="grid h-full grid-cols-2 items-stretch gap-x-6">
                   {[
-                    { title: "긍정 반응 키워드", items: groups.pos, accent: "text-ink border-ink", bar: "bg-ink" },
-                    { title: "아쉬움 반응 키워드 (부정, 혼합)", items: groups.neg, accent: "text-negative border-negative", bar: "bg-negative" },
+                    { title: "긍정 반응 키워드", label: "긍정", items: groups.pos, accent: "text-ink border-ink", bar: "bg-ink" },
+                    { title: "아쉬움 반응 키워드 (부정, 혼합)", label: "아쉬움", items: groups.neg, accent: "text-negative border-negative", bar: "bg-negative" },
                   ].map((col) => (
                     <div key={col.title} className="flex h-full min-h-0 flex-col border-b border-line">
-                      <div className={`shrink-0 border-t pt-2.5 pb-3 text-[16px] font-semibold ${col.accent}`}>
+                      <div className={`flex shrink-0 items-center gap-2 border-t pt-2.5 pb-3 text-[16px] font-semibold ${col.accent}`}>
                         {col.title}
+                        {smallSample(col.label) && (
+                          <span
+                            className="rounded-[8px] border border-line px-1.5 py-px text-[13px] font-medium text-ink-muted"
+                            title="같은 방향 발화가 10건 미만이라 순위는 참고용"
+                          >
+                            표본 적음
+                          </span>
+                        )}
                       </div>
                       {col.items.length === 0 ? (
-                        <div className="flex-1 border-t border-line pt-2.5 text-[17px] text-ink-muted">-</div>
+                        <div className="flex-1 border-t border-line pt-2.5 text-[17px] text-ink-muted">
+                          반복 언급(2건 이상) 키워드 없음
+                        </div>
                       ) : (
                         <div
                           className="grid min-h-0 flex-1"
