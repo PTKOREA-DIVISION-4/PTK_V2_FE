@@ -3,6 +3,7 @@ import type {
   ProjectApiCostTotal,
   AnalysisTrack,
   CommentDiffResponse,
+  AwardCase,
   CreativeSummary,
   DataLabSeries,
   ExportRecord,
@@ -457,6 +458,11 @@ export const factbookApi = {
       keyword_posts?: BackendSnsPostItem[];
       creative_summary?: CreativeSummary | null;
     }>(`/api/v1/projects/${projectId}/sns-top5`),
+
+  getAwardCases: (projectId: string) =>
+    apiFetch<{ project_id: string; cases: AwardCase[] }>(
+      `/api/v1/projects/${projectId}/award-cases`
+    ),
 
   generateSlides: (
     projectId: string,

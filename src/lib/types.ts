@@ -264,6 +264,40 @@ export interface CreativeSummary {
   cases: SeasonMemeCase[];
 }
 
+/** 광고제 수상작 Case Study 11개 항목 — BE award_case_service.AWARD_CASE_ITEMS 와 같은 순서·이름 */
+export const AWARD_CASE_ITEMS = [
+  { key: "background", label: "Campaign Background", desc: "캠페인 추진 배경 및 시장 상황" },
+  { key: "objective", label: "Objective", desc: "캠페인 목적 및 해결 과제" },
+  { key: "insight", label: "Consumer Insight", desc: "타깃 소비자 인사이트" },
+  { key: "creative_idea", label: "Creative Idea", desc: "핵심 크리에이티브 아이디어 및 기획 의도" },
+  { key: "storytelling", label: "Storytelling", desc: "영상 도입부·내용 전개·결말 구성 방식" },
+  { key: "usp", label: "Unique Selling Point", desc: "제품 및 브랜드 핵심 차별점 소구 방식" },
+  { key: "visual_production", label: "Visual & Production", desc: "비주얼, 영상 연출, 편집 및 제작 완성도" },
+  { key: "differentiation", label: "Differentiation", desc: "기존 캠페인 대비 차별화 포인트" },
+  { key: "why", label: "Why", desc: "수상 및 우수 사례 선정 이유와 객관적 근거" },
+  { key: "performance", label: "Performance", desc: "캠페인 성과 및 소비자 반응" },
+  { key: "implication", label: "Implication", desc: "향후 마케팅 및 콘텐츠 기획 업무 적용 시사점" },
+] as const;
+
+export type AwardCaseItemKey = (typeof AWARD_CASE_ITEMS)[number]["key"];
+
+/** 출처를 확인하지 못한 항목의 본문 — BE NO_PUBLIC_DATA */
+export const AWARD_NO_PUBLIC_DATA = "공개 자료 없음";
+
+export interface AwardCase {
+  rank_order: number;
+  brand: string;
+  campaign: string;
+  /** 광고제·연도·부문·등급 */
+  award: string;
+  headline: string;
+  /** 출처가 없으면 text 는 "공개 자료 없음", source_url 은 null */
+  items: Partial<Record<AwardCaseItemKey, { text: string; source_url?: string | null }>>;
+  case_film_url?: string | null;
+  images: { local_path: string; caption: string; source_url?: string | null }[];
+  sources: string[];
+}
+
 export interface KpiCard {
   label: string;
   value: string;
@@ -436,6 +470,8 @@ export interface ProjectBundle {
   sns_keyword_posts?: SnsTopPost[];
   /** 크리에이티브 종합 — 공통 패턴·시즌·밈 우수 사례 (수집 전이면 null) */
   sns_creative_summary?: CreativeSummary | null;
+  /** 광고제 수상작·우수 캠페인 Case Study (award_case_study 수집 전이면 빈 목록) */
+  award_cases?: AwardCase[];
   slides: SlideDraft[];
   last_job: JobStatusResponse;
   slide_gen_job?: JobStatusResponse | null;

@@ -150,6 +150,7 @@ function makeIdleJob(projectId: string): JobStatusResponse {
       { id: "st-8", subtask_key: "kosis_stats", label: "통계청 KOSIS 산업 통계 수집", status: "PENDING", progress_pct: 0, collected_count: 0 },
       { id: "st-7", subtask_key: "media_archiving", label: "참조 이미지·영상 주요 장면 스크린샷 로컬 아카이빙", status: "PENDING", progress_pct: 0, collected_count: 0 },
       { id: "st-10", subtask_key: "creative_analysis", label: "SNS 콘텐츠 크리에이티브 5기준 분석 및 시즌·밈 우수 사례 리서치 (Claude·Perplexity)", status: "PENDING", progress_pct: 0, collected_count: 0 },
+      { id: "st-11", subtask_key: "award_case_study", label: "광고제 수상작·우수 캠페인 Case Study 11개 항목 분석 (Perplexity·Claude)", status: "PENDING", progress_pct: 0, collected_count: 0 },
     ],
   };
 }
@@ -334,7 +335,7 @@ export function FactbookProvider({ children }: { children: React.ReactNode }) {
 
       setLoadingProjectId(projectId);
       try {
-        const [sumRes, planRes, srcRes, dlRes, snsRes, slideRes, expRes, slideJobRes, collectJobRes] =
+        const [sumRes, planRes, srcRes, dlRes, snsRes, slideRes, expRes, slideJobRes, collectJobRes, awardRes] =
           await Promise.allSettled([
             factbookApi.getProjectSummary(projectId),
             factbookApi.getResearchPlan(projectId),
@@ -345,6 +346,7 @@ export function FactbookProvider({ children }: { children: React.ReactNode }) {
             factbookApi.listExports(projectId),
             factbookApi.getSlideGenerationStatus(projectId),
             factbookApi.getCollectionStatus(projectId),
+            factbookApi.getAwardCases(projectId),
           ]);
 
         if (sumRes.status !== "fulfilled") {
@@ -379,6 +381,8 @@ export function FactbookProvider({ children }: { children: React.ReactNode }) {
             : [];
         const sns_creative_summary =
           snsRes.status === "fulfilled" ? snsRes.value.creative_summary ?? null : null;
+        const award_cases =
+          awardRes.status === "fulfilled" ? awardRes.value.cases ?? [] : [];
         const slides =
           slideRes.status === "fulfilled" ? slideRes.value : [];
         const exportsList =
@@ -402,6 +406,7 @@ export function FactbookProvider({ children }: { children: React.ReactNode }) {
             sns_breakout_posts,
             sns_keyword_posts,
             sns_creative_summary,
+            award_cases,
             slides,
             last_job:
               prevEntry?.last_job.status === "RUNNING"
@@ -475,7 +480,8 @@ export function FactbookProvider({ children }: { children: React.ReactNode }) {
               factbookApi.listSources(projectId, 200),
               factbookApi.getDatalab(projectId),
               factbookApi.getSnsTop5(projectId),
-            ]).then(([srcRes, dlRes, snsRes]) => {
+              factbookApi.getAwardCases(projectId),
+            ]).then(([srcRes, dlRes, snsRes, awardRes]) => {
               setBundles((prev) =>
                 prev.map((b) => {
                   if (b.project.id !== projectId) return b;
@@ -507,6 +513,10 @@ export function FactbookProvider({ children }: { children: React.ReactNode }) {
                     snsRes.status === "fulfilled"
                       ? snsRes.value.creative_summary ?? null
                       : b.sns_creative_summary;
+                  const nextAwardCases =
+                    awardRes.status === "fulfilled"
+                      ? awardRes.value.cases ?? []
+                      : b.award_cases;
                   return {
                     ...b,
                     sources: nextSources,
@@ -515,6 +525,7 @@ export function FactbookProvider({ children }: { children: React.ReactNode }) {
                     sns_breakout_posts: nextBreakout,
                     sns_keyword_posts: nextKeyword,
                     sns_creative_summary: nextCreativeSummary,
+                    award_cases: nextAwardCases,
                   };
                 })
               );

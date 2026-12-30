@@ -43,6 +43,7 @@ import {
   SourcesTableSkeleton,
   effectiveSubtaskStatus,
 } from "@/features/data-collection/CollectionLoadingState";
+import { AwardCasesPanel } from "@/features/data-collection/AwardCasePanels";
 import { CreativeScoreRow, CreativeSummaryPanel } from "@/features/data-collection/CreativePanels";
 import { buildSourceUsageIndex, formatSourceUsage } from "@/lib/evidenceMap";
 import { useFactbookStore } from "@/lib/store";
@@ -55,7 +56,7 @@ import {
   type SourceItemDetail,
 } from "@/lib/types";
 
-type PoolSubTab = "SOURCES" | "DATALAB" | "SNS_TOP5";
+type PoolSubTab = "SOURCES" | "DATALAB" | "SNS_TOP5" | "AWARD_CASES";
 
 function getPlatformBadgeMeta(platform: string) {
   const key = platform.toUpperCase();
@@ -525,6 +526,7 @@ export function DataCollectionView({
               { key: "SOURCES", label: `수집 원문 인덱스 (${bundle.sources.length})` },
               { key: "DATALAB", label: `네이버 데이터랩 (${bundle.datalab.length})` },
               { key: "SNS_TOP5", label: `SNS 인기 게시물 TOP 5 (${bundle.sns_top_posts.length})` },
+              { key: "AWARD_CASES", label: `광고제 수상작 Case Study (${bundle.award_cases?.length ?? 0})` },
             ] as const
           ).map((t) => (
             <button
@@ -1347,6 +1349,11 @@ export function DataCollectionView({
           )}
         </div>
         )
+      )}
+
+      {/* TAB 4: 광고제 수상작 Case Study */}
+      {subTab === "AWARD_CASES" && (
+        <AwardCasesPanel projectId={bundle.project.id} cases={bundle.award_cases} />
       )}
 
       {/* Highlight Spans Source Drawer */}
