@@ -144,10 +144,12 @@ function makeIdleJob(projectId: string): JobStatusResponse {
       { id: "st-2", subtask_key: "naver_datalab", label: "네이버 데이터랩 검색어 트렌드·쇼핑 인사이트 정량 수집", status: "PENDING", progress_pct: 0, collected_count: 0 },
       { id: "st-3", subtask_key: "sns_official_top5", label: "자사·경쟁사 공식 SNS 채널 지표 및 기간 내 TOP 5 추출", status: "PENDING", progress_pct: 0, collected_count: 0 },
       { id: "st-4", subtask_key: "creator_collab", label: "크리에이터 협업 콘텐츠 및 시딩 레퍼런스 수집", status: "PENDING", progress_pct: 0, collected_count: 0 },
+      { id: "st-9", subtask_key: "keyword_trend", label: "키워드·해시태그 기반 틱톡·유튜브 인기·급성장 콘텐츠 발굴", status: "PENDING", progress_pct: 0, collected_count: 0 },
       { id: "st-5", subtask_key: "community_voc", label: "국내 커뮤니티·블로그·카페·리뷰 실소비자 VOC 수집", status: "PENDING", progress_pct: 0, collected_count: 0 },
       { id: "st-6", subtask_key: "news_press", label: "자사·경쟁사 언론 보도 기사 및 월별·주제별 PR 동향 수집", status: "PENDING", progress_pct: 0, collected_count: 0 },
       { id: "st-8", subtask_key: "kosis_stats", label: "통계청 KOSIS 산업 통계 수집", status: "PENDING", progress_pct: 0, collected_count: 0 },
       { id: "st-7", subtask_key: "media_archiving", label: "참조 이미지·영상 주요 장면 스크린샷 로컬 아카이빙", status: "PENDING", progress_pct: 0, collected_count: 0 },
+      { id: "st-10", subtask_key: "creative_analysis", label: "SNS 콘텐츠 크리에이티브 5기준 분석 및 시즌·밈 우수 사례 리서치 (Claude·Perplexity)", status: "PENDING", progress_pct: 0, collected_count: 0 },
     ],
   };
 }
@@ -219,6 +221,7 @@ function mapSnsPosts(projectId: string, items: BackendSnsPostItem[]): SnsTopPost
     recent_interval_hours: p.recent_interval_hours ?? null,
     recent_growth_ratio: p.recent_growth_ratio ?? null,
     rank_kind: p.rank_kind ?? "TOP",
+    creative: p.creative ?? null,
   }));
 }
 
@@ -374,6 +377,8 @@ export function FactbookProvider({ children }: { children: React.ReactNode }) {
           snsRes.status === "fulfilled"
             ? mapSnsPosts(projectId, snsRes.value.keyword_posts ?? [])
             : [];
+        const sns_creative_summary =
+          snsRes.status === "fulfilled" ? snsRes.value.creative_summary ?? null : null;
         const slides =
           slideRes.status === "fulfilled" ? slideRes.value : [];
         const exportsList =
@@ -396,6 +401,7 @@ export function FactbookProvider({ children }: { children: React.ReactNode }) {
             sns_top_posts,
             sns_breakout_posts,
             sns_keyword_posts,
+            sns_creative_summary,
             slides,
             last_job:
               prevEntry?.last_job.status === "RUNNING"
@@ -497,6 +503,10 @@ export function FactbookProvider({ children }: { children: React.ReactNode }) {
                     snsRes.status === "fulfilled"
                       ? mapSnsPosts(projectId, snsRes.value.keyword_posts ?? [])
                       : b.sns_keyword_posts;
+                  const nextCreativeSummary =
+                    snsRes.status === "fulfilled"
+                      ? snsRes.value.creative_summary ?? null
+                      : b.sns_creative_summary;
                   return {
                     ...b,
                     sources: nextSources,
@@ -504,6 +514,7 @@ export function FactbookProvider({ children }: { children: React.ReactNode }) {
                     sns_top_posts: nextSns,
                     sns_breakout_posts: nextBreakout,
                     sns_keyword_posts: nextKeyword,
+                    sns_creative_summary: nextCreativeSummary,
                   };
                 })
               );

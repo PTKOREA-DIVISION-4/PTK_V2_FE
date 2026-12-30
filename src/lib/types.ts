@@ -226,6 +226,42 @@ export interface SnsTopPost {
   recent_growth_ratio?: number | null;
   /** TOP = 누적 반응 TOP 5, BREAKOUT = 계정 평소 대비 급성장 게시물, KEYWORD = 키워드·해시태그 발굴 콘텐츠 */
   rank_kind?: "TOP" | "BREAKOUT" | "KEYWORD";
+  /** 크리에이티브 5기준 평가 (creative_analysis 수집 전이면 null) */
+  creative?: SnsCreativeScores | null;
+}
+
+/** 크리에이티브 5기준 키 — BE creative_analysis_service.CREATIVE_CRITERIA 와 같은 순서 */
+export const CREATIVE_CRITERIA = [
+  { key: "visual", label: "비주얼·연출", short: "비주얼" },
+  { key: "storytelling", label: "기획·스토리텔링", short: "기획" },
+  { key: "season_context", label: "시즌·문화 맥락", short: "시즌" },
+  { key: "meme_trend", label: "밈·트렌드 활용", short: "밈" },
+  { key: "engagement", label: "참여·확산 유도", short: "참여" },
+] as const;
+
+export type CreativeCriterionKey = (typeof CREATIVE_CRITERIA)[number]["key"];
+
+export interface SnsCreativeScores {
+  scores: Partial<Record<CreativeCriterionKey, { score: number; reason: string }>>;
+  summary: string;
+  /** 썸네일을 함께 보고 평가했는지 */
+  used_image: boolean;
+}
+
+export interface SeasonMemeCase {
+  brand: string;
+  campaign: string;
+  season_context: string;
+  meme_usage: string;
+  performance: string;
+  implication: string;
+  source_url: string;
+}
+
+export interface CreativeSummary {
+  headcopy: string;
+  patterns: string[];
+  cases: SeasonMemeCase[];
 }
 
 export interface KpiCard {
@@ -398,6 +434,8 @@ export interface ProjectBundle {
   sns_breakout_posts?: SnsTopPost[];
   /** 키워드·해시태그 검색으로 찾은 공식 계정 밖 인기·급성장 콘텐츠 */
   sns_keyword_posts?: SnsTopPost[];
+  /** 크리에이티브 종합 — 공통 패턴·시즌·밈 우수 사례 (수집 전이면 null) */
+  sns_creative_summary?: CreativeSummary | null;
   slides: SlideDraft[];
   last_job: JobStatusResponse;
   slide_gen_job?: JobStatusResponse | null;
